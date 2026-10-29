@@ -40,10 +40,20 @@ namespace osu.Game.API.Plugins
             this.configStorageFactory = configStorageFactory;
         }
 
-        /// <summary>Loads a discovered plugin and returns its entry, or <c>null</c> if its context could not be created.</summary>
+        /// <summary>
+        /// Loads a discovered plugin and returns its entry, or <c>null</c> if its context could not be created.
+        /// If a plugin with the same id is already loaded, returns the existing entry.
+        /// </summary>
         public LoadedPlugin? Load(PluginLoadResult result)
         {
             var manifest = result.Manifest;
+
+            if (findLoaded(manifest.Id) is { } existing)
+            {
+                existing.Logger.Warn($"duplicate load ignored for '{manifest.Id}'");
+                return existing;
+            }
+
             PluginLogger logger = loggerFactory(manifest);
 
             ApiServices services;
@@ -102,10 +112,17 @@ namespace osu.Game.API.Plugins
 
         /// <summary>
         /// Registers the built-in "system" plugin written into the scripting subsystem. No assembly is loaded;
-        /// the entry only holds state and drives the scheduler.
+        /// the entry only holds state and drives the scheduler. If the system plugin is already loaded,
+        /// returns the existing entry.
         /// </summary>
         public LoadedPlugin LoadSystemPlugin(PluginManifest manifest)
         {
+            if (findLoaded(manifest.Id) is { } existing)
+            {
+                existing.Logger.Warn($"duplicate load ignored for '{manifest.Id}'");
+                return existing;
+            }
+
             PluginLogger logger = loggerFactory(manifest);
             ApiServices services = servicesFactory(manifest);
             Storage? configStorage = configStorageFactory?.Invoke(manifest);
@@ -227,6 +244,17 @@ namespace osu.Game.API.Plugins
                 entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, message);
                 events.Publish(new PluginErrorEvent(entry.Manifest, message));
             }
+        }
+
+        private LoadedPlugin? findLoaded(string id)
+        {
+            foreach (LoadedPlugin entry in loaded)
+            {
+                if (string.Equals(entry.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))
+                    return entry;
+            }
+
+            return null;
         }
 
         private void fail(LoadedPlugin entry, Exception e)

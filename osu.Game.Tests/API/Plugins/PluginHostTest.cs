@@ -57,6 +57,77 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestDuplicateLoadReturnsExistingEntry()
+        {
+            var first = new RecordingPlugin();
+            var second = new RecordingPlugin();
+            var received = new System.Collections.Generic.List<OsuApiEvent>();
+
+            LoadedPlugin entry;
+            LoadedPlugin duplicate;
+
+            using (bus.SubscribeAll(received.Add))
+            {
+                entry = load(first);
+                duplicate = load(second);
+            }
+
+            ClassicAssert.AreSame(entry, duplicate);
+            ClassicAssert.AreEqual(1, host.Loaded.Count);
+            ClassicAssert.AreEqual(1, first.LoadCount);
+            ClassicAssert.AreEqual(0, second.LoadCount);
+            ClassicAssert.AreEqual(2, received.Count);
+        }
+
+        [Test]
+        public void TestDuplicateLoadIsCaseInsensitive()
+        {
+            var first = new RecordingPlugin();
+            var second = new RecordingPlugin();
+
+            LoadedPlugin entry = load(first);
+            LoadedPlugin duplicate = load(second, id: "TEST");
+
+            ClassicAssert.AreSame(entry, duplicate);
+            ClassicAssert.AreEqual(1, host.Loaded.Count);
+            ClassicAssert.AreEqual(0, second.LoadCount);
+        }
+
+        [Test]
+        public void TestDuplicateSystemLoadReturnsExistingEntry()
+        {
+            var manifest = new PluginManifest
+            {
+                Id = PluginManifest.SYSTEM_ID,
+                Version = PluginApi.VERSION,
+                ApiVersion = PluginApi.VERSION,
+                Permissions = new PluginManifest.PluginPermissions { Trusted = true },
+            };
+
+            LoadedPlugin first = host.LoadSystemPlugin(manifest);
+            LoadedPlugin duplicate = host.LoadSystemPlugin(manifest);
+
+            ClassicAssert.AreSame(first, duplicate);
+            ClassicAssert.AreEqual(1, host.Loaded.Count);
+        }
+
+        [Test]
+        public void TestLoadAfterUnloadCreatesNewEntry()
+        {
+            var first = new RecordingPlugin();
+            var second = new RecordingPlugin();
+
+            LoadedPlugin entry = load(first);
+            host.Unload(entry);
+
+            LoadedPlugin reloaded = load(second);
+
+            ClassicAssert.AreNotSame(entry, reloaded);
+            ClassicAssert.AreEqual(1, host.Loaded.Count);
+            ClassicAssert.AreEqual(1, second.LoadCount);
+        }
+
+        [Test]
         public void TestContextExposesServicesAndVersion()
         {
             var plugin = new RecordingPlugin();
@@ -117,8 +188,8 @@ namespace osu.Game.Tests.API.Plugins
             first.OnLoad = c => c.Scheduler.AddUpdateHandler(() => first.Ticks++);
             second.OnLoad = c => c.Scheduler.AddUpdateHandler(() => second.Ticks++);
 
-            load(first);
-            load(second);
+            load(first, id: "first");
+            load(second, id: "second");
 
             host.Tick(0);
 
@@ -168,8 +239,8 @@ namespace osu.Game.Tests.API.Plugins
             var first = new RecordingPlugin();
             var second = new RecordingPlugin();
 
-            load(first);
-            load(second);
+            load(first, id: "first");
+            load(second, id: "second");
             host.UnloadAll();
 
             ClassicAssert.IsTrue(first.Unloaded);
@@ -310,11 +381,11 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsTrue(File.ReadAllText(Path.Combine(logsRoot, "plugin.log")).Contains("javascript entry registered"));
         }
 
-        private LoadedPlugin load(PluginBase plugin, PluginManifest.PluginPermissions? permissions = null)
+        private LoadedPlugin load(PluginBase plugin, PluginManifest.PluginPermissions? permissions = null, string id = "test")
         {
             var manifest = new PluginManifest
             {
-                Id = "test",
+                Id = id,
                 Version = "1.0.0",
                 Permissions = permissions ?? new PluginManifest.PluginPermissions(),
             };
@@ -328,6 +399,7 @@ namespace osu.Game.Tests.API.Plugins
         {
             public PluginContext? Context { get; private set; }
             public bool Unloaded { get; private set; }
+            public int LoadCount { get; private set; }
             public int UnloadCount { get; private set; }
             public int Ticks { get; set; }
             public int EventsReceived { get; set; }
@@ -336,6 +408,7 @@ namespace osu.Game.Tests.API.Plugins
 
             public override void Load(PluginContext context)
             {
+                LoadCount++;
                 Context = context;
                 OnLoad?.Invoke(context);
             }
