@@ -7,15 +7,16 @@
     self,
     nixpkgs,
   }: let
-    systems = ["x86_64-linux"];
+    systems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin" "x86_64-darwin"];
     forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs {inherit system;}));
   in {
     formatter = forAllSystems (pkgs: pkgs.nixfmt);
 
     devShells = forAllSystems (pkgs: let
+      inherit (pkgs.stdenv.hostPlatform) isLinux;
       sdk = pkgs.dotnet-sdk_10;
-      tools = with pkgs; [ python314 uv bun libseccomp ];
-      runtimeLibs = with pkgs; [
+      tools = with pkgs; [ python314 uv bun ] ++ pkgs.lib.optionals isLinux [ libseccomp ];
+      runtimeLibs = with pkgs; [ ffmpeg ] ++ pkgs.lib.optionals isLinux [
         libGL
         vulkan-loader
         wayland
@@ -28,14 +29,16 @@
         libxcb
         alsa-lib
         pipewire
-        ffmpeg
       ];
+      linuxEnvSetup = pkgs.lib.optionalString isLinux ''
+        export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export ALSA_PLUGIN_DIR="${pkgs.pipewire}/lib/alsa-lib"
+      '';
     in {
       default = pkgs.mkShell {
         packages = [sdk] ++ tools ++ runtimeLibs ++ [
           (pkgs.writeShellScriptBin "run-osu" ''
-            export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-            export ALSA_PLUGIN_DIR="${pkgs.pipewire}/lib/alsa-lib"
+            ${linuxEnvSetup}
             dotnet run --project osu.Desktop -c Release
           '')
         ];
@@ -49,8 +52,7 @@
         shellHook = ''
           export DOTNET_CLI_HOME="''${XDG_CACHE_HOME:-$HOME/.cache}/dotnet"
           export NUGET_PACKAGES="''${DOTNET_CLI_HOME}/NuGet/packages"
-          export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          export ALSA_PLUGIN_DIR="${pkgs.pipewire}/lib/alsa-lib"
+          ${linuxEnvSetup}
         '';
       };
     });
