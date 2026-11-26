@@ -36,7 +36,7 @@ namespace osu.Game.API.UI.Plugins
                 return;
 
             overlay = new PluginManagerOverlay(plugins);
-            overlayRegistration = game.RegisterExternalOverlay(overlay);
+            overlayRegistration = game.RegisterExternalOverlay(overlay, singleDisplay: true);
             game.TogglePluginManager = toggle;
         }
 
