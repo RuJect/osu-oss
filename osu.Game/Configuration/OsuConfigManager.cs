@@ -385,14 +385,6 @@ namespace osu.Game.Configuration
         BeatmapDetailModsFilter,
         Username,
 
-        /// <summary>
-        /// The ID of the server that the user has selected to connect to.
-        /// Only the ID is persisted; the server itself is registered at runtime
-        /// (via plugins, scripts, or the application entry point) and is never
-        /// serialised directly into the configuration.
-        /// </summary>
-        SelectedServerId,
-
         ReleaseStream,
         SavePassword,
         SaveUsername,
@@ -498,5 +490,13 @@ namespace osu.Game.Configuration
         /// </summary>
         PMFriendsOnly,
         HitsoundVolume,
+
+        /// <summary>
+        /// The ID of the server that the user has selected to connect to.
+        /// Only the ID is persisted; the server itself is registered at runtime
+        /// (via plugins, scripts, or the application entry point) and is never
+        /// serialised directly into the configuration.
+        /// </summary>
+        SelectedServerId,
     }
 }
