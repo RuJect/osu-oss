@@ -33,11 +33,14 @@ namespace osu.Game.API.Plugins
 
             if (enabled)
             {
-                if (loaded != null)
+                if (loaded is { State: not PluginState.Error })
                     return PluginToggleResult.Applied;
 
                 if (!manifest.CanLoadAtRuntime)
                     return PluginToggleResult.RestartRequired;
+
+                if (loaded != null)
+                    host.Unload(loaded);
 
                 requestLoad(manifest);
                 return PluginToggleResult.Pending;
@@ -46,11 +49,36 @@ namespace osu.Game.API.Plugins
             if (loaded == null)
                 return PluginToggleResult.Applied;
 
+            // A failed instance can always be cleaned up, even if the plugin does not normally
+            // support being unloaded at runtime.
+            if (loaded.State == PluginState.Error)
+            {
+                host.Unload(loaded);
+                return PluginToggleResult.Applied;
+            }
+
             if (!manifest.CanUnloadAtRuntime)
                 return PluginToggleResult.RestartRequired;
 
             host.Unload(loaded);
             return PluginToggleResult.Applied;
+        }
+
+        public PluginToggleResult Reload(PluginManifest manifest)
+        {
+            LoadedPlugin? loaded = host.GetLoaded(manifest.Id);
+
+            if (loaded != null && !manifest.CanUnloadAtRuntime)
+                return PluginToggleResult.RestartRequired;
+
+            if (!manifest.CanLoadAtRuntime)
+                return PluginToggleResult.RestartRequired;
+
+            if (loaded != null)
+                host.Unload(loaded);
+
+            requestLoad(manifest);
+            return PluginToggleResult.Pending;
         }
     }
 }

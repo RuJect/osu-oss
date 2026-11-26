@@ -127,6 +127,81 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsEmpty(requestedLoads);
         }
 
+        [Test]
+        public void TestDisableFailedPluginDoesNotRequireUnloadSupport()
+        {
+            PluginManifest manifest = createManifest(canUnload: false);
+            var plugin = new RecordingPlugin();
+            LoadedPlugin entry = load(manifest, plugin);
+            entry.State = PluginState.Error;
+
+            PluginToggleResult result = controller.SetEnabled(manifest, false);
+
+            ClassicAssert.AreEqual(PluginToggleResult.Applied, result);
+            ClassicAssert.IsFalse(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
+        }
+
+        [Test]
+        public void TestEnableFailedPluginRequestsFreshLoad()
+        {
+            PluginManifest manifest = createManifest(canLoad: true);
+            var plugin = new RecordingPlugin();
+            LoadedPlugin entry = load(manifest, plugin);
+            entry.State = PluginState.Error;
+            settings.SetEnabled(manifest.Id, false);
+
+            PluginToggleResult result = controller.SetEnabled(manifest, true);
+
+            ClassicAssert.AreEqual(PluginToggleResult.Pending, result);
+            ClassicAssert.IsTrue(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
+            ClassicAssert.AreEqual(1, requestedLoads.Count);
+        }
+
+        [Test]
+        public void TestReloadRequiresUnloadSupport()
+        {
+            PluginManifest manifest = createManifest(canUnload: false);
+            var plugin = new RecordingPlugin();
+            load(manifest, plugin);
+
+            PluginToggleResult result = controller.Reload(manifest);
+
+            ClassicAssert.AreEqual(PluginToggleResult.RestartRequired, result);
+            ClassicAssert.IsEmpty(requestedLoads);
+            ClassicAssert.IsNotNull(host.GetLoaded(manifest.Id));
+        }
+
+        [Test]
+        public void TestReloadRequiresLoadSupport()
+        {
+            PluginManifest manifest = createManifest(canLoad: false, canUnload: true);
+            var plugin = new RecordingPlugin();
+            load(manifest, plugin);
+
+            PluginToggleResult result = controller.Reload(manifest);
+
+            ClassicAssert.AreEqual(PluginToggleResult.RestartRequired, result);
+            ClassicAssert.IsEmpty(requestedLoads);
+            ClassicAssert.IsNotNull(host.GetLoaded(manifest.Id));
+        }
+
+        [Test]
+        public void TestReloadUnloadsAndRequestsLoad()
+        {
+            PluginManifest manifest = createManifest(canLoad: true, canUnload: true);
+            var plugin = new RecordingPlugin();
+            load(manifest, plugin);
+
+            PluginToggleResult result = controller.Reload(manifest);
+
+            ClassicAssert.AreEqual(PluginToggleResult.Pending, result);
+            ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
+            ClassicAssert.IsTrue(plugin.Unloaded);
+            ClassicAssert.AreEqual(1, requestedLoads.Count);
+        }
+
         private PluginManifest createManifest(bool canLoad = true, bool canUnload = false)
         {
             return new PluginManifest
@@ -138,9 +213,9 @@ namespace osu.Game.Tests.API.Plugins
             };
         }
 
-        private void load(PluginManifest manifest, RecordingPlugin plugin)
+        private LoadedPlugin load(PluginManifest manifest, RecordingPlugin plugin)
         {
-            host.Load(new PluginLoadResult(manifest, plugin, null));
+            return host.Load(new PluginLoadResult(manifest, plugin, null))!;
         }
 
         private class RecordingPlugin : PluginBase
