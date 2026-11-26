@@ -1,0 +1,159 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using osu.Framework.Graphics.Containers;
+using osu.Framework.Testing;
+using osu.Game.API.Plugins;
+using osu.Game.API.UI.Plugins;
+
+namespace osu.Game.Tests.Visual.UserInterface
+{
+    [TestFixture]
+    public partial class TestScenePluginManagerOverlay : OsuTestScene
+    {
+        private FakePluginManager manager = null!;
+        private PluginManagerOverlay overlay = null!;
+
+        [SetUpSteps]
+        public void SetUpSteps()
+        {
+            AddStep("create overlay", () =>
+            {
+                manager = new FakePluginManager();
+                Child = overlay = new PluginManagerOverlay(manager);
+                overlay.Show();
+            });
+        }
+
+        [Test]
+        public void TestPluginStatuses()
+        {
+            AddStep("populate plugins", () => manager.SetPlugins(createPlugins()));
+
+            AddAssert("overlay visible", () => overlay.State.Value == Visibility.Visible);
+            AddAssert("all statuses present", () => manager.Plugins.Select(p => p.Status).Distinct().Count() >= 5);
+        }
+
+        [Test]
+        public void TestScanningState()
+        {
+            AddStep("start scanning", () => manager.SetDiscoveryComplete(false));
+            AddStep("populate partial list", () => manager.SetPlugins(createPlugins().Take(2).ToArray()));
+            AddStep("finish scanning", () => manager.SetDiscoveryComplete(true));
+        }
+
+        [Test]
+        public void TestOnlySystemPlugin()
+        {
+            AddStep("populate system only", () => manager.SetPlugins(new[] { createPlugins()[0] }));
+        }
+
+        [Test]
+        public void TestTogglePlugin()
+        {
+            AddStep("populate plugins", () => manager.SetPlugins(createPlugins()));
+            AddStep("enable disabled plugin", () => manager.SetEnabled("disabled", true));
+
+            AddAssert("plugin enabled", () => manager.Plugins.Single(p => p.Manifest.Id == "disabled").IsEnabled);
+        }
+
+        private static PluginInfo[] createPlugins()
+        {
+            return new[]
+            {
+                createInfo("system", "System (Scripting)", PluginRuntimeStatus.Loaded, true, true, true),
+                createInfo("loaded", "Loaded Plugin", PluginRuntimeStatus.Loaded, true, true),
+                createInfo("disabled", "Disabled Plugin", PluginRuntimeStatus.Disabled, false, false),
+                createInfo("pending", "Pending Plugin", PluginRuntimeStatus.Pending, true, false),
+                createInfo("restart", "Restart Plugin", PluginRuntimeStatus.RestartRequired, true, true),
+                createInfo("error", "Broken Plugin", PluginRuntimeStatus.Error, true, false),
+            };
+        }
+
+        private static PluginInfo createInfo(string id, string name, PluginRuntimeStatus status, bool enabled, bool loaded, bool system = false)
+        {
+            var manifest = new PluginManifest
+            {
+                Id = id,
+                Name = name,
+                Version = "1.0.0",
+                Description = $"A test plugin named {name}.",
+                Author = "osu!oss",
+                Homepage = "https://example.com",
+                Permissions = new PluginManifest.PluginPermissions
+                {
+                    Bus = true,
+                    Data = id == "loaded",
+                    Js = id == "error",
+                },
+            };
+
+            return new PluginInfo(manifest, enabled, loaded, system, status, null);
+        }
+
+        private class FakePluginManager : IPluginManager
+        {
+            private readonly List<PluginInfo> plugins = new List<PluginInfo>();
+
+            public IReadOnlyList<PluginInfo> Plugins => plugins;
+
+            public bool IsDiscoveryComplete { get; private set; } = true;
+
+            public event Action? PluginsChanged;
+
+            public void SetPlugins(IReadOnlyList<PluginInfo> value)
+            {
+                plugins.Clear();
+                plugins.AddRange(value);
+                PluginsChanged?.Invoke();
+            }
+
+            public void SetDiscoveryComplete(bool value)
+            {
+                IsDiscoveryComplete = value;
+                PluginsChanged?.Invoke();
+            }
+
+            public PluginToggleResult SetEnabled(string id, bool enabled)
+            {
+                int index = plugins.FindIndex(p => p.Manifest.Id == id);
+
+                if (index < 0)
+                    return PluginToggleResult.NotFound;
+
+                PluginInfo current = plugins[index];
+
+                plugins[index] = current with
+                {
+                    IsEnabled = enabled,
+                    Status = enabled ? PluginRuntimeStatus.Loaded : PluginRuntimeStatus.Disabled,
+                    LastToggleResult = PluginToggleResult.Applied,
+                };
+
+                PluginsChanged?.Invoke();
+                return PluginToggleResult.Applied;
+            }
+
+            public PluginToggleResult Reload(string id)
+            {
+                int index = plugins.FindIndex(p => p.Manifest.Id == id);
+
+                if (index < 0)
+                    return PluginToggleResult.NotFound;
+
+                plugins[index] = plugins[index] with
+                {
+                    Status = PluginRuntimeStatus.Pending,
+                    LastToggleResult = PluginToggleResult.Pending,
+                };
+
+                PluginsChanged?.Invoke();
+                return PluginToggleResult.Pending;
+            }
+        }
+    }
+}
