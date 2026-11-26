@@ -41,6 +41,10 @@
             ${linuxEnvSetup}
             dotnet run --project osu.Desktop -c Release
           '')
+        ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+          (pkgs.writeShellScriptBin "build-osu-app" ''
+            exec "$(git rev-parse --show-toplevel)/tools/build-macos-app.sh" "$@"
+          '')
         ];
 
         env = {
