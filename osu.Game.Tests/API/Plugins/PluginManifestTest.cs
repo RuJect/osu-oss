@@ -109,6 +109,34 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestDisplayMetadataDefaultsToNull()
+        {
+            var manifest = new PluginManifest();
+
+            ClassicAssert.IsNull(manifest.Name);
+            ClassicAssert.IsNull(manifest.Description);
+            ClassicAssert.IsNull(manifest.Author);
+            ClassicAssert.IsNull(manifest.Homepage);
+        }
+
+        [Test]
+        public void TestDisplayMetadataCanBeConfigured()
+        {
+            var manifest = new PluginManifest
+            {
+                Name = "Test Plugin",
+                Description = "A plugin used for testing.",
+                Author = "osu!oss",
+                Homepage = "https://example.com/plugin",
+            };
+
+            ClassicAssert.AreEqual("Test Plugin", manifest.Name);
+            ClassicAssert.AreEqual("A plugin used for testing.", manifest.Description);
+            ClassicAssert.AreEqual("osu!oss", manifest.Author);
+            ClassicAssert.AreEqual("https://example.com/plugin", manifest.Homepage);
+        }
+
+        [Test]
         public void TestValidVersion()
         {
             var manifest = new PluginManifest { Id = "test", Version = "1.2.3" };
