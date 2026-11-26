@@ -113,11 +113,7 @@ namespace osu.Game.API.UI.Plugins.Components
 
                 foreach (PluginInfo plugin in plugins)
                 {
-                    var item = new PluginListItem(plugin, colourProvider, onSelected, onToggled)
-                    {
-                        // Keep the selection stable when the list is rebuilt after a state change.
-                        // Selection is applied below once all rows exist.
-                    };
+                    var item = new PluginListItem(plugin, colourProvider, onSelected, onToggled);
 
                     item.SetSelected(plugin.Manifest.Id == selectedId);
                     items[plugin.Manifest.Id] = item;
