@@ -60,56 +60,73 @@ namespace osu.Game.API.UI.Plugins.Components
                     Colour = colourProvider.Highlight1,
                     Alpha = 0,
                 },
-                icon = new SpriteIcon
+                new GridContainer
                 {
-                    Size = new Vector2(15),
-                    Position = new Vector2(18, 0),
-                    Anchor = Anchor.CentreLeft,
-                    Origin = Anchor.Centre,
-                    Icon = info.IsSystem ? FontAwesome.Solid.Cog : FontAwesome.Solid.PuzzlePiece,
-                    Colour = colourProvider.Foreground1,
-                },
-                new FillFlowContainer
-                {
-                    Anchor = Anchor.CentreLeft,
-                    Origin = Anchor.CentreLeft,
-                    Position = new Vector2(42, 0),
-                    AutoSizeAxes = Axes.Both,
-                    Direction = FillDirection.Vertical,
-                    Spacing = new Vector2(0, 2),
-                    Children = new Drawable[]
+                    RelativeSizeAxes = Axes.Both,
+                    Padding = new MarginPadding { Left = 16, Right = 16 },
+                    ColumnDimensions = new[]
                     {
-                        name = new TruncatingSpriteText
+                        new Dimension(GridSizeMode.Absolute, 26),
+                        new Dimension(),
+                        new Dimension(GridSizeMode.AutoSize),
+                        new Dimension(GridSizeMode.Absolute, 12),
+                        new Dimension(GridSizeMode.Absolute, 56),
+                    },
+                    Content = new[]
+                    {
+                        new Drawable[]
                         {
-                            Text = displayName,
-                            Font = OsuFont.GetFont(size: 14, weight: FontWeight.SemiBold),
-                            Colour = colourProvider.Foreground1,
-                            Shadow = false,
-                            Width = 175,
-                        },
-                        detail = new TruncatingSpriteText
-                        {
-                            Text = detailText,
-                            Font = OsuFont.GetFont(size: 11),
-                            Colour = colourProvider.Foreground1,
-                            Shadow = false,
-                            Width = 175,
+                            icon = new SpriteIcon
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Size = new Vector2(15),
+                                Icon = info.IsSystem ? FontAwesome.Solid.Cog : FontAwesome.Solid.PuzzlePiece,
+                                Colour = colourProvider.Foreground1,
+                            },
+                            new FillFlowContainer
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                RelativeSizeAxes = Axes.X,
+                                AutoSizeAxes = Axes.Y,
+                                Direction = FillDirection.Vertical,
+                                Spacing = new Vector2(0, 2),
+                                Children = new Drawable[]
+                                {
+                                    name = new TruncatingSpriteText
+                                    {
+                                        RelativeSizeAxes = Axes.X,
+                                        Text = displayName,
+                                        Font = OsuFont.GetFont(size: 14, weight: FontWeight.SemiBold),
+                                        Colour = colourProvider.Foreground1,
+                                        Shadow = false,
+                                    },
+                                    detail = new TruncatingSpriteText
+                                    {
+                                        RelativeSizeAxes = Axes.X,
+                                        Text = detailText,
+                                        Font = OsuFont.GetFont(size: 11),
+                                        Colour = colourProvider.Foreground1,
+                                        Shadow = false,
+                                    },
+                                },
+                            },
+                            statusPill = new PluginStatusPill(info.Status)
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                            },
+                            new Container(),
+                            new SwitchButton
+                            {
+                                Anchor = Anchor.CentreLeft,
+                                Origin = Anchor.CentreLeft,
+                                Current = { Value = info.IsEnabled, Disabled = info.IsSystem || info.Status == PluginRuntimeStatus.Pending },
+                            }.With(toggle => toggle.Current.BindValueChanged(e => onToggle(info, e.NewValue))),
                         },
                     },
                 },
-                statusPill = new PluginStatusPill(info.Status)
-                {
-                    Anchor = Anchor.CentreRight,
-                    Origin = Anchor.CentreRight,
-                    Position = new Vector2(-82, 0),
-                },
-                new SwitchButton
-                {
-                    Anchor = Anchor.CentreRight,
-                    Origin = Anchor.CentreRight,
-                    Position = new Vector2(-16, 0),
-                    Current = { Value = info.IsEnabled, Disabled = info.IsSystem || info.Status == PluginRuntimeStatus.Pending },
-                }.With(toggle => toggle.Current.BindValueChanged(e => onToggle(info, e.NewValue))),
             };
 
             updateColour();
