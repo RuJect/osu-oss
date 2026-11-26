@@ -131,6 +131,13 @@ namespace osu.Game.Tests.Visual
 
             var baseDependencies = base.CreateChildDependencies(parent);
 
+            // Provide a fallback notification overlay for tests which don't cache their own.
+            // This is deliberately cached in a parent container so that test scenes which provide
+            // their own INotificationOverlay can still override it without a duplicate-cache conflict.
+            var notificationDependencies = new DependencyContainer(baseDependencies);
+            notificationDependencies.CacheAs<INotificationOverlay>(new TestNotificationOverlay());
+            baseDependencies = notificationDependencies;
+
             // to isolate ruleset configs in tests from the actual database and avoid state pollution problems,
             // as well as problems due to the implementation details of the "real" implementation (the configs only being available at `LoadComplete()`),
             // cache a test implementation of the ruleset config cache over the "real" one.
@@ -143,8 +150,6 @@ namespace osu.Game.Tests.Visual
                 isolatedBaseDependencies = rulesetDependencies = new DrawableRulesetDependencies(providedRuleset, baseDependencies);
 
             Dependencies = isolatedBaseDependencies;
-
-            Dependencies.CacheAs<INotificationOverlay>(new TestNotificationOverlay());
 
             Beatmap.Default = parent.Get<Bindable<WorkingBeatmap>>().Default;
             Beatmap.SetDefault();
