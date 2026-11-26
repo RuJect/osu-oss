@@ -30,6 +30,18 @@ namespace osu.Game.API.Plugins
 
         public PluginPermissions Permissions { get; set; } = new PluginPermissions();
 
+        /// <summary>
+        /// Whether this plugin may be enabled after the game has already started without requiring a restart.
+        /// This does not affect loading at startup.
+        /// </summary>
+        public bool CanLoadAtRuntime { get; set; } = true;
+
+        /// <summary>
+        /// Whether this plugin may be disabled after the game has already started without requiring a restart.
+        /// This does not affect unloading on shutdown.
+        /// </summary>
+        public bool CanUnloadAtRuntime { get; set; }
+
         /// <summary>The resolved path of the C# plugin assembly, or <c>null</c> if none is present.</summary>
         public string? CSharpEntryPoint { get; internal set; }
 

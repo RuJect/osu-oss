@@ -3,7 +3,9 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using osu.Framework.Allocation;
@@ -39,12 +41,16 @@ namespace osu.Game.API.Plugins
         private readonly GameHost host;
         private readonly OsuEventBus events;
 
-        private readonly ConcurrentQueue<PluginLoadResult> pendingLoads = new ConcurrentQueue<PluginLoadResult>();
+        private readonly ConcurrentQueue<PendingPluginLoad> pendingLoads = new ConcurrentQueue<PendingPluginLoad>();
+        private readonly Dictionary<string, PluginManifest> discoveredPlugins = new Dictionary<string, PluginManifest>(StringComparer.OrdinalIgnoreCase);
 
         private InputManagerProvider? input;
         private Storage? storageRoot;
         private ScriptingSettings? scriptingSettings;
         private SpecialConfigManager? specialConfig;
+        private PluginSettingsStore? pluginSettings;
+        private PluginLoader? pluginLoader;
+        private PluginToggleController? toggleController;
         private Bindable<bool>? scriptingEnabledBindable;
         private Bindable<bool>? allowClrAccessBindable;
         private CancellationTokenSource? loadCancellation;
@@ -66,6 +72,9 @@ namespace osu.Game.API.Plugins
         /// <summary>Whether the initialisation attempt has completed.</summary>
         public bool IsInitialised { get; private set; }
 
+        /// <summary>Every valid plugin manifest discovered so far, including disabled plugins.</summary>
+        public IReadOnlyList<PluginManifest> DiscoveredPlugins => new List<PluginManifest>(discoveredPlugins.Values);
+
         /// <summary>Raised on the update thread immediately after the system plugin has been activated.</summary>
         public event Action<LoadedPlugin>? SystemPluginLoaded;
 
@@ -74,6 +83,9 @@ namespace osu.Game.API.Plugins
 
         /// <summary>Raised once on the update thread when background discovery has finished and every discovered plugin has been activated.</summary>
         public event Action? PluginsLoaded;
+
+        /// <summary>Raised on the update thread after a plugin's enabled state changes.</summary>
+        public event Action? PluginSettingsChanged;
 
         public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events)
         {
@@ -122,12 +134,17 @@ namespace osu.Game.API.Plugins
                 scriptingEnabledBindable.BindValueChanged(_ => updateScriptingSettings());
                 allowClrAccessBindable.BindValueChanged(_ => updateScriptingSettings());
 
+                Storage pluginsStorage = SpecialStorage.GetPlugins(storage);
+                pluginSettings = new PluginSettingsStore(pluginsStorage, Services.CreateLogFallback());
+                pluginLoader = new PluginLoader(Services.Output, Services.CreatePluginLogger);
+
                 Host = new PluginHost(events, Services.CreatePluginServices, Services.CreatePluginLogger, createScriptHost, Services.CreatePluginConfigStorage);
+                toggleController = new PluginToggleController(Host, pluginSettings, requestRuntimeLoad);
 
                 game.Add(new PluginRuntimeComponent(Host, input, activateNextPlugin));
 
                 loadSystemPlugin(storage);
-                startDiscovery(storage);
+                startDiscovery(pluginsStorage);
             }
             catch (Exception e)
             {
@@ -201,9 +218,11 @@ namespace osu.Game.API.Plugins
             SystemPluginLoaded?.Invoke(entry);
         }
 
-        private void startDiscovery(Storage storage)
+        private void startDiscovery(Storage pluginsStorage)
         {
             GameServices services = Services!;
+            PluginSettingsStore settings = pluginSettings!;
+            PluginLoader loader = pluginLoader!;
 
             loadCancellation = new CancellationTokenSource();
             CancellationToken token = loadCancellation.Token;
@@ -212,15 +231,19 @@ namespace osu.Game.API.Plugins
             {
                 try
                 {
-                    var repository = new PluginRepository(SpecialStorage.GetPlugins(storage), services.CreateLogFallback());
-                    var loader = new PluginLoader(services.Output, services.CreatePluginLogger);
+                    var repository = new PluginRepository(pluginsStorage, services.CreateLogFallback());
 
-                    foreach (PluginLoadResult result in loader.LoadFrom(repository))
+                    foreach (PluginManifest manifest in repository.EnumeratePlugins())
                     {
                         if (token.IsCancellationRequested)
                             break;
 
-                        pendingLoads.Enqueue(result);
+                        PluginLoadResult? result = settings.IsEnabled(manifest.Id)
+                            ? loader.LoadFromManifest(manifest).FirstOrDefault()
+                            : null;
+
+                        if (!token.IsCancellationRequested)
+                            pendingLoads.Enqueue(new PendingPluginLoad(manifest, result));
                     }
                 }
                 catch (Exception e)
@@ -240,14 +263,62 @@ namespace osu.Game.API.Plugins
             if (shutdown || disposed)
                 return;
 
-            if (pendingLoads.TryDequeue(out PluginLoadResult? result))
-                Host?.Load(result);
+            if (pendingLoads.TryDequeue(out PendingPluginLoad? pending))
+            {
+                discoveredPlugins[pending.Manifest.Id] = pending.Manifest;
+
+                if (pending.LoadResult != null && pluginSettings?.IsEnabled(pending.Manifest.Id) == true)
+                    Host?.Load(pending.LoadResult);
+            }
 
             if (discoveryCompleted && pendingLoads.IsEmpty && !pluginsLoadedRaised)
             {
                 pluginsLoadedRaised = true;
                 PluginsLoaded?.Invoke();
             }
+        }
+
+        private void requestRuntimeLoad(PluginManifest manifest)
+        {
+            PluginLoader? loader = pluginLoader;
+
+            if (shutdown || disposed || loader == null)
+                return;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    PluginLoadResult? result = loader.LoadFromManifest(manifest).FirstOrDefault();
+
+                    if (!shutdown && !disposed)
+                        pendingLoads.Enqueue(new PendingPluginLoad(manifest, result));
+                }
+                catch (Exception e)
+                {
+                    logger.Add($"failed to load plugin '{manifest.Id}' at runtime: {e.Message}", LogLevel.Error);
+                }
+            });
+        }
+
+        /// <summary>Returns whether <paramref name="id"/> is enabled. Unknown plugins return <c>false</c>.</summary>
+        public bool IsEnabled(string id) => pluginSettings?.IsEnabled(id) ?? false;
+
+        /// <summary>
+        /// Saves a new enabled state for <paramref name="id"/> and applies it if the plugin supports
+        /// doing so at runtime. Must be called on the update thread.
+        /// </summary>
+        public PluginToggleResult SetEnabled(string id, bool enabled)
+        {
+            if (shutdown || disposed || toggleController == null || !discoveredPlugins.TryGetValue(id, out PluginManifest? manifest))
+                return PluginToggleResult.NotFound;
+
+            PluginToggleResult result = toggleController.SetEnabled(manifest, enabled);
+
+            if (result != PluginToggleResult.AlreadyInState)
+                PluginSettingsChanged?.Invoke();
+
+            return result;
         }
 
         /// <summary>
@@ -295,5 +366,7 @@ namespace osu.Game.API.Plugins
                 Shutdown();
             }
         }
+
+        private sealed record PendingPluginLoad(PluginManifest Manifest, PluginLoadResult? LoadResult);
     }
 }

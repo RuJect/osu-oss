@@ -141,6 +141,28 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestRuntimeCapabilitiesAreReadFromManifest()
+        {
+            writeManifest("runtime", "{\"Id\":\"runtime\",\"Version\":\"1.0.0\",\"CanLoadAtRuntime\":false,\"CanUnloadAtRuntime\":true}");
+
+            PluginManifest manifest = repository.EnumeratePlugins().Single();
+
+            ClassicAssert.IsFalse(manifest.CanLoadAtRuntime);
+            ClassicAssert.IsTrue(manifest.CanUnloadAtRuntime);
+        }
+
+        [Test]
+        public void TestRuntimeCapabilityDefaultsWhenOmitted()
+        {
+            writeManifest("defaults", "{\"Id\":\"defaults\",\"Version\":\"1.0.0\"}");
+
+            PluginManifest manifest = repository.EnumeratePlugins().Single();
+
+            ClassicAssert.IsTrue(manifest.CanLoadAtRuntime);
+            ClassicAssert.IsFalse(manifest.CanUnloadAtRuntime);
+        }
+
+        [Test]
         public void TestMissingApiVersionIsAccepted()
         {
             writeManifest("no_api", "{\"Id\":\"no_api\",\"Version\":\"1.0.0\"}");
