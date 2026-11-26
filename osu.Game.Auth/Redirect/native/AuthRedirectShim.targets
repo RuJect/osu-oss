@@ -33,7 +33,9 @@
     <AuthRedirectShimFileName Condition="$([MSBuild]::IsOSPlatform('Linux'))">authredirect.so</AuthRedirectShimFileName>
     <AuthRedirectShimFileName Condition="$([MSBuild]::IsOSPlatform('OSX'))">authredirect.dylib</AuthRedirectShimFileName>
     <AuthRedirectShimBuildArgs Condition="$([MSBuild]::IsOSPlatform('Linux'))">-shared -fPIC -O2</AuthRedirectShimBuildArgs>
-    <AuthRedirectShimBuildArgs Condition="$([MSBuild]::IsOSPlatform('OSX'))">-dynamiclib -O2</AuthRedirectShimBuildArgs>
+    <AuthRedirectShimMacArch Condition="'$(AuthRedirectShimMacArch)' == '' and '$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)' == 'Arm64'">-arch arm64 -arch arm64e</AuthRedirectShimMacArch>
+    <AuthRedirectShimMacArch Condition="'$(AuthRedirectShimMacArch)' == ''">-arch x86_64</AuthRedirectShimMacArch>
+    <AuthRedirectShimBuildArgs Condition="$([MSBuild]::IsOSPlatform('OSX'))">-dynamiclib -O2 $(AuthRedirectShimMacArch)</AuthRedirectShimBuildArgs>
     <AuthRedirectShimLinkArgs Condition="$([MSBuild]::IsOSPlatform('Linux'))">-ldl</AuthRedirectShimLinkArgs>
 
     <AuthRedirectShimWindowsToolchain Condition="'$(AuthRedirectShimWindowsToolchain)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">msvc</AuthRedirectShimWindowsToolchain>
