@@ -28,6 +28,9 @@ namespace osu.Game.API.Plugins
 
         public IReadOnlyList<LoadedPlugin> Loaded => loaded;
 
+        /// <summary>Returns the loaded entry for <paramref name="id"/>, or <c>null</c> if it is not loaded.</summary>
+        public LoadedPlugin? GetLoaded(string id) => findLoaded(id);
+
         public PluginHost(OsuEventBus events, Func<PluginManifest, ApiServices> servicesFactory,
                           Func<PluginManifest, PluginLogger>? loggerFactory = null,
                           Func<PluginManifest, string?, PluginContext, PluginScriptHost?>? scriptFactory = null,

@@ -87,6 +87,28 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestRuntimeCapabilityDefaults()
+        {
+            var manifest = new PluginManifest();
+
+            ClassicAssert.IsTrue(manifest.CanLoadAtRuntime);
+            ClassicAssert.IsFalse(manifest.CanUnloadAtRuntime);
+        }
+
+        [Test]
+        public void TestRuntimeCapabilitiesCanBeConfigured()
+        {
+            var manifest = new PluginManifest
+            {
+                CanLoadAtRuntime = false,
+                CanUnloadAtRuntime = true,
+            };
+
+            ClassicAssert.IsFalse(manifest.CanLoadAtRuntime);
+            ClassicAssert.IsTrue(manifest.CanUnloadAtRuntime);
+        }
+
+        [Test]
         public void TestValidVersion()
         {
             var manifest = new PluginManifest { Id = "test", Version = "1.2.3" };
