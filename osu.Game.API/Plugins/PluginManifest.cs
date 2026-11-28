@@ -22,6 +22,18 @@ namespace osu.Game.API.Plugins
         /// <summary>The plugin's release version. Required; must be a valid semantic version.</summary>
         public string Version { get; set; } = string.Empty;
 
+        /// <summary>Optional display name. Falls back to <see cref="Id"/> when absent.</summary>
+        public string? Name { get; set; }
+
+        /// <summary>Optional short description shown in the plugin manager.</summary>
+        public string? Description { get; set; }
+
+        /// <summary>Optional plugin author.</summary>
+        public string? Author { get; set; }
+
+        /// <summary>Optional project homepage URL.</summary>
+        public string? Homepage { get; set; }
+
         /// <summary>
         /// The plugin API version the plugin targets. Optional; when present it must be a valid semantic
         /// version whose major component matches <see cref="PluginApi.CurrentVersion"/>.

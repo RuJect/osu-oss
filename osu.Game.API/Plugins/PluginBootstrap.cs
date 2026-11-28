@@ -196,6 +196,8 @@ namespace osu.Game.API.Plugins
             var manifest = new PluginManifest
             {
                 Id = PluginManifest.SYSTEM_ID,
+                Name = "System (Scripting)",
+                Description = "Built-in plugin that hosts the JavaScript scripting runtime.",
                 Version = PluginApi.VERSION,
                 ApiVersion = PluginApi.VERSION,
                 Permissions = new PluginManifest.PluginPermissions { Trusted = true },

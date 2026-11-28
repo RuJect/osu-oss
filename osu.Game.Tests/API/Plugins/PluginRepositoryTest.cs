@@ -163,6 +163,32 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestDisplayMetadataIsReadFromManifest()
+        {
+            writeManifest("metadata", "{\"Id\":\"metadata\",\"Version\":\"1.0.0\",\"Name\":\"Metadata Plugin\",\"Description\":\"Shows metadata.\",\"Author\":\"osu!oss\",\"Homepage\":\"https://example.com\"}");
+
+            PluginManifest manifest = repository.EnumeratePlugins().Single();
+
+            ClassicAssert.AreEqual("Metadata Plugin", manifest.Name);
+            ClassicAssert.AreEqual("Shows metadata.", manifest.Description);
+            ClassicAssert.AreEqual("osu!oss", manifest.Author);
+            ClassicAssert.AreEqual("https://example.com", manifest.Homepage);
+        }
+
+        [Test]
+        public void TestDisplayMetadataDefaultsWhenOmitted()
+        {
+            writeManifest("defaults", "{\"Id\":\"defaults\",\"Version\":\"1.0.0\"}");
+
+            PluginManifest manifest = repository.EnumeratePlugins().Single();
+
+            ClassicAssert.IsNull(manifest.Name);
+            ClassicAssert.IsNull(manifest.Description);
+            ClassicAssert.IsNull(manifest.Author);
+            ClassicAssert.IsNull(manifest.Homepage);
+        }
+
+        [Test]
         public void TestMissingApiVersionIsAccepted()
         {
             writeManifest("no_api", "{\"Id\":\"no_api\",\"Version\":\"1.0.0\"}");
