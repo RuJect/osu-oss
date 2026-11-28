@@ -33,7 +33,7 @@ namespace osu.Game.API.Plugins
     /// <see cref="SystemPluginLoaded"/> and <see cref="Initialised"/> and also check <see cref="IsInitialised"/>
     /// when attaching late.
     /// </remarks>
-    public class PluginBootstrap : IDisposable
+    public class PluginBootstrap : IPluginManager, IDisposable
     {
         private static readonly Logger logger = Logger.GetLogger("plugins");
 
@@ -43,6 +43,8 @@ namespace osu.Game.API.Plugins
 
         private readonly ConcurrentQueue<PendingPluginLoad> pendingLoads = new ConcurrentQueue<PendingPluginLoad>();
         private readonly Dictionary<string, PluginManifest> discoveredPlugins = new Dictionary<string, PluginManifest>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> pendingLoadIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, PluginToggleResult> lastToggleResults = new Dictionary<string, PluginToggleResult>(StringComparer.OrdinalIgnoreCase);
 
         private InputManagerProvider? input;
         private Storage? storageRoot;
@@ -72,8 +74,28 @@ namespace osu.Game.API.Plugins
         /// <summary>Whether the initialisation attempt has completed.</summary>
         public bool IsInitialised { get; private set; }
 
-        /// <summary>Every valid plugin manifest discovered so far, including disabled plugins.</summary>
-        public IReadOnlyList<PluginManifest> DiscoveredPlugins => new List<PluginManifest>(discoveredPlugins.Values);
+        /// <summary>
+        /// Every discovered plugin, including disabled ones and the built-in system plugin.
+        /// Must be read on the update thread.
+        /// </summary>
+        public IReadOnlyList<PluginInfo> Plugins
+        {
+            get
+            {
+                var result = new List<PluginInfo>(discoveredPlugins.Count + 1);
+
+                if (SystemPlugin != null)
+                    result.Add(createInfo(SystemPlugin.Manifest, true));
+
+                foreach (PluginManifest manifest in discoveredPlugins.Values)
+                    result.Add(createInfo(manifest, false));
+
+                return result;
+            }
+        }
+
+        /// <summary>Whether background discovery has finished and every discovered plugin has been activated.</summary>
+        public bool IsDiscoveryComplete => pluginsLoadedRaised;
 
         /// <summary>Raised on the update thread immediately after the system plugin has been activated.</summary>
         public event Action<LoadedPlugin>? SystemPluginLoaded;
@@ -84,8 +106,8 @@ namespace osu.Game.API.Plugins
         /// <summary>Raised once on the update thread when background discovery has finished and every discovered plugin has been activated.</summary>
         public event Action? PluginsLoaded;
 
-        /// <summary>Raised on the update thread after a plugin's enabled state changes.</summary>
-        public event Action? PluginSettingsChanged;
+        /// <summary>Raised on the update thread when the plugin list or a plugin's state changes.</summary>
+        public event Action? PluginsChanged;
 
         public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events)
         {
@@ -265,19 +287,32 @@ namespace osu.Game.API.Plugins
             if (shutdown || disposed)
                 return;
 
+            bool processedPending = false;
+            bool wasDiscoveryComplete = pluginsLoadedRaised;
+
             if (pendingLoads.TryDequeue(out PendingPluginLoad? pending))
             {
-                discoveredPlugins[pending.Manifest.Id] = pending.Manifest;
+                processedPending = true;
 
-                if (pending.LoadResult != null && pluginSettings?.IsEnabled(pending.Manifest.Id) == true)
+                string id = pending.Manifest.Id;
+                discoveredPlugins[id] = pending.Manifest;
+                pendingLoadIds.Remove(id);
+
+                if (lastToggleResults.TryGetValue(id, out PluginToggleResult lastResult) && lastResult == PluginToggleResult.Pending)
+                    lastToggleResults.Remove(id);
+
+                if (pending.LoadResult != null && pluginSettings?.IsEnabled(id) == true)
                     Host?.Load(pending.LoadResult);
             }
 
             if (discoveryCompleted && pendingLoads.IsEmpty && !pluginsLoadedRaised)
             {
                 pluginsLoadedRaised = true;
+                PluginsChanged?.Invoke();
                 PluginsLoaded?.Invoke();
             }
+            else if (processedPending && wasDiscoveryComplete)
+                PluginsChanged?.Invoke();
         }
 
         private void requestRuntimeLoad(PluginManifest manifest)
@@ -287,19 +322,24 @@ namespace osu.Game.API.Plugins
             if (shutdown || disposed || loader == null)
                 return;
 
+            if (!pendingLoadIds.Add(manifest.Id))
+                return;
+
             Task.Run(() =>
             {
+                PluginLoadResult? result = null;
+
                 try
                 {
-                    PluginLoadResult? result = loader.LoadFromManifest(manifest).FirstOrDefault();
-
-                    if (!shutdown && !disposed)
-                        pendingLoads.Enqueue(new PendingPluginLoad(manifest, result));
+                    result = loader.LoadFromManifest(manifest).FirstOrDefault();
                 }
                 catch (Exception e)
                 {
                     logger.Add($"failed to load plugin '{manifest.Id}' at runtime: {e.Message}", LogLevel.Error);
                 }
+
+                if (!shutdown && !disposed)
+                    pendingLoads.Enqueue(new PendingPluginLoad(manifest, result));
             });
         }
 
@@ -312,15 +352,88 @@ namespace osu.Game.API.Plugins
         /// </summary>
         public PluginToggleResult SetEnabled(string id, bool enabled)
         {
-            if (shutdown || disposed || toggleController == null || !discoveredPlugins.TryGetValue(id, out PluginManifest? manifest))
+            if (shutdown || disposed || toggleController == null || pluginSettings == null || !discoveredPlugins.TryGetValue(id, out PluginManifest? manifest))
                 return PluginToggleResult.NotFound;
+
+            // Re-enabling an already-enabled plugin that failed to load retries the load instead of
+            // reporting that no change was requested.
+            if (enabled && pluginSettings.IsEnabled(id))
+            {
+                if (getStatus(manifest) != PluginRuntimeStatus.Error)
+                    return PluginToggleResult.AlreadyInState;
+
+                if (Host?.GetLoaded(id) is { } failed)
+                    Host.Unload(failed);
+
+                lastToggleResults.Remove(id);
+                requestRuntimeLoad(manifest);
+                lastToggleResults[id] = PluginToggleResult.Pending;
+                PluginsChanged?.Invoke();
+
+                return PluginToggleResult.Pending;
+            }
 
             PluginToggleResult result = toggleController.SetEnabled(manifest, enabled);
 
             if (result != PluginToggleResult.AlreadyInState)
-                PluginSettingsChanged?.Invoke();
+            {
+                lastToggleResults[id] = result;
+                PluginsChanged?.Invoke();
+            }
 
             return result;
+        }
+
+        /// <summary>
+        /// Reloads <paramref name="id"/> at runtime if the plugin supports both unloading and loading.
+        /// Must be called on the update thread.
+        /// </summary>
+        public PluginToggleResult Reload(string id)
+        {
+            if (shutdown || disposed || toggleController == null || !discoveredPlugins.TryGetValue(id, out PluginManifest? manifest))
+                return PluginToggleResult.NotFound;
+
+            PluginToggleResult result = toggleController.Reload(manifest);
+
+            if (result != PluginToggleResult.AlreadyInState)
+            {
+                lastToggleResults[id] = result;
+                PluginsChanged?.Invoke();
+            }
+
+            return result;
+        }
+
+        private PluginRuntimeStatus getStatus(PluginManifest manifest) => createInfo(manifest, false).Status;
+
+        private PluginInfo createInfo(PluginManifest manifest, bool isSystem)
+        {
+            bool enabled = isSystem || (pluginSettings?.IsEnabled(manifest.Id) ?? false);
+            LoadedPlugin? loaded = Host?.GetLoaded(manifest.Id);
+            bool isLoaded = loaded != null;
+            bool pending = pendingLoadIds.Contains(manifest.Id);
+            PluginToggleResult? lastResult = lastToggleResults.TryGetValue(manifest.Id, out PluginToggleResult stored) ? stored : null;
+
+            PluginRuntimeStatus status;
+
+            if (isSystem)
+                status = loaded?.State == PluginState.Error ? PluginRuntimeStatus.Error : PluginRuntimeStatus.Loaded;
+            else if (!enabled)
+                status = isLoaded ? PluginRuntimeStatus.RestartRequired : PluginRuntimeStatus.Disabled;
+            else if (pending)
+                status = PluginRuntimeStatus.Pending;
+            else if (lastResult == PluginToggleResult.RestartRequired)
+                status = PluginRuntimeStatus.RestartRequired;
+            else if (loaded?.State == PluginState.Error)
+                status = PluginRuntimeStatus.Error;
+            else if (isLoaded)
+                status = PluginRuntimeStatus.Loaded;
+            else if (!discoveryCompleted)
+                status = PluginRuntimeStatus.Pending;
+            else
+                status = PluginRuntimeStatus.Error;
+
+            return new PluginInfo(manifest, enabled, isLoaded, isSystem, status, lastResult);
         }
 
         /// <summary>
@@ -351,6 +464,9 @@ namespace osu.Game.API.Plugins
             while (pendingLoads.TryDequeue(out _))
             {
             }
+
+            pendingLoadIds.Clear();
+            lastToggleResults.Clear();
 
             Host?.Shutdown();
         }
