@@ -12,6 +12,6 @@
     <ProjectReference Include="..\osu.Game\osu.Game.csproj" />
   </ItemGroup>
   <ItemGroup Label="Package References">
-    <PackageReference Include="ppy.osu.Framework" Version="2026.1019.0" />
+    <PackageReference Include="ppy.osu.Framework" Version="2026.1117.0" />
   </ItemGroup>
 </Project>

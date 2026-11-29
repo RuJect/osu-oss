@@ -10,12 +10,12 @@
     <Product>osu!oss</Product>
     <ApplicationIcon>osuoss.ico</ApplicationIcon>
     <Version>$(OsuGameVersion)</Version>
+    <CETCompat>false</CETCompat>
   </PropertyGroup>
 
   <!-- Required for deployment. -->
   <PropertyGroup Condition="'$(Configuration)'=='Release'">
     <StartupHookSupport>false</StartupHookSupport>
-    <CETCompat>false</CETCompat>
   </PropertyGroup>
 
   <PropertyGroup>
