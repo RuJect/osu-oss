@@ -33,6 +33,7 @@ namespace osu.Game.Overlays.Settings.Sections
                 new ThemeSettingsSubsection(),
                 new ScoreSubmissionSettings(),
                 new ScriptingSettings(),
+                new PluginSettings(),
                 new ServerSettingsSubsection(),
                 new MaintenanceSettings(),
             });
