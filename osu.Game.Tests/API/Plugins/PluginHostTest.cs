@@ -14,6 +14,8 @@ using osu.Game.API.Plugins;
 using osu.Game.API.Services;
 using osu.Game.Events;
 
+#pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
+
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
@@ -389,7 +391,7 @@ namespace osu.Game.Tests.API.Plugins
         {
             var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
 
-            LoadedPlugin entry = load(plugin, harmonyPermissions);
+            LoadedPlugin entry = load(plugin, harmony_permissions);
 
             ClassicAssert.AreEqual(PluginState.Running, entry.State);
             ClassicAssert.IsNotNull(entry.Harmony);
@@ -402,7 +404,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TestHarmonyPatchesRemovedOnUnload()
         {
             var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
-            LoadedPlugin entry = load(plugin, harmonyPermissions);
+            LoadedPlugin entry = load(plugin, harmony_permissions);
 
             ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
 
@@ -423,7 +425,7 @@ namespace osu.Game.Tests.API.Plugins
                 asserted = true;
             };
 
-            LoadedPlugin entry = load(plugin, harmonyPermissions);
+            LoadedPlugin entry = load(plugin, harmony_permissions);
             ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
 
             host.Unload(entry);
@@ -455,7 +457,7 @@ namespace osu.Game.Tests.API.Plugins
             LoadedPlugin entry;
 
             using (bus.Subscribe<PluginLoadFailedEvent>(failed.Add))
-                entry = load(plugin, harmonyPermissions);
+                entry = load(plugin, harmony_permissions);
 
             ClassicAssert.AreEqual(PluginState.Error, entry.State);
             ClassicAssert.AreEqual(1, failed.Count);
@@ -468,7 +470,7 @@ namespace osu.Game.Tests.API.Plugins
             var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
             plugin.OnLoad = context => context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom"));
 
-            LoadedPlugin entry = load(plugin, harmonyPermissions);
+            LoadedPlugin entry = load(plugin, harmony_permissions);
             ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
 
             host.Tick(0);
@@ -483,8 +485,8 @@ namespace osu.Game.Tests.API.Plugins
             var first = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostFirstPatch) } };
             var second = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostSecondPatch) } };
 
-            LoadedPlugin firstEntry = load(first, harmonyPermissions, "first");
-            LoadedPlugin secondEntry = load(second, harmonyPermissions, "second");
+            LoadedPlugin firstEntry = load(first, harmony_permissions, "first");
+            LoadedPlugin secondEntry = load(second, harmony_permissions, "second");
 
             ClassicAssert.AreEqual("original first second", HostHarmonyTarget.Echo("original"));
 
@@ -497,7 +499,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
         }
 
-        private static readonly PluginManifest.PluginPermissions harmonyPermissions = new PluginManifest.PluginPermissions { Harmony = true };
+        private static readonly PluginManifest.PluginPermissions harmony_permissions = new PluginManifest.PluginPermissions { Harmony = true };
 
         private LoadedPlugin load(PluginBase plugin, PluginManifest.PluginPermissions? permissions = null, string id = "test")
         {

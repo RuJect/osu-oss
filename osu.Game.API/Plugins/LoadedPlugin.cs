@@ -24,7 +24,7 @@ namespace osu.Game.API.Plugins
         /// <summary>This plugin's scripting runtime, or <c>null</c> if it has no JavaScript entry point.</summary>
         public PluginScriptHost? Scripts { get; internal set; }
 
-        /// <summary>This plugin's Harmony patch set, or <c>null</c> if it did not register one.</summary>
+        /// <summary>This plugin's Harmony patch set, or <c>null</c> if it declared no patches.</summary>
         public PluginHarmony? Harmony { get; internal set; }
 
         internal LoadedPlugin(PluginBase? plugin, PluginContext context, PluginManifest manifest)

@@ -8,7 +8,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using HarmonyLib;
-using HarmonyLib.Tools;
 using osu.Framework.Logging;
 using osu.Game.API.Services;
 using FrameworkLogger = osu.Framework.Logging.Logger;
@@ -247,13 +246,13 @@ namespace osu.Game.API.Plugins
         private static readonly object sync = new object();
         private static readonly Dictionary<string, Registration> handlers = new Dictionary<string, Registration>(StringComparer.Ordinal);
         private static readonly FrameworkLogger fallback = FrameworkLogger.GetLogger("plugins/harmony");
-        private static readonly Registration fallbackRegistration = new Registration("harmony", new PluginLogger("harmony"), null);
+        private static readonly Registration fallback_registration = new Registration("harmony", new PluginLogger("harmony"), null);
 
         private static bool initialised;
 
         public static void Register(string description, string pluginId, PluginLogger logger, OutputLog? output)
         {
-            EnsureInitialised();
+            ensureInitialised();
 
             lock (sync)
             {
@@ -278,7 +277,7 @@ namespace osu.Game.API.Plugins
             }
         }
 
-        private static void EnsureInitialised()
+        private static void ensureInitialised()
         {
             lock (sync)
             {
@@ -300,7 +299,7 @@ namespace osu.Game.API.Plugins
 
             if (!message.StartsWith(error_prefix, StringComparison.Ordinal))
             {
-                report(fallbackRegistration, message);
+                report(fallback_registration, message);
                 return;
             }
 
@@ -309,7 +308,7 @@ namespace osu.Game.API.Plugins
 
             if (separator < 0)
             {
-                report(fallbackRegistration, message);
+                report(fallback_registration, message);
                 return;
             }
 
@@ -323,7 +322,7 @@ namespace osu.Game.API.Plugins
 
             if (registration == null)
             {
-                report(fallbackRegistration, message);
+                report(fallback_registration, message);
                 return;
             }
 

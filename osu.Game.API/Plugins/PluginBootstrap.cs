@@ -251,16 +251,41 @@ namespace osu.Game.API.Plugins
             loadCancellation = new CancellationTokenSource();
             CancellationToken token = loadCancellation.Token;
 
+            IReadOnlyList<PluginManifest> manifests;
+
+            try
+            {
+                manifests = new PluginRepository(pluginsStorage, services.CreateLogFallback()).EnumeratePlugins();
+            }
+            catch (Exception e)
+            {
+                logger.Add($"failed to discover plugins: {e.Message}", LogLevel.Error);
+                discoveryCompleted = true;
+                return;
+            }
+
+            // Harmony plugins are loaded on the update thread before UI components start loading so their
+            // patches apply to startup code and already-created drawables. Everything else stays backgrounded.
+            foreach (PluginManifest manifest in manifests)
+            {
+                if (token.IsCancellationRequested)
+                    break;
+
+                if (manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(manifest))
+                    loadHarmonyPlugin(manifest, settings, loader);
+            }
+
             Task.Run(() =>
             {
                 try
                 {
-                    var repository = new PluginRepository(pluginsStorage, services.CreateLogFallback());
-
-                    foreach (PluginManifest manifest in repository.EnumeratePlugins())
+                    foreach (PluginManifest manifest in manifests)
                     {
                         if (token.IsCancellationRequested)
                             break;
+
+                        if (manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(manifest))
+                            continue;
 
                         PluginLoadResult? result = settings.IsEnabled(manifest.Id)
                             ? loader.LoadFromManifest(manifest).FirstOrDefault()
@@ -281,6 +306,30 @@ namespace osu.Game.API.Plugins
                 }
             }, token);
         }
+
+        private void loadHarmonyPlugin(PluginManifest manifest, PluginSettingsStore settings, PluginLoader loader)
+        {
+            discoveredPlugins[manifest.Id] = manifest;
+
+            if (!settings.IsEnabled(manifest.Id))
+                return;
+
+            try
+            {
+                PluginLoadResult? result = loader.LoadFromManifest(manifest).FirstOrDefault();
+
+                if (result != null && !shutdown && !disposed)
+                    Host?.Load(result);
+            }
+            catch (Exception e)
+            {
+                logger.Add($"failed to load harmony plugin '{manifest.Id}': {e.Message}", LogLevel.Error);
+            }
+        }
+
+        private static bool hasCSharpEntryPoint(PluginManifest manifest)
+            => !string.IsNullOrEmpty(manifest.CSharpEntryPoint)
+               || File.Exists(Path.Combine(manifest.DirectoryPath, "bin", $"{manifest.Id}.dll"));
 
         private void activateNextPlugin()
         {

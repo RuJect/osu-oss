@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using osu.Framework.Platform;
 using osu.Game.API.Events;
 using osu.Game.API.Scripting;
@@ -169,7 +170,15 @@ namespace osu.Game.API.Plugins
             events.Publish(new PluginUnloadingEvent(entry.Manifest));
 
             // Remove patches before the plugin is torn down so no game code can call into it while unloading.
-            entry.Harmony?.Unapply();
+            try
+            {
+                entry.Harmony?.Unapply();
+            }
+            catch (Exception e)
+            {
+                entry.Logger.Error($"failed to remove Harmony patches: {e.Message}");
+                entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, e.Message);
+            }
 
             try
             {
@@ -269,9 +278,14 @@ namespace osu.Game.API.Plugins
             if (entry.Plugin == null)
                 return;
 
+            Type[] patches = entry.Plugin.GetHarmonyPatches()?.Where(type => type != null).ToArray() ?? Array.Empty<Type>();
+
+            if (patches.Length == 0)
+                return;
+
             var harmony = new PluginHarmony(entry.Manifest, entry.Logger, entry.Context.Services.Output);
             entry.Harmony = harmony;
-            harmony.Apply(entry.Plugin.GetHarmonyPatches());
+            harmony.Apply(patches);
         }
 
         private void fail(LoadedPlugin entry, Exception e)
