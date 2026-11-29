@@ -7,6 +7,8 @@ using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Screens;
+using osu.Framework.Testing;
+using osu.Game.Configuration;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays;
 using osu.Game.Screens;
@@ -22,6 +24,9 @@ namespace osu.Game.Tests.Visual
 
         [Cached]
         private MusicController musicController = new MusicController();
+
+        [Cached]
+        private readonly SpecialConfigManager specialConfig = new SpecialConfigManager(new TemporaryNativeStorage("osu-oss-osu-screen-stack-test"));
 
         [BackgroundDependencyLoader]
         private void load()
@@ -50,6 +55,23 @@ namespace osu.Game.Tests.Visual
 
             AddStep("Exit from new screen", () => { noParallaxScreen.MakeCurrent(); });
             AddAssert("Parallax is off", () => stack.ParallaxAmount == 0);
+        }
+
+        [Test]
+        public void GameplayParallaxToggleTest()
+        {
+            GameplayParallaxTestScreen screen = null;
+
+            AddStep("enable gameplay parallax", () => specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax).Value = true);
+            AddStep("push gameplay screen", () => stack.Push(screen = new GameplayParallaxTestScreen("GAMEPLAY")));
+            AddUntilStep("wait for current", () => screen.IsLoaded);
+            AddAssert("parallax is on", () => stack.ParallaxAmount > 0);
+
+            AddStep("disable gameplay parallax", () => specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax).Value = false);
+            AddAssert("parallax is off", () => stack.ParallaxAmount == 0);
+
+            AddStep("enable gameplay parallax", () => specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax).Value = true);
+            AddAssert("parallax is on again", () => stack.ParallaxAmount > 0);
         }
 
         [Test]
@@ -120,6 +142,19 @@ namespace osu.Game.Tests.Visual
             }
 
             public override float BackgroundParallaxAmount => 0.0f;
+        }
+
+        private partial class GameplayParallaxTestScreen : TestScreen
+        {
+            [Resolved]
+            private SpecialConfigManager specialConfig { get; set; }
+
+            public GameplayParallaxTestScreen(string screenText)
+                : base(screenText)
+            {
+            }
+
+            public override float BackgroundParallaxAmount => specialConfig?.Get<bool>(SpecialSetting.GameplayParallax) != false ? 1 : 0;
         }
 
         private partial class TestOsuScreenStack : OsuScreenStack

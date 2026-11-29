@@ -34,6 +34,12 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 },
                 new SettingsCheckbox
                 {
+                    LabelText = "Parallax during gameplay",
+                    TooltipText = "Moves the beatmap background with the cursor during gameplay.",
+                    Current = config.GetBindable<bool>(SpecialSetting.GameplayParallax),
+                },
+                new SettingsCheckbox
+                {
                     LabelText = "Icon-only settings sidebar",
                     TooltipText = "Show only section icons in the settings sidebar.",
                     Current = config.GetBindable<bool>(SpecialSetting.IconOnlySettingsSidebar),

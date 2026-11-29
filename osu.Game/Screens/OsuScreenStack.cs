@@ -4,6 +4,7 @@
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Screens;
+using osu.Game.Configuration;
 using osu.Game.Graphics.Containers;
 
 namespace osu.Game.Screens
@@ -16,6 +17,9 @@ namespace osu.Game.Screens
         private readonly ParallaxContainer parallaxContainer;
 
         protected float ParallaxAmount => parallaxContainer.ParallaxAmount;
+
+        [Resolved(CanBeNull = true)]
+        private SpecialConfigManager? specialConfig { get; set; }
 
         public new MarginPadding Padding
         {
@@ -46,6 +50,12 @@ namespace osu.Game.Screens
 
             ScreenPushed += screenPushed;
             ScreenExited += ScreenChanged;
+        }
+
+        [BackgroundDependencyLoader]
+        private void load()
+        {
+            specialConfig?.GetBindable<bool>(SpecialSetting.GameplayParallax).BindValueChanged(_ => setParallax(CurrentScreen));
         }
 
         protected override void Update()

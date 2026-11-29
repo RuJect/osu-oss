@@ -69,7 +69,9 @@ namespace osu.Game.Screens.Play
 
         protected override UserActivity InitialActivity => new UserActivity.InSoloGame(Beatmap.Value.BeatmapInfo, Ruleset.Value);
 
-        public override float BackgroundParallaxAmount => 0.1f;
+        private const float gameplay_parallax_amount = 1f;
+
+        public override float BackgroundParallaxAmount => specialConfig?.Get<bool>(SpecialSetting.GameplayParallax) == false ? 0 : gameplay_parallax_amount;
 
         public override bool HideOverlaysOnEnter => true;
 
