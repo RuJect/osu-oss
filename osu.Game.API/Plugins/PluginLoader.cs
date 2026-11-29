@@ -16,6 +16,13 @@ namespace osu.Game.API.Plugins
     /// </summary>
     public class PluginLoader
     {
+        private static readonly HashSet<string> shared_assemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "0Harmony.dll",
+            "osu.Game.dll",
+            "osu.Game.API.dll",
+        };
+
         private readonly OutputLog output;
         private readonly Func<PluginManifest, PluginLogger> loggerFactory;
 
@@ -38,6 +45,7 @@ namespace osu.Game.API.Plugins
             try
             {
                 resolveEntryPoints(manifest);
+                rejectSharedAssemblies(manifest);
 
                 PluginBase? plugin = null;
 
@@ -79,6 +87,25 @@ namespace osu.Game.API.Plugins
                     if (File.Exists(scriptPath))
                         manifest.JavaScriptEntryPoint = scriptPath;
                 }
+            }
+        }
+
+        private static void rejectSharedAssemblies(PluginManifest manifest)
+        {
+            if (string.IsNullOrEmpty(manifest.CSharpEntryPoint))
+                return;
+
+            string? directory = Path.GetDirectoryName(manifest.CSharpEntryPoint);
+
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                return;
+
+            foreach (string file in Directory.EnumerateFiles(directory, "*.dll"))
+            {
+                string name = Path.GetFileName(file);
+
+                if (shared_assemblies.Contains(name))
+                    throw new InvalidOperationException($"plugins must not bundle shared assembly '{name}' in bin; reference the host copy instead");
             }
         }
 
