@@ -16,6 +16,7 @@ using osu.Game.API.Commands;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
 using osu.Game.API.UI.Commands;
+using osu.Game.API.UI.Plugins;
 using osu.Game.API.UI.Scripting;
 using osu.Game.Auth;
 using osu.Game.Auth.Redirect;
@@ -253,6 +254,8 @@ namespace osu.Desktop
                     using (var plugins = new PluginBootstrap(game, host, events.Bus))
                     // JavaScript scripting subsystem: runs in the system plugin context and hosts the Ctrl+F4 console overlay.
                     using (var scripting = new ScriptingBootstrap(game, plugins))
+                    // Plugin manager overlay, opened from the Special settings section.
+                    using (var pluginUi = new PluginManagerBootstrap(game, plugins))
                     // Command API + Ctrl+Space command palette.
                     using (var commands = new CommandBootstrap(game))
                     using (new CommandPaletteBootstrap(game, commands))

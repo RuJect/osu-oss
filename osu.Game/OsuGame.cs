@@ -128,6 +128,12 @@ namespace osu.Game
         public Action ToggleScriptingConsole { get; set; }
 
         /// <summary>
+        /// Opens the plugin manager. Assigned by the optional plugin UI module (see osu.Game.API.UI);
+        /// null by default.
+        /// </summary>
+        public Action TogglePluginManager { get; set; }
+
+        /// <summary>
         /// Invoked when <see cref="GlobalAction.ToggleCommandPalette"/> is pressed.
         /// Assigned by the optional command module (see osu.Game.API); null by default.
         /// </summary>
