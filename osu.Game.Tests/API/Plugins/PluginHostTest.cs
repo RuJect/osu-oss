@@ -2,8 +2,10 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Framework.Testing;
@@ -15,6 +17,7 @@ using osu.Game.Events;
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
+    [NonParallelizable]
     public class PluginHostTest
     {
         private OutputLog output = null!;
@@ -381,6 +384,121 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsTrue(File.ReadAllText(Path.Combine(logsRoot, "plugin.log")).Contains("javascript entry registered"));
         }
 
+        [Test]
+        public void TestHarmonyPatchesAppliedAfterLoad()
+        {
+            var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
+
+            LoadedPlugin entry = load(plugin, harmonyPermissions);
+
+            ClassicAssert.AreEqual(PluginState.Running, entry.State);
+            ClassicAssert.IsNotNull(entry.Harmony);
+            ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
+
+            host.Unload(entry);
+        }
+
+        [Test]
+        public void TestHarmonyPatchesRemovedOnUnload()
+        {
+            var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
+            LoadedPlugin entry = load(plugin, harmonyPermissions);
+
+            ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
+
+            host.Unload(entry);
+
+            ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
+        }
+
+        [Test]
+        public void TestHarmonyPatchesRemovedBeforePluginUnload()
+        {
+            bool asserted = false;
+            var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
+
+            plugin.OnUnload = () =>
+            {
+                ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
+                asserted = true;
+            };
+
+            LoadedPlugin entry = load(plugin, harmonyPermissions);
+            ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
+
+            host.Unload(entry);
+
+            ClassicAssert.IsTrue(asserted);
+        }
+
+        [Test]
+        public void TestHarmonyPermissionIsRequired()
+        {
+            var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
+
+            LoadedPlugin entry = load(plugin);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
+            ClassicAssert.IsTrue(File.ReadAllText(Path.Combine(logsRoot, "plugin.log")).Contains("harmony"));
+        }
+
+        [Test]
+        public void TestHarmonyApplyFailureSetsErrorAndRollsBack()
+        {
+            var plugin = new RecordingPlugin
+            {
+                HarmonyPatches = new[] { typeof(HostEchoPatch), typeof(HostMissingTargetPatch) },
+            };
+
+            var failed = new List<PluginLoadFailedEvent>();
+            LoadedPlugin entry;
+
+            using (bus.Subscribe<PluginLoadFailedEvent>(failed.Add))
+                entry = load(plugin, harmonyPermissions);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.AreEqual(1, failed.Count);
+            ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
+        }
+
+        [Test]
+        public void TestTickFailureRemovesHarmonyPatches()
+        {
+            var plugin = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostEchoPatch) } };
+            plugin.OnLoad = context => context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom"));
+
+            LoadedPlugin entry = load(plugin, harmonyPermissions);
+            ClassicAssert.AreEqual("original patched", HostHarmonyTarget.Echo("original"));
+
+            host.Tick(0);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
+        }
+
+        [Test]
+        public void TestTwoPluginsPatchSameTargetIndependently()
+        {
+            var first = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostFirstPatch) } };
+            var second = new RecordingPlugin { HarmonyPatches = new[] { typeof(HostSecondPatch) } };
+
+            LoadedPlugin firstEntry = load(first, harmonyPermissions, "first");
+            LoadedPlugin secondEntry = load(second, harmonyPermissions, "second");
+
+            ClassicAssert.AreEqual("original first second", HostHarmonyTarget.Echo("original"));
+
+            host.Unload(secondEntry);
+
+            ClassicAssert.AreEqual("original first", HostHarmonyTarget.Echo("original"));
+
+            host.Unload(firstEntry);
+
+            ClassicAssert.AreEqual("original", HostHarmonyTarget.Echo("original"));
+        }
+
+        private static readonly PluginManifest.PluginPermissions harmonyPermissions = new PluginManifest.PluginPermissions { Harmony = true };
+
         private LoadedPlugin load(PluginBase plugin, PluginManifest.PluginPermissions? permissions = null, string id = "test")
         {
             var manifest = new PluginManifest
@@ -404,7 +522,11 @@ namespace osu.Game.Tests.API.Plugins
             public int Ticks { get; set; }
             public int EventsReceived { get; set; }
 
+            public IReadOnlyList<Type> HarmonyPatches { get; set; } = Array.Empty<Type>();
+
             public Action<PluginContext>? OnLoad { get; set; }
+
+            public Action? OnUnload { get; set; }
 
             public override void Load(PluginContext context)
             {
@@ -417,6 +539,44 @@ namespace osu.Game.Tests.API.Plugins
             {
                 Unloaded = true;
                 UnloadCount++;
+                OnUnload?.Invoke();
+            }
+
+            public override IEnumerable<Type> GetHarmonyPatches() => HarmonyPatches;
+        }
+
+        private static class HostHarmonyTarget
+        {
+            public static string Echo(string value) => value;
+        }
+
+        [HarmonyPatch(typeof(HostHarmonyTarget), nameof(HostHarmonyTarget.Echo))]
+        [HarmonyWrapSafe]
+        private static class HostEchoPatch
+        {
+            private static void Postfix(ref string __result) => __result += " patched";
+        }
+
+        [HarmonyPatch(typeof(HostHarmonyTarget), nameof(HostHarmonyTarget.Echo))]
+        [HarmonyWrapSafe]
+        private static class HostFirstPatch
+        {
+            private static void Postfix(ref string __result) => __result += " first";
+        }
+
+        [HarmonyPatch(typeof(HostHarmonyTarget), nameof(HostHarmonyTarget.Echo))]
+        [HarmonyWrapSafe]
+        private static class HostSecondPatch
+        {
+            private static void Postfix(ref string __result) => __result += " second";
+        }
+
+        [HarmonyPatch(typeof(HostHarmonyTarget), "MissingMethod")]
+        [HarmonyWrapSafe]
+        private static class HostMissingTargetPatch
+        {
+            private static void Postfix()
+            {
             }
         }
     }
