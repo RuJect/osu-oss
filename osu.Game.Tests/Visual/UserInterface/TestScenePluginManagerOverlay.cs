@@ -9,6 +9,7 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.UI.Plugins;
+using osu.Game.API.UI.Plugins.Components;
 
 namespace osu.Game.Tests.Visual.UserInterface
 {
@@ -50,6 +51,23 @@ namespace osu.Game.Tests.Visual.UserInterface
         public void TestOnlySystemPlugin()
         {
             AddStep("populate system only", () => manager.SetPlugins(new[] { createPlugins()[0] }));
+
+            AddAssert("system plugin not auto-opened", () => !overlay.ChildrenOfType<PluginDetailsPanel>().Single().ChildrenOfType<PluginStatusPill>().Any());
+        }
+
+        [Test]
+        public void TestLayoutDoesNotOverlap()
+        {
+            AddStep("populate plugins", () => manager.SetPlugins(createPlugins()));
+
+            AddAssert("header is shown", () => overlay.Header.IsPresent);
+            AddAssert("details panel is to the right of the list", () =>
+            {
+                PluginListPanel list = overlay.ChildrenOfType<PluginListPanel>().Single();
+                PluginDetailsPanel details = overlay.ChildrenOfType<PluginDetailsPanel>().Single();
+
+                return details.ScreenSpaceDrawQuad.TopLeft.X >= list.ScreenSpaceDrawQuad.TopRight.X;
+            });
         }
 
         [Test]
