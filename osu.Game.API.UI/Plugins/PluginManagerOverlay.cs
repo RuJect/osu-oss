@@ -24,6 +24,9 @@ namespace osu.Game.API.UI.Plugins
     /// <summary>The plugin manager overlay: a plugin list, details and enable/disable controls.</summary>
     public partial class PluginManagerOverlay : FullscreenOverlay<PluginManagerOverlayHeader>
     {
+        private const float list_width = 360;
+        private const float column_spacing = 12;
+
         private readonly IPluginManager manager;
         private readonly HashSet<string> reportedErrors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -83,7 +86,7 @@ namespace osu.Game.API.UI.Plugins
                 },
             };
 
-            body = new Container
+            var columns = new Container
             {
                 RelativeSizeAxes = Axes.Both,
                 Padding = new MarginPadding { Top = 56 },
@@ -92,13 +95,15 @@ namespace osu.Game.API.UI.Plugins
                     new Container
                     {
                         RelativeSizeAxes = Axes.Y,
-                        Width = 340,
+                        Width = list_width,
+                        Anchor = Anchor.TopLeft,
+                        Origin = Anchor.TopLeft,
                         Child = listPanel = new PluginListPanel(),
                     },
                     new Container
                     {
                         RelativeSizeAxes = Axes.Both,
-                        Padding = new MarginPadding { Left = 12 },
+                        Padding = new MarginPadding { Left = list_width + column_spacing },
                         Child = detailsPanel = new PluginDetailsPanel(openFolder, openLog, reload),
                     },
                 },
@@ -133,17 +138,19 @@ namespace osu.Game.API.UI.Plugins
                 },
             };
 
-            Add(new Container
+            body = new Container
             {
                 RelativeSizeAxes = Axes.Both,
-                Padding = new MarginPadding { Horizontal = 20, Vertical = 16 },
                 Children = new Drawable[]
                 {
                     topBar,
-                    body,
+                    columns,
                     loading,
                 },
-            });
+            };
+
+            Header.Depth = float.MinValue;
+            Content.Children = new Drawable[] { Header, body };
 
             listPanel.PluginSelected += onSelected;
             listPanel.PluginToggled += onToggled;
@@ -151,6 +158,18 @@ namespace osu.Game.API.UI.Plugins
 
             spinner.Show();
             refresh();
+        }
+
+        protected override void UpdateAfterChildren()
+        {
+            base.UpdateAfterChildren();
+
+            body.Padding = new MarginPadding
+            {
+                Top = Header.DrawHeight,
+                Horizontal = WaveOverlayContainer.HORIZONTAL_PADDING,
+                Bottom = 20,
+            };
         }
 
         public override void Show()
@@ -186,8 +205,10 @@ namespace osu.Game.API.UI.Plugins
 
                 summary.Text = $"{plugins.Length} plugin{(plugins.Length == 1 ? string.Empty : "s")} · {plugins.Count(p => p.Status == PluginRuntimeStatus.Loaded)} loaded";
 
-                if (selectedId == null || plugins.All(p => p.Manifest.Id != selectedId))
-                    selectedId = plugins.FirstOrDefault(p => !p.IsSystem)?.Manifest.Id ?? plugins.FirstOrDefault()?.Manifest.Id;
+                // Don't auto-open a plugin's details; in particular the built-in system plugin should
+                // never be presented as if the user selected it.
+                if (selectedId != null && plugins.All(p => p.Manifest.Id != selectedId))
+                    selectedId = null;
 
                 listPanel.SetPlugins(plugins, selectedId);
                 detailsPanel.SetPlugin(plugins.FirstOrDefault(p => p.Manifest.Id == selectedId));
