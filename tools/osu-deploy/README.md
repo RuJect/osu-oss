@@ -28,7 +28,7 @@ Secrets are read from the environment:
 ## Local usage
 
 ```shell
-dotnet run --project tools/osu-deploy -- "" 2026.1005.0-lazer Linux
+dotnet run --project tools/osu-deploy -- "" 2026.1117.0-lazer Linux
 ```
 
 On Windows, run the deploy tool from a Developer PowerShell so the auth redirect shim can be built.

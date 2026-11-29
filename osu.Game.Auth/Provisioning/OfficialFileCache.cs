@@ -93,7 +93,7 @@ namespace osu.Game.Auth.Provisioning
         /// <summary>Absolute path of the cache directory (valid as <see cref="DIR_ENV"/>).</summary>
         public string Directory { get; }
 
-        /// <summary>The GitHub release tag the blobs are sourced from (e.g. <c>2026.1005.0-lazer</c>).</summary>
+        /// <summary>The GitHub release tag the blobs are sourced from (e.g. <c>2026.1117.0-lazer</c>).</summary>
         public string ReleaseTag { get; }
 
         public string AppImageUrl => release_base_url + ReleaseTag + "/" + appimage_asset_name;
@@ -348,7 +348,7 @@ namespace osu.Game.Auth.Provisioning
 
         private static string normalizeVersion(string gameVersion)
         {
-            // "2026.1005.0.0+sha" / "2026.1005.0-lazer+sha" / "2026.1005.0" -> "2026.1005.0"
+            // "2026.1117.0.0+sha" / "2026.1117.0-lazer+sha" / "2026.1117.0" -> "2026.1117.0"
             string withoutMetadata = gameVersion.Split('+').First();
             string[] numeric = withoutMetadata.Split('-').First().Split('.');
             return string.Join('.', numeric.Take(3));
