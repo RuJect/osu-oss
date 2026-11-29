@@ -222,6 +222,8 @@ namespace osu.Game.Screens.Play
 
         public DimmableStoryboard DimmableStoryboard { get; private set; }
 
+        private ParallaxContainer storyboardParallax;
+
         /// <summary>
         /// Whether failing should be allowed.
         /// By default, this checks whether all selected mods allow failing.
@@ -492,7 +494,16 @@ namespace osu.Game.Screens.Play
                 allowBreakSkip = specialConfig.GetBindable<bool>(SpecialSetting.AllowBreakSkip);
                 autoSkip = specialConfig.GetBindable<AutoSkipMode>(SpecialSetting.AutoSkip);
                 autoSkip.BindValueChanged(_ => onAutoSkipChanged());
+                specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax).BindValueChanged(_ => updateStoryboardParallax(), true);
             }
+        }
+
+        private void updateStoryboardParallax()
+        {
+            float amount = specialConfig?.Get<bool>(SpecialSetting.GameplayParallax) == false ? 0 : ParallaxContainer.DEFAULT_PARALLAX_AMOUNT;
+
+            if (storyboardParallax != null)
+                storyboardParallax.ParallaxAmount = amount;
         }
 
         protected virtual GameplayClockContainer CreateGameplayClockContainer(WorkingBeatmap beatmap, double gameplayStart) => new MasterGameplayClockContainer(beatmap, gameplayStart);
@@ -504,9 +515,14 @@ namespace osu.Game.Screens.Play
                 RelativeSizeAxes = Axes.Both,
                 Children = new Drawable[]
                 {
-                    DimmableStoryboard = new DimmableStoryboard(GameplayState.Storyboard, GameplayState.Mods)
+                    storyboardParallax = new ParallaxContainer
                     {
-                        RelativeSizeAxes = Axes.Both
+                        RelativeSizeAxes = Axes.Both,
+                        ParallaxAmount = ParallaxContainer.DEFAULT_PARALLAX_AMOUNT,
+                        Child = DimmableStoryboard = new DimmableStoryboard(GameplayState.Storyboard, GameplayState.Mods)
+                        {
+                            RelativeSizeAxes = Axes.Both
+                        },
                     },
                     letterboxOverlay = new LetterboxOverlay
                     {
