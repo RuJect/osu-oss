@@ -262,8 +262,11 @@ namespace osu.Game
 
         private readonly List<OsuFocusedOverlayContainer> focusedOverlays = new List<OsuFocusedOverlayContainer>();
         private readonly List<OverlayContainer> externalOverlays = new List<OverlayContainer>();
+        private readonly List<OverlayContainer> singleDisplayOverlays = new List<OverlayContainer>();
 
         private readonly List<OverlayContainer> visibleBlockingOverlays = new List<OverlayContainer>();
+
+        private OverlayContainer[] informationalOverlays = Array.Empty<OverlayContainer>();
 
         /// <summary>
         /// Whether the game should be limited to only display officially licensed content.
@@ -339,6 +342,7 @@ namespace osu.Game
         private void unregisterBlockingOverlay(OverlayContainer overlayContainer) => Schedule(() =>
         {
             externalOverlays.Remove(overlayContainer);
+            singleDisplayOverlays.Remove(overlayContainer);
 
             if (overlayContainer is OsuFocusedOverlayContainer focusedOverlayContainer)
                 focusedOverlays.Remove(focusedOverlayContainer);
@@ -354,8 +358,21 @@ namespace osu.Game
         /// Intended for optional modules (e.g. the scripting console) that are composed at runtime by
         /// osu.Desktop and need to host an overlay without <see cref="OsuGame"/> referencing them.
         /// </remarks>
+        /// <param name="overlay">The overlay to register.</param>
+        /// <param name="singleDisplay">
+        /// Whether this overlay should be part of the exclusive group of fullscreen overlays. When <c>true</c>,
+        /// showing it will close other fullscreen overlays, settings and notifications, matching stock overlays.
+        /// </param>
         /// <returns>An <see cref="IDisposable"/> that unregisters and expires the overlay when disposed.</returns>
-        public IDisposable RegisterExternalOverlay(OverlayContainer overlay) => ((IOverlayManager)this).RegisterBlockingOverlay(overlay);
+        public IDisposable RegisterExternalOverlay(OverlayContainer overlay, bool singleDisplay = false)
+        {
+            IDisposable registration = ((IOverlayManager)this).RegisterBlockingOverlay(overlay);
+
+            if (singleDisplay)
+                registerSingleDisplayOverlay(overlay);
+
+            return registration;
+        }
 
         #endregion
 
@@ -1384,7 +1401,7 @@ namespace osu.Game
             }
 
             // eventually informational overlays should be displayed in a stack, but for now let's only allow one to stay open at a time.
-            var informationalOverlays = new OverlayContainer[] { beatmapSetOverlay, userProfile };
+            informationalOverlays = new OverlayContainer[] { beatmapSetOverlay, userProfile };
 
             foreach (var overlay in informationalOverlays)
             {
@@ -1396,19 +1413,8 @@ namespace osu.Game
             }
 
             // ensure only one of these overlays are open at once.
-            var singleDisplayOverlays = new OverlayContainer[] { chatOverlay, news, dashboard, beatmapListing, changelogOverlay, rankingsOverlay, wikiOverlay };
-
-            foreach (var overlay in singleDisplayOverlays)
-            {
-                overlay.State.ValueChanged += state =>
-                {
-                    // informational overlays should be dismissed on a show or hide of a full overlay.
-                    informationalOverlays.ForEach(o => o.Hide());
-
-                    if (state.NewValue != Visibility.Hidden)
-                        showOverlayAboveOthers(overlay, singleDisplayOverlays);
-                };
-            }
+            foreach (var overlay in new OverlayContainer[] { chatOverlay, news, dashboard, beatmapListing, changelogOverlay, rankingsOverlay, wikiOverlay })
+                registerSingleDisplayOverlay(overlay);
 
             OverlayActivationMode.ValueChanged += mode =>
             {
@@ -1545,7 +1551,21 @@ namespace osu.Game
             }
         }
 
-        private void showOverlayAboveOthers(OverlayContainer overlay, OverlayContainer[] otherOverlays)
+        private void registerSingleDisplayOverlay(OverlayContainer overlay)
+        {
+            singleDisplayOverlays.Add(overlay);
+
+            overlay.State.ValueChanged += state =>
+            {
+                // informational overlays should be dismissed on a show or hide of a full overlay.
+                informationalOverlays.ForEach(o => o.Hide());
+
+                if (state.NewValue != Visibility.Hidden)
+                    showOverlayAboveOthers(overlay, singleDisplayOverlays);
+            };
+        }
+
+        private void showOverlayAboveOthers(OverlayContainer overlay, IEnumerable<OverlayContainer> otherOverlays)
         {
             otherOverlays.Where(o => o != overlay).ForEach(o => o.Hide());
 
