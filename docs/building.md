@@ -1,0 +1,36 @@
+# Building osu!oss
+
+Install the .NET SDK specified in [global.json](../global.json), Git, and the desktop runtime dependencies for osu!lazer, including SDL3, graphics, and audio support. Use a C compiler appropriate for your platform.
+
+- On **Linux**, install GCC or Clang and the libseccomp runtime and development headers. On Debian or Ubuntu, install `build-essential` and `libseccomp-dev`.
+- On **Windows**, open a Developer PowerShell with MSVC available. For MinGW-w64, pass `-p:AuthRedirectShimWindowsToolchain=mingw` to the build command.
+- On **macOS**, install the Xcode Command Line Tools for Clang.
+
+These commands clone the source from Forgejo and run the desktop client.
+
+```sh
+git clone https://git.ruject.fun/RuJect/osu-oss.git
+cd osu-oss
+dotnet restore
+dotnet run --project osu.Desktop -c Release
+```
+
+For local development, use `-c Debug`. On Linux with Nix, `nix develop` provides the SDK, compiler, and runtime libraries. The shell also includes `run-osu` to start a Release build.
+
+On first launch, wait for the authentication files to finish downloading, then restart the client. Project-specific configuration, themes, scripts, and cached authentication files live in the `osu-oss` folder inside the osu! data directory.
+
+See the [deployment tool documentation](../tools/osu-deploy/README.md) for packaging.
+
+## Local checks
+
+Use the desktop solution filter for the same build and test targets as CI.
+
+```sh
+dotnet restore osu.Desktop.slnf
+dotnet build -c Debug -warnaserror osu.Desktop.slnf -p:EnforceCodeStyleInBuild=true
+dotnet test osu.Desktop.slnf --no-build -m:1
+```
+
+For a smaller run, target the relevant test project and pass a `--filter` expression to `dotnet test`. For Android and iOS, install the matching .NET workload and use `osu.Android.slnf` or `osu.iOS.slnf`.
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for where to send changes.

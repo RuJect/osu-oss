@@ -4,6 +4,8 @@ C# plugins can alter existing game behaviour by registering [Harmony](https://gi
 
 Harmony support is provided by [HarmonyX](https://github.com/BepInEx/HarmonyX). It requires a runtime with dynamic code support (desktop and Android; not iOS/AOT).
 
+See [Plugins](plugins.md) for installation and the base package layout.
+
 ## Manifest
 
 Harmony patches need the `harmony` permission. `trusted` implies it.
@@ -12,7 +14,7 @@ Harmony patches need the `harmony` permission. `trusted` implies it.
 {
   "id": "colored_names",
   "version": "1.0.0",
-  "apiVersion": "1.3.0",
+  "apiVersion": "1.4.0",
   "permissions": {
     "harmony": true
   }

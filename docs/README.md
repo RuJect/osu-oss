@@ -1,0 +1,16 @@
+# osu!oss documentation
+
+## Playing
+
+- [Getting started](getting-started.md) covers downloads, first launch, updates, and common problems.
+- [Settings](settings.md) explains the options in Special, including cursor trails and background effects.
+- [Themes](themes.md) shows how to install and edit a theme.
+- [Command palette](commands.md) covers keyboard shortcuts, arguments, and examples.
+
+## Extending the client
+
+- [JavaScript scripting](scripting.md) starts with a script you can run in the console.
+- [Plugins](plugins.md) covers installation, packaging, and a minimal C# plugin.
+- [Harmony patches](plugin_harmony.md) covers the patch lifecycle for C# plugins.
+
+See the [build guide](building.md) and [contribution guide](../CONTRIBUTING.md) if you want to work on the client itself.

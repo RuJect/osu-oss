@@ -1,0 +1,30 @@
+# Getting started
+
+Download a build for your operating system from [GitHub Releases](https://github.com/RuJect/osu-oss/releases). Nightlies have `-nightly.` in the version and are marked **Pre-release**.
+
+| Platform | File to look for |
+| --- | --- |
+| Windows x64 | `osuoss-setup.exe` |
+| Linux x64 | `osuoss.AppImage` |
+| macOS | The `.app` ZIP for Apple Silicon or Intel |
+
+Release assets can vary between builds. If your platform is missing, check an earlier release or [build from source](building.md).
+
+Run the Windows installer, or extract the macOS archive and open the app. On Linux, mark the AppImage executable before launching it.
+
+```sh
+chmod +x osuoss.AppImage
+./osuoss.AppImage
+```
+
+On first launch, let the authentication files finish downloading and restart the client. Using a modified client on the official osu! servers carries a risk of account restrictions.
+
+## Updating and finding your files
+
+Windows and Linux builds use Velopack for updates. On macOS, download the newer archive and replace the application. The `osu-oss` folder inside the osu! data directory holds fork settings, themes, scripts, plugins, and cached authentication files.
+
+## If something goes wrong
+
+- If the client cannot launch, check that you downloaded the file for your OS and architecture. On Linux, also check executable permissions.
+- If sign-in fails on the first launch, check the download status and restart after it completes.
+- If a build or update fails, include the exact version, OS, and error in your report. Follow the [contribution guide](../CONTRIBUTING.md) and report issues on [Forgejo](https://git.ruject.fun/RuJect/osu-oss/issues).
