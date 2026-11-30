@@ -126,6 +126,7 @@ namespace osu.Game.Configuration
             SetDefault(OsuSetting.MouseDisableWheel, false);
             SetDefault(OsuSetting.ConfineMouseMode, OsuConfineMouseMode.DuringGameplay);
 
+            SetDefault(OsuSetting.CursorTrailEnabled, true);
             SetDefault(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
             SetDefault(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
             SetDefault(OsuSetting.CursorTrailPrimaryColour, Colour4.White);
@@ -518,6 +519,7 @@ namespace osu.Game.Configuration
         /// </summary>
         SelectedServerId,
 
+        CursorTrailEnabled,
         CursorTrailEffect,
         CursorTrailColourMode,
         CursorTrailPrimaryColour,
