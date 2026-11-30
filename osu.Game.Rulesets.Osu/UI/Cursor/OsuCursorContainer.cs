@@ -8,9 +8,9 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Graphics.Textures;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Osu.Configuration;
 using osu.Game.Rulesets.UI;
 using osu.Game.Skinning;
@@ -29,7 +29,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private readonly Bindable<bool> showTrail = new Bindable<bool>(true);
 
-        private readonly SkinnableDrawable cursorTrail;
+        private readonly CursorTrailContainer cursorTrail;
 
         private readonly CursorRippleVisualiser rippleVisualiser;
 
@@ -38,9 +38,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             InternalChild = fadeContainer = new Container
             {
                 RelativeSizeAxes = Axes.Both,
-                Children = new CompositeDrawable[]
+                Children = new Drawable[]
                 {
-                    cursorTrail = new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorTrail), _ => new DefaultCursorTrail(), confineMode: ConfineMode.NoScaling),
+                    cursorTrail = new CursorTrailContainer { Depth = 1, CreateCursorVisual = OsuCursor.CreateTrailVisual },
                     rippleVisualiser = new CursorRippleVisualiser(),
                     new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorParticles), confineMode: ConfineMode.NoScaling),
                 }
@@ -64,14 +64,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                 var newScale = new Vector2(e.NewValue);
 
                 rippleVisualiser.CursorScale = newScale;
-                updateTrailScale();
+                cursorTrail.CursorScale = newScale;
             }, true);
-            cursorTrail.OnSkinChanged += updateTrailScale;
-        }
-
-        private void updateTrailScale()
-        {
-            if (cursorTrail.Drawable is CursorTrail trail) trail.CursorScale = new Vector2(ActiveCursor.CursorScale.Value);
         }
 
         private int downCount;
@@ -88,11 +82,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         {
             base.Update();
 
-            if (cursorTrail.Drawable is CursorTrail trail)
-            {
-                trail.NewPartScale = ActiveCursor.CurrentExpandedScale;
-                trail.PartRotation = ActiveCursor.CurrentRotation;
-            }
+            cursorTrail.NewPartScale = ActiveCursor.CurrentExpandedScale;
+            cursorTrail.PartRotation = ActiveCursor.CurrentRotation;
         }
 
         public bool OnPressed(KeyBindingPressEvent<OsuAction> e)
@@ -138,14 +129,5 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             ActiveCursor.ScaleTo(0.8f, 450, Easing.OutQuint);
         }
 
-        private partial class DefaultCursorTrail : CursorTrail
-        {
-            [BackgroundDependencyLoader]
-            private void load(TextureStore textures)
-            {
-                Texture = textures.Get(@"Cursor/cursortrail");
-                Scale = new Vector2(1 / Texture.ScaleAdjust);
-            }
-        }
     }
 }

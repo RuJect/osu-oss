@@ -93,11 +93,21 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             RelativeSizeAxes = Axes.Both,
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
-            Child = cursorSprite = new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(), confineMode: ConfineMode.NoScaling)
-            {
-                Origin = Anchor.Centre,
-                Anchor = Anchor.Centre,
-            },
+            Child = cursorSprite = createSkinCursor(),
+        };
+
+        internal static Drawable CreateTrailVisual() => new Container
+        {
+            Size = new Vector2(SIZE),
+            Origin = Anchor.Centre,
+            Anchor = Anchor.Centre,
+            Child = createSkinCursor(),
+        };
+
+        private static SkinnableDrawable createSkinCursor() => new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(), confineMode: ConfineMode.NoScaling)
+        {
+            Origin = Anchor.Centre,
+            Anchor = Anchor.Centre,
         };
 
         protected virtual float CalculateCursorScale()

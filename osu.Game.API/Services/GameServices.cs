@@ -6,6 +6,7 @@ using osu.Framework.Input;
 using osu.Framework.Platform;
 using osu.Game.API.Plugins;
 using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
 using osu.Game.IO;
 using osu.Game.Online.Server;
 using osu.Game.Overlays;
@@ -42,9 +43,12 @@ namespace osu.Game.API.Services
 
         public Func<InputManager?> InputManager { get; }
 
+        public CursorTrailEffectRegistry CursorTrailEffects { get; }
+
         public GameServices(OsuGame game, GameHost host, OutputLog output, Storage storage, Storage scriptsStorage,
                             MusicController music, OsuConfigManager config, INotificationOverlay notifications,
-                            IServerRegistry servers, IServerManager serverManager, Func<InputManager?> inputManager)
+                            IServerRegistry servers, IServerManager serverManager, Func<InputManager?> inputManager,
+                            CursorTrailEffectRegistry cursorTrailEffects)
         {
             Game = game;
             Host = host;
@@ -57,6 +61,7 @@ namespace osu.Game.API.Services
             Servers = servers;
             ServerManager = serverManager;
             InputManager = inputManager;
+            CursorTrailEffects = cursorTrailEffects;
         }
 
         /// <summary>Creates a per-plugin service bundle with storage scoped to that plugin.</summary>
@@ -75,7 +80,7 @@ namespace osu.Game.API.Services
 
             return new ApiServices(Game, Host, output, storage,
                 new MusicService(Music, Host), new ConfigService(Config), new NotificationService(Notifications),
-                InputManager, Servers, ServerManager, resources);
+                InputManager, Servers, ServerManager, resources, new CursorTrailService(CursorTrailEffects));
         }
 
         /// <summary>Creates a logger writing to the logs directory scoped to <paramref name="manifest"/>.</summary>

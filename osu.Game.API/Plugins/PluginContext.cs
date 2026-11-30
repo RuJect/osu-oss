@@ -4,6 +4,7 @@
 using System;
 using osu.Framework.Platform;
 using osu.Game.API.Services;
+using osu.Game.Graphics.Cursor;
 
 namespace osu.Game.API.Plugins
 {
@@ -32,6 +33,9 @@ namespace osu.Game.API.Plugins
 
         /// <summary>Read-only access to this plugin's resources directory.</summary>
         public ResourceStore? Resources => Services.Resources;
+
+        /// <summary>Registration of custom cursor trail effects, scoped to this plugin's lifetime.</summary>
+        public CursorTrailService? CursorTrails => Services.CursorTrails;
 
         /// <summary>This plugin's configuration, or <c>null</c> if it has not created one.</summary>
         public IPluginConfig? Config => config;
@@ -75,6 +79,7 @@ namespace osu.Game.API.Plugins
         public void Dispose()
         {
             config?.Dispose();
+            CursorTrails?.Dispose();
             Events.Dispose();
             Scheduler.Clear();
         }
