@@ -14,7 +14,9 @@ namespace osu.Game.Graphics.Cursor
     /// </remarks>
     internal enum LegacyCursorSkinConfiguration
     {
+        CursorCentre,
         CursorExpand,
         CursorRotate,
+        CursorTrailRotate,
     }
 }

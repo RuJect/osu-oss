@@ -27,6 +27,21 @@ namespace osu.Game.Graphics.Cursor
     {
         public const float BASE_SIZE = 50f;
 
+        /// <summary>
+        /// The scale applied to the cursor, matching the gameplay cursor's size multiplier.
+        /// </summary>
+        public float CursorScale => gameplayCursorSize.Value;
+
+        /// <summary>
+        /// The current animated expansion factor of the cursor.
+        /// </summary>
+        public float CurrentExpandedScale => gameplayCursorSize.Value > 0 ? scaleContainer.Scale.X / gameplayCursorSize.Value : 1;
+
+        /// <summary>
+        /// The current rotation of the cursor in degrees.
+        /// </summary>
+        public float CurrentRotation => rotationTarget?.Rotation ?? 0;
+
         private const float pressed_scale = 1.2f;
         private const float released_scale = 1f;
         private const int rotation_revolution_duration_ms = 10_000;

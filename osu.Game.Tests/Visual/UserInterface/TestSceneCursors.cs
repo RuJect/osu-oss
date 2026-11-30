@@ -15,6 +15,8 @@ using osu.Framework.Utils;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Osu.Configuration;
 using osuTK;
 using osuTK.Graphics;
 using osuTK.Input;
@@ -238,6 +240,28 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddStep("disable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false);
             AddUntilStep("menu cursor displayed", () => !globalCursorDisplay.MenuCursor.ActiveCursor.ChildrenOfType<SkinnableGameplayCursor>().Any());
         }
+
+        [Test]
+        public void TestSkinCursorTrail()
+        {
+            AddStep("move mouse out", moveOut);
+            AddStep("enable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true);
+            AddUntilStep("skin cursor displayed", () => globalCursorDisplay.MenuCursor.ActiveCursor.ChildrenOfType<SkinnableGameplayCursor>().Any());
+            AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
+
+            AddStep("disable cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddUntilStep("trail hidden", () => menuTrail.Alpha == 0);
+
+            AddStep("enable cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
+            AddUntilStep("trail displayed again", () => menuTrail.Alpha > 0);
+
+            AddStep("disable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false);
+            AddUntilStep("trail hidden again", () => menuTrail.Alpha == 0);
+        }
+
+        private MenuCursorTrail menuTrail => globalCursorDisplay.MenuCursor.ChildrenOfType<MenuCursorTrail>().Single();
+
+        private OsuRulesetConfigManager osuConfig => (OsuRulesetConfigManager)RulesetConfigs.GetConfigFor(new OsuRuleset())!;
 
         /// <summary>
         /// Moves the cursor to a point not covered by any cursor containers.

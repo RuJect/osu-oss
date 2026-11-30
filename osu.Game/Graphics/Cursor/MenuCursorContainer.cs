@@ -14,6 +14,8 @@ using osu.Framework.Graphics.Textures;
 using osu.Framework.Input.Events;
 using osu.Framework.Utils;
 using osu.Game.Configuration;
+using osu.Game.Rulesets;
+using osu.Game.Rulesets.Configuration;
 using osuTK;
 
 namespace osu.Game.Graphics.Cursor
@@ -53,6 +55,20 @@ namespace osu.Game.Graphics.Cursor
 
         private bool visible;
 
+        private MenuCursorTrail trail = null!;
+
+        private readonly Bindable<bool> useSkinCursor = new Bindable<bool>();
+        private readonly Bindable<bool> showTrail = new Bindable<bool>();
+
+        [Resolved]
+        private SpecialConfigManager? specialConfig { get; set; }
+
+        [Resolved]
+        private IRulesetConfigCache? rulesetConfigs { get; set; }
+
+        [Resolved]
+        private IRulesetStore? rulesetStore { get; set; }
+
         [BackgroundDependencyLoader]
         private void load(OsuConfigManager config, ScreenshotManager? screenshotManager, AudioManager audio)
         {
@@ -64,6 +80,18 @@ namespace osu.Game.Graphics.Cursor
             tapSample = audio.Samples.Get(@"UI/cursor-tap");
 
             Add(mouseInputDetector = new MouseInputDetector());
+
+            Add(trail = new MenuCursorTrail
+            {
+                Depth = -1,
+                Alpha = 0,
+            });
+
+            if (specialConfig != null)
+                useSkinCursor.BindTo(specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor));
+
+            useSkinCursor.BindValueChanged(_ => updateTrailState());
+            showTrail.BindValueChanged(_ => updateTrailState());
         }
 
         [Resolved]
@@ -88,6 +116,8 @@ namespace osu.Game.Graphics.Cursor
                 gameActive.BindTo(game.IsActive);
                 gameActive.BindValueChanged(_ => updateState());
             }
+
+            Schedule(updateTrailBinding);
         }
 
         protected override void UpdateState(ValueChangedEvent<Visibility> state) => updateState();
@@ -105,6 +135,34 @@ namespace osu.Game.Graphics.Cursor
                 PopIn();
             else
                 PopOut();
+
+            updateTrailState();
+        }
+
+        private void updateTrailBinding()
+        {
+            showTrail.UnbindBindings();
+            showTrail.Value = false;
+
+            if (rulesetConfigs == null || rulesetStore == null)
+                return;
+
+            IRulesetInfo? osuRuleset = rulesetStore.GetRuleset("osu");
+
+            if (osuRuleset == null)
+                return;
+
+            var config = rulesetConfigs.GetConfigFor(osuRuleset.CreateInstance());
+
+            if (config is ICursorTrailConfig cursorTrailConfig)
+                ((IBindable<bool>)showTrail).BindTo(cursorTrailConfig.ShowCursorTrail);
+
+            updateTrailState();
+        }
+
+        private void updateTrailState()
+        {
+            trail.FadeTo(visible && useSkinCursor.Value && showTrail.Value ? 1 : 0, 200, Easing.OutQuint);
         }
 
         private bool getCursorVisibility()
@@ -131,6 +189,13 @@ namespace osu.Game.Graphics.Cursor
         protected override void Update()
         {
             base.Update();
+
+            if (activeCursor.SkinCursor is { } skinCursor)
+            {
+                trail.CursorScale = new Vector2(skinCursor.CursorScale);
+                trail.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
+                trail.PartRotation = skinCursor.CurrentRotation;
+            }
 
             if (dragRotationState != DragRotationState.NotDragging
                 && Vector2.Distance(positionMouseDown, lastMovePosition) > 60)
@@ -277,6 +342,8 @@ namespace osu.Game.Graphics.Cursor
             public Sprite AdditiveLayer = null!;
 
             public bool UsesSkinCursor => skinCursor != null;
+
+            public SkinnableGameplayCursor? SkinCursor => skinCursor;
 
             public Cursor()
             {
