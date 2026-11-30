@@ -51,6 +51,11 @@ namespace osu.Game.Screens.Backgrounds
         /// </summary>
         public readonly Bindable<float> DimWhenUserSettingsIgnored = new Bindable<float>();
 
+        /// <summary>
+        /// Whether the currently selected beatmap's storyboard and video should be shown in place of the static background.
+        /// </summary>
+        public readonly Bindable<bool> ShowStoryboardBackground = new BindableBool();
+
         internal readonly Bindable<bool> IsBreakTime = new Bindable<bool>();
 
         private readonly DimmableBackground dimmable;
@@ -76,6 +81,8 @@ namespace osu.Game.Screens.Backgrounds
             var background = new BeatmapBackground(beatmap);
             LoadComponent(background);
             switchBackground(background);
+
+            ShowStoryboardBackground.BindValueChanged(_ => Schedule(reloadBackground), true);
         }
 
         private CancellationTokenSource cancellationSource;
@@ -92,14 +99,32 @@ namespace osu.Game.Screens.Backgrounds
 
                 Schedule(() =>
                 {
-                    if ((Background as BeatmapBackground)?.Beatmap.BeatmapInfo.BackgroundEquals(beatmap?.BeatmapInfo) ?? false)
+                    if (!ShowStoryboardBackground.Value
+                        && ((Background as BeatmapBackground)?.Beatmap.BeatmapInfo.BackgroundEquals(beatmap?.BeatmapInfo) ?? false))
                         return;
 
-                    cancellationSource?.Cancel();
-                    LoadComponentAsync(new BeatmapBackground(beatmap), switchBackground, (cancellationSource = new CancellationTokenSource()).Token);
+                    reloadBackground();
                 });
             }
         }
+
+        private void reloadBackground()
+        {
+            if (beatmap == null)
+                return;
+
+            if (Background is BeatmapBackground current
+                && current.Beatmap == beatmap
+                && (current is BeatmapBackgroundWithStoryboard) == ShowStoryboardBackground.Value)
+                return;
+
+            cancellationSource?.Cancel();
+            LoadComponentAsync(createBackground(beatmap), switchBackground, (cancellationSource = new CancellationTokenSource()).Token);
+        }
+
+        private BeatmapBackground createBackground(WorkingBeatmap beatmap) => ShowStoryboardBackground.Value
+            ? new BeatmapBackgroundWithStoryboard(beatmap)
+            : new BeatmapBackground(beatmap);
 
         private void switchBackground(BeatmapBackground b)
         {

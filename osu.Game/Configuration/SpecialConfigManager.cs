@@ -40,6 +40,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.AllowBreakSkip, false);
             SetDefault(SpecialSetting.AutoSkip, AutoSkipMode.None);
             SetDefault(SpecialSetting.GameplayParallax, true);
+            SetDefault(SpecialSetting.SongSelectStoryboardBackground, true);
             SetDefault(SpecialSetting.UseSkinCursor, forkDefaults);
             SetDefault(SpecialSetting.ToolbarPosition, ToolbarPosition.Top);
             SetDefault(SpecialSetting.InvertToolbar, false);
@@ -105,6 +106,9 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether the beatmap background should move with the cursor during gameplay.</summary>
         GameplayParallax,
+
+        /// <summary>Whether the selected beatmap's storyboard and video should be shown behind song select.</summary>
+        SongSelectStoryboardBackground,
 
         /// <summary>Whether the menu cursor should use the active skin's cursor instead of the default menu cursor.</summary>
         UseSkinCursor,

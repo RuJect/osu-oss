@@ -29,6 +29,12 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     TooltipText = "Show a pink border and particles around beatmapsets you have favourited.",
                     Current = config.GetBindable<bool>(SpecialSetting.HighlightFavouriteBeatmapSets),
                 },
+                new SettingsCheckbox
+                {
+                    LabelText = "Storyboard and video background",
+                    TooltipText = "Show the selected beatmap's storyboard and video behind song select.",
+                    Current = config.GetBindable<bool>(SpecialSetting.SongSelectStoryboardBackground),
+                },
             });
         }
     }
