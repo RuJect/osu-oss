@@ -52,13 +52,15 @@ namespace osu.Game.Graphics.Cursor
         private ISkinSource? skinSource;
 
         [BackgroundDependencyLoader]
-        private void load(ISkinSource skinSource)
+        private void load(ISkinSource? skinSource = null)
         {
             RelativeSizeAxes = Axes.Both;
 
             this.skinSource = skinSource;
 
-            skinSource.SourceChanged += onSkinSourceChanged;
+            if (skinSource != null)
+                skinSource.SourceChanged += onSkinSourceChanged;
+
             buildTrail();
         }
 
