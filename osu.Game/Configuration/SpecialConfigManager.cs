@@ -41,6 +41,11 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.AutoSkip, AutoSkipMode.None);
             SetDefault(SpecialSetting.GameplayParallax, true);
             SetDefault(SpecialSetting.SongSelectStoryboardBackground, true);
+            SetDefault(SpecialSetting.BackgroundFlashEnabled, true);
+            SetDefault(SpecialSetting.BackgroundFlashIntensity, 0.22f, 0f, 1f, 0.01f);
+            SetDefault(SpecialSetting.BackgroundFlashDuration, 300.0, 80, 1000, 10);
+            SetDefault(SpecialSetting.BackgroundFlashSharpness, 0.65f, 0f, 1f, 0.01f);
+            SetDefault(SpecialSetting.BackgroundFlashTrigger, BackgroundFlashTrigger.EverySecondBeat);
             SetDefault(SpecialSetting.UseSkinCursor, forkDefaults);
             SetDefault(SpecialSetting.ToolbarPosition, ToolbarPosition.Top);
             SetDefault(SpecialSetting.InvertToolbar, false);
@@ -109,6 +114,21 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether the selected beatmap's storyboard and video should be shown behind song select.</summary>
         SongSelectStoryboardBackground,
+
+        /// <summary>Whether rhythm-synced background flashes are enabled in song select and gameplay.</summary>
+        BackgroundFlashEnabled,
+
+        /// <summary>The peak opacity of a background flash (0..1).</summary>
+        BackgroundFlashIntensity,
+
+        /// <summary>How long a background flash takes to fade out, in milliseconds.</summary>
+        BackgroundFlashDuration,
+
+        /// <summary>How sharp a background flash is (0..1). Higher values mean a faster attack and narrower edge bloom.</summary>
+        BackgroundFlashSharpness,
+
+        /// <summary>Which beats trigger a background flash.</summary>
+        BackgroundFlashTrigger,
 
         /// <summary>Whether the menu cursor should use the active skin's cursor instead of the default menu cursor.</summary>
         UseSkinCursor,

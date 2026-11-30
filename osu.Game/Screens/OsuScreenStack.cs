@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Screens;
 using osu.Game.Configuration;
@@ -15,6 +16,8 @@ namespace osu.Game.Screens
         private BackgroundScreenStack backgroundScreenStack;
 
         private readonly ParallaxContainer parallaxContainer;
+
+        private IBindable<bool>? gameplayParallax;
 
         protected float ParallaxAmount => parallaxContainer.ParallaxAmount;
 
@@ -55,7 +58,11 @@ namespace osu.Game.Screens
         [BackgroundDependencyLoader]
         private void load()
         {
-            specialConfig?.GetBindable<bool>(SpecialSetting.GameplayParallax).BindValueChanged(_ => setParallax(CurrentScreen));
+            if (specialConfig == null)
+                return;
+
+            gameplayParallax = specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax);
+            gameplayParallax.BindValueChanged(_ => setParallax(CurrentScreen));
         }
 
         protected override void Update()

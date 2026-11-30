@@ -204,6 +204,7 @@ namespace osu.Game.Screens.Select
 
         private Bindable<bool> configBackgroundBlur = null!;
         private Bindable<bool> showConvertedBeatmaps = null!;
+        private Bindable<bool>? configStoryboardBackground;
 
         private IDisposable? modSelectOverlayRegistration;
 
@@ -370,11 +371,15 @@ namespace osu.Game.Screens.Select
 
             showConvertedBeatmaps = config.GetBindable<bool>(OsuSetting.ShowConvertedBeatmaps);
 
-            specialConfig?.GetBindable<bool>(SpecialSetting.SongSelectStoryboardBackground).BindValueChanged(_ =>
+            if (specialConfig != null)
             {
-                if (this.IsCurrentScreen())
-                    updateBackgroundDim();
-            });
+                configStoryboardBackground = specialConfig.GetBindable<bool>(SpecialSetting.SongSelectStoryboardBackground);
+                configStoryboardBackground.BindValueChanged(_ =>
+                {
+                    if (this.IsCurrentScreen())
+                        updateBackgroundDim();
+                });
+            }
         }
 
         // Colour scheme for mod overlay is left as default (green) to match mods button.
@@ -812,6 +817,7 @@ namespace osu.Game.Screens.Select
             restoreBackground();
 
             ApplyToBackground(b => b.ShowStoryboardBackground.Value = false);
+            ApplyToBackground(b => b.FlashEnabled.Value = false);
 
             Beatmap.ValueChanged -= updateVariousState;
 
@@ -906,6 +912,7 @@ namespace osu.Game.Screens.Select
             backgroundModeBeatmap.DimWhenUserSettingsIgnored.Value = 0.1f;
 
             backgroundModeBeatmap.ShowStoryboardBackground.Value = specialConfig?.Get<bool>(SpecialSetting.SongSelectStoryboardBackground) == true;
+            backgroundModeBeatmap.FlashEnabled.Value = true;
 
             // Required to undo results screen dimming the background.
             // Probably needs more thought because this needs to be in every `ApplyToBackground` currently to restore sane defaults.

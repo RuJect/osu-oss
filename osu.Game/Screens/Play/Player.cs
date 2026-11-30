@@ -155,6 +155,8 @@ namespace osu.Game.Screens.Play
 
         private LetterboxOverlay letterboxOverlay;
 
+        private GameplayBackgroundFlash gameplayBackgroundFlash;
+
         /// <summary>
         /// Whether the gameplay is currently in a break.
         /// </summary>
@@ -179,6 +181,7 @@ namespace osu.Game.Screens.Play
 
         private Bindable<bool> allowBreakSkip = new BindableBool();
         private Bindable<AutoSkipMode> autoSkip = new Bindable<AutoSkipMode>();
+        private Bindable<bool> gameplayParallax = new BindableBool();
 
         private Container breakSkipOverlayContainer;
         private SkipOverlay activeBreakSkipOverlay;
@@ -494,7 +497,8 @@ namespace osu.Game.Screens.Play
                 allowBreakSkip = specialConfig.GetBindable<bool>(SpecialSetting.AllowBreakSkip);
                 autoSkip = specialConfig.GetBindable<AutoSkipMode>(SpecialSetting.AutoSkip);
                 autoSkip.BindValueChanged(_ => onAutoSkipChanged());
-                specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax).BindValueChanged(_ => updateStoryboardParallax(), true);
+                gameplayParallax = specialConfig.GetBindable<bool>(SpecialSetting.GameplayParallax);
+                gameplayParallax.BindValueChanged(_ => updateStoryboardParallax(), true);
             }
         }
 
@@ -524,6 +528,7 @@ namespace osu.Game.Screens.Play
                             RelativeSizeAxes = Axes.Both
                         },
                     },
+                    gameplayBackgroundFlash = new GameplayBackgroundFlash(),
                     letterboxOverlay = new LetterboxOverlay
                     {
                         BreakTracker = breakTracker,
@@ -1365,6 +1370,9 @@ namespace osu.Game.Screens.Play
 
                 b.StoryboardReplacesBackground.BindTo(storyboardReplacesBackground);
 
+                if (gameplayBackgroundFlash != null)
+                    gameplayBackgroundFlash.IgnoreUserSettings.BindTo(b.IgnoreUserSettings);
+
                 failAnimationContainer.Background = b;
             });
 
@@ -1372,6 +1380,9 @@ namespace osu.Game.Screens.Play
             ShowingOverlayComponents.BindTo(HUDOverlay.ShowHud);
 
             DimmableStoryboard.IsBreakTime.BindTo(breakTracker.IsBreakTime);
+
+            if (gameplayBackgroundFlash != null)
+                gameplayBackgroundFlash.IsBreakTime.BindTo(breakTracker.IsBreakTime);
 
             storyboardReplacesBackground.Value = GameplayState.Storyboard.ReplacesBackground && GameplayState.Storyboard.HasDrawable;
 

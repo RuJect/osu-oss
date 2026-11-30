@@ -48,6 +48,11 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 config.GetBindable<AutoSkipMode>(SpecialSetting.AutoSkip).Value = AutoSkipMode.None;
                 config.GetBindable<bool>(SpecialSetting.GameplayParallax).Value = true;
                 config.GetBindable<bool>(SpecialSetting.SongSelectStoryboardBackground).Value = true;
+                config.GetBindable<bool>(SpecialSetting.BackgroundFlashEnabled).Value = true;
+                config.GetBindable<float>(SpecialSetting.BackgroundFlashIntensity).Value = 0.22f;
+                config.GetBindable<double>(SpecialSetting.BackgroundFlashDuration).Value = 300;
+                config.GetBindable<float>(SpecialSetting.BackgroundFlashSharpness).Value = 0.65f;
+                config.GetBindable<BackgroundFlashTrigger>(SpecialSetting.BackgroundFlashTrigger).Value = BackgroundFlashTrigger.EverySecondBeat;
                 config.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true;
                 config.GetBindable<bool>(SpecialSetting.UseSkinModIcons).Value = true;
                 config.GetBindable<bool>(SpecialSetting.ShowBeatmapSkinDownloadButton).Value = true;
