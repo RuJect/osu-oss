@@ -26,11 +26,16 @@ namespace osu.Game.Graphics.Cursor
         /// <summary>
         /// Creates the trail selected by the current settings.
         /// </summary>
-        public CursorTrail Create() => createEffect().CreateTrail();
+        public CursorTrail Create() => createEffect(settings.EffectId.Value).CreateTrail();
 
-        private CursorTrailEffect createEffect()
+        /// <summary>
+        /// Creates the stock trail which would be used without any customisation, based on the active skin.
+        /// </summary>
+        public CursorTrail CreateStock() => createEffect(CursorTrailEffectRegistry.SKIN).CreateTrail();
+
+        private CursorTrailEffect createEffect(string effectId)
         {
-            CursorTrailEffect effect = registry.GetOrDefault(settings.EffectId.Value);
+            CursorTrailEffect effect = registry.GetOrDefault(effectId);
 
             if (!string.Equals(effect.Id, CursorTrailEffectRegistry.SKIN, StringComparison.OrdinalIgnoreCase))
                 return effect;

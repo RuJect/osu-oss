@@ -19,6 +19,8 @@ using osu.Game.Graphics.Cursor;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays.Settings;
 using osu.Game.Overlays.Settings.Sections.Special;
+using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Osu.Configuration;
 using osuTK;
 using osuTK.Graphics;
 using osuTK.Input;
@@ -103,6 +105,7 @@ namespace osu.Game.Tests.Visual.UserInterface
             {
                 specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false;
 
+                osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
                 config.SetValue(OsuSetting.CursorTrailEnabled, true);
                 config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
                 config.SetValue(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
@@ -273,6 +276,12 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddUntilStep("skin cursor displayed", () => globalCursorDisplay.MenuCursor.ActiveCursor.ChildrenOfType<SkinnableGameplayCursor>().Any());
             AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
 
+            AddStep("disable stock cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddUntilStep("trail hidden by stock option", () => menuTrail.Alpha == 0);
+
+            AddStep("enable stock cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
+            AddUntilStep("trail displayed with stock option", () => menuTrail.Alpha > 0);
+
             AddStep("disable cursor trail", () => config.SetValue(OsuSetting.CursorTrailEnabled, false));
             AddUntilStep("trail hidden", () => menuTrail.Alpha == 0);
 
@@ -402,6 +411,8 @@ namespace osu.Game.Tests.Visual.UserInterface
         }
 
         private MenuCursorTrail menuTrail => globalCursorDisplay.MenuCursor.ChildrenOfType<MenuCursorTrail>().Single();
+
+        private OsuRulesetConfigManager osuConfig => (OsuRulesetConfigManager)RulesetConfigs.GetConfigFor(new OsuRuleset())!;
 
         /// <summary>
         /// Moves the cursor to a point not covered by any cursor containers.

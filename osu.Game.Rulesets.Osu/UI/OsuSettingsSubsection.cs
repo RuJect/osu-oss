@@ -47,6 +47,11 @@ namespace osu.Game.Rulesets.Osu.UI
                 }),
                 new SettingsItemV2(new FormCheckBox
                 {
+                    Caption = RulesetSettingsStrings.CursorTrail,
+                    Current = config.GetBindable<bool>(OsuRulesetSetting.ShowCursorTrail)
+                }),
+                new SettingsItemV2(new FormCheckBox
+                {
                     Caption = RulesetSettingsStrings.CursorRipples,
                     Current = config.GetBindable<bool>(OsuRulesetSetting.ShowCursorRipples)
                 }),
