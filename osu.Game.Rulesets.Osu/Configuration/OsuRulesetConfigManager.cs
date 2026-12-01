@@ -1,13 +1,14 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using osu.Framework.Bindables;
 using osu.Game.Configuration;
 using osu.Game.Rulesets.Configuration;
 using osu.Game.Rulesets.UI;
 
 namespace osu.Game.Rulesets.Osu.Configuration
 {
-    public class OsuRulesetConfigManager : RulesetConfigManager<OsuRulesetSetting>
+    public class OsuRulesetConfigManager : RulesetConfigManager<OsuRulesetSetting>, ICursorTrailConfig
     {
         public OsuRulesetConfigManager(SettingsStore? settings, RulesetInfo ruleset, int? variant = null)
             : base(settings, ruleset, variant)
@@ -30,6 +31,8 @@ namespace osu.Game.Rulesets.Osu.Configuration
             SetDefault(OsuRulesetSetting.ReplayCursorHideEnabled, false);
             SetDefault(OsuRulesetSetting.ReplayAnalysisDisplayLength, 800);
         }
+
+        IBindable<bool> ICursorTrailConfig.ShowCursorTrail => GetBindable<bool>(OsuRulesetSetting.ShowCursorTrail);
     }
 
     public enum OsuRulesetSetting
