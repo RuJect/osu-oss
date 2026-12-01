@@ -96,6 +96,26 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsTrue(File.ReadAllText(logsStorage.GetFullPath("plugin.log")).Contains("failed to load assembly"));
         }
 
+        [TestCase("0Harmony.dll")]
+        [TestCase("osu.Game.dll")]
+        [TestCase("osu.Game.API.dll")]
+        public void TestBundledSharedAssemblyIsRejected(string sharedAssembly)
+        {
+            const string id = "bundled";
+            string directory = createPluginDirectory(id);
+            string bin = Path.Combine(directory, "bin");
+            Directory.CreateDirectory(bin);
+            File.WriteAllBytes(Path.Combine(bin, $"{id}.dll"), Array.Empty<byte>());
+            File.WriteAllBytes(Path.Combine(bin, sharedAssembly), Array.Empty<byte>());
+
+            var manifest = new PluginManifest { Id = id, DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("shared assembly") && o.Text.Contains(sharedAssembly)));
+        }
+
         private string createPluginDirectory(string id)
         {
             string directory = Path.Combine(root, id);
