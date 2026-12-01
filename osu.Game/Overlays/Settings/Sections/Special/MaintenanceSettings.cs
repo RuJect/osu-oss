@@ -46,6 +46,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 config.GetBindable<bool>(SpecialSetting.ShowFavouriteBeatmapsDownloadButton).Value = false;
                 config.GetBindable<bool>(SpecialSetting.AllowBreakSkip).Value = false;
                 config.GetBindable<AutoSkipMode>(SpecialSetting.AutoSkip).Value = AutoSkipMode.None;
+                config.GetBindable<bool>(SpecialSetting.GameplayParallax).Value = true;
                 config.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true;
                 config.GetBindable<bool>(SpecialSetting.UseSkinModIcons).Value = true;
                 config.GetBindable<bool>(SpecialSetting.ShowBeatmapSkinDownloadButton).Value = true;
