@@ -1,6 +1,9 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
+using System.Collections.Generic;
+
 namespace osu.Game.API.Plugins
 {
     /// <summary>
@@ -17,5 +20,16 @@ namespace osu.Game.API.Plugins
         /// Invoked once when the plugin is unloaded. Release any resources registered on the context here.
         /// </summary>
         public virtual void Unload() { }
+
+        /// <summary>
+        /// Returns the Harmony patch classes this plugin wants applied while it is loaded. Each type must be
+        /// annotated with <c>[HarmonyPatch]</c> and its runtime patch methods must be wrapped with
+        /// <c>[HarmonyWrapSafe]</c> (on the class or on every prefix/postfix/finalizer).
+        /// </summary>
+        /// <remarks>
+        /// Called after <see cref="Load"/> succeeds and before the plugin is reported as running. Patches are
+        /// removed before <see cref="Unload"/> is invoked. Requires the <c>harmony</c> manifest permission.
+        /// </remarks>
+        public virtual IEnumerable<Type> GetHarmonyPatches() => Array.Empty<Type>();
     }
 }

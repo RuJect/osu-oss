@@ -119,11 +119,19 @@ namespace osu.Game.API.Plugins
             /// <summary>Access to the JavaScript runtime.</summary>
             public bool Js { get; set; }
 
+            /// <summary>
+            /// Allows the plugin to register Harmony patches which alter game behaviour. Requires a runtime
+            /// with dynamic code support (no iOS/AOT).
+            /// </summary>
+            public bool Harmony { get; set; }
+
             public bool CanUseBus => Trusted || Bus;
 
             public bool CanUseData => Trusted || Data;
 
             public bool CanUseJs => Trusted || Js;
+
+            public bool CanUseHarmony => Trusted || Harmony;
         }
     }
 }

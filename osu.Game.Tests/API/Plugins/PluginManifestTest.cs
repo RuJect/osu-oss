@@ -44,6 +44,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsFalse(permissions.CanUseBus);
             ClassicAssert.IsFalse(permissions.CanUseData);
             ClassicAssert.IsFalse(permissions.CanUseJs);
+            ClassicAssert.IsFalse(permissions.CanUseHarmony);
         }
 
         [Test]
@@ -77,6 +78,17 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestHarmonyPermission()
+        {
+            var permissions = new PluginManifest.PluginPermissions { Harmony = true };
+
+            ClassicAssert.IsFalse(permissions.CanUseBus);
+            ClassicAssert.IsFalse(permissions.CanUseData);
+            ClassicAssert.IsFalse(permissions.CanUseJs);
+            ClassicAssert.IsTrue(permissions.CanUseHarmony);
+        }
+
+        [Test]
         public void TestTrustedGrantsEverything()
         {
             var permissions = new PluginManifest.PluginPermissions { Trusted = true };
@@ -84,6 +96,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsTrue(permissions.CanUseBus);
             ClassicAssert.IsTrue(permissions.CanUseData);
             ClassicAssert.IsTrue(permissions.CanUseJs);
+            ClassicAssert.IsTrue(permissions.CanUseHarmony);
         }
 
         [Test]
