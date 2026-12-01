@@ -4,6 +4,7 @@
 using System;
 using osu.Framework.Input;
 using osu.Framework.Platform;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Online.Server;
 
 namespace osu.Game.API.Services
@@ -53,11 +54,14 @@ namespace osu.Game.API.Services
         /// <summary>The manager that bridges the registry with the user's persisted server preference.</summary>
         public IServerManager? ServerManager { get; }
 
+        /// <summary>Plugin-scoped cursor trail effect registration. Exposed publicly through <see cref="Plugins.PluginContext"/> only.</summary>
+        internal CursorTrailService? CursorTrails { get; }
+
         public ApiServices(OsuGame game, GameHost host, OutputLog output, StorageService? storage = null,
                            MusicService? music = null, ConfigService? config = null,
                            NotificationService? notifications = null, Func<InputManager?>? inputManager = null,
                            IServerRegistry? servers = null, IServerManager? serverManager = null,
-                           ResourceStore? resources = null)
+                           ResourceStore? resources = null, CursorTrailService? cursorTrails = null)
         {
             Game = game;
             Host = host;
@@ -70,6 +74,7 @@ namespace osu.Game.API.Services
             Servers = servers;
             ServerManager = serverManager;
             Resources = resources;
+            CursorTrails = cursorTrails;
         }
 
         /// <summary>
@@ -89,6 +94,7 @@ namespace osu.Game.API.Services
             Servers = other.Servers;
             ServerManager = other.ServerManager;
             Resources = other.Resources;
+            CursorTrails = other.CursorTrails;
         }
     }
 }

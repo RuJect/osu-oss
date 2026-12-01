@@ -83,8 +83,9 @@ namespace osu.Game.Graphics.Cursor
 
             Add(trail = new MenuCursorTrail
             {
-                Depth = -1,
+                Depth = 1,
                 Alpha = 0,
+                CreateCursorVisual = () => new SkinnableGameplayCursor(snapshot: true),
             });
 
             if (specialConfig != null)

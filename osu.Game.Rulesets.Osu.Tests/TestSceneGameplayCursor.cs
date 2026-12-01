@@ -4,6 +4,7 @@
 #nullable disable
 
 using System;
+using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Audio.Sample;
@@ -15,10 +16,12 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Textures;
 using osu.Framework.Input;
 using osu.Framework.Input.Events;
+using osu.Framework.Testing;
 using osu.Framework.Testing.Input;
 using osu.Framework.Utils;
 using osu.Game.Audio;
 using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Osu.Configuration;
 using osu.Game.Rulesets.Osu.Skinning;
 using osu.Game.Rulesets.Osu.UI.Cursor;
@@ -112,6 +115,16 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddStep("load content", () => loadContent(false, () => new SkinProvidingContainer(new TopLeftCursorSkin())));
         }
 
+        [Test]
+        public void TestCursorEffectUsesGameplaySkin()
+        {
+            AddStep("select Cursor", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR));
+            AddStep("load cursor with custom skin", () => loadContent(false, () => new SkinProvidingContainer(new TopLeftCursorSkin(provideCursor: true))));
+            AddAssert("trail drawn behind cursor", () => lastContainer.ChildrenOfType<CursorTrailContainer>().Single().Depth > lastContainer.ActiveCursor.Depth);
+            AddUntilStep("cursor and trail use the custom visual", () => lastContainer.ChildrenOfType<TestCursor>().Count() == 2);
+            AddStep("restore trail effect", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN));
+        }
+
         private void loadContent() => loadContent(false);
 
         private void loadContent(bool automated, Func<SkinProvidingContainer> skinProvider = null)
@@ -129,7 +142,15 @@ namespace osu.Game.Rulesets.Osu.Tests
 
         private class TopLeftCursorSkin : ISkin
         {
-            public Drawable GetDrawableComponent(ISkinComponentLookup lookup) => null;
+            private readonly bool provideCursor;
+
+            public TopLeftCursorSkin(bool provideCursor = false)
+            {
+                this.provideCursor = provideCursor;
+            }
+
+            public Drawable GetDrawableComponent(ISkinComponentLookup lookup)
+                => provideCursor && lookup is OsuSkinComponentLookup { Component: OsuSkinComponents.Cursor } ? new TestCursor() : null;
             public Texture GetTexture(string componentName, WrapMode wrapModeS, WrapMode wrapModeT) => null;
             public ISample GetSample(ISampleInfo sampleInfo) => null;
 
@@ -145,6 +166,15 @@ namespace osu.Game.Rulesets.Osu.Tests
                 }
 
                 return null;
+            }
+        }
+
+        private partial class TestCursor : SkinnableCursor
+        {
+            public TestCursor()
+            {
+                Size = new Vector2(28);
+                InternalChild = new Box { RelativeSizeAxes = Axes.Both };
             }
         }
 

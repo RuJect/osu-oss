@@ -28,6 +28,7 @@ namespace osu.Game.Overlays.Settings.Sections
                 new GeneralSettings(),
                 new InterfaceSettings(),
                 new SkinningSettings(),
+                new CursorTrailSettingsSubsection(),
                 new SongSelectSettings(),
                 new BackgroundEffectsSettings(),
                 new NotificationSettings(),

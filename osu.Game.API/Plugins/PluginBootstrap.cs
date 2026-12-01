@@ -16,6 +16,7 @@ using osu.Game.API.Scripting;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
 using osu.Game.Events;
+using osu.Game.Graphics.Cursor;
 using osu.Game.IO;
 using osu.Game.Online.Server;
 using osu.Game.Overlays;
@@ -143,7 +144,8 @@ namespace osu.Game.API.Plugins
                     game.Dependencies.Get<INotificationOverlay>(),
                     game.Dependencies.Get<IServerRegistry>(),
                     game.Dependencies.Get<IServerManager>(),
-                    () => input.Value);
+                    () => input.Value,
+                    game.Dependencies.Get<CursorTrailEffectRegistry>());
 
                 specialConfig = game.Dependencies.Get<SpecialConfigManager>();
                 scriptingSettings = new ScriptingSettings();

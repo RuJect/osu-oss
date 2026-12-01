@@ -1,7 +1,9 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Extensions.IEnumerableExtensions;
@@ -15,6 +17,8 @@ using osu.Framework.Utils;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Overlays.Settings;
+using osu.Game.Overlays.Settings.Sections.Special;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Configuration;
 using osuTK;
@@ -31,6 +35,9 @@ namespace osu.Game.Tests.Visual.UserInterface
 
         [Cached]
         private readonly SpecialConfigManager specialConfig = new SpecialConfigManager(new TemporaryNativeStorage("osu-oss-cursors-test"));
+
+        [Resolved]
+        private OsuConfigManager config { get; set; } = null!;
 
         public TestSceneCursors()
         {
@@ -94,8 +101,26 @@ namespace osu.Game.Tests.Visual.UserInterface
         [SetUp]
         public void SetUp()
         {
-            specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false;
-            Schedule(moveOut);
+            Schedule(() =>
+            {
+                specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false;
+
+                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
+                config.SetValue(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
+                config.SetValue(OsuSetting.CursorTrailGradientMode, CursorTrailGradientMode.PerPart);
+                config.SetValue(OsuSetting.CursorTrailOpacity, 1f);
+                config.SetValue(OsuSetting.CursorTrailLength, 1f);
+                config.SetValue(OsuSetting.CursorTrailDensity, 1f);
+                config.SetValue(OsuSetting.CursorTrailPartScale, 1f);
+                config.SetValue(OsuSetting.CursorTrailFadeExponent, 1f);
+                config.SetValue(OsuSetting.CursorTrailBlendMode, CursorTrailBlendMode.Skin);
+                config.SetValue(OsuSetting.CursorTrailRotationMode, CursorTrailOverrideMode.Skin);
+                config.SetValue(OsuSetting.CursorTrailOrigin, CursorTrailOriginMode.Skin);
+                config.SetValue(OsuSetting.CursorTrailInterpolateMovements, CursorTrailOverrideMode.Skin);
+                config.SetValue(OsuSetting.CursorTrailAvoidNearCursor, CursorTrailOverrideMode.Skin);
+
+                moveOut();
+            });
         }
 
         /// <summary>
@@ -257,6 +282,124 @@ namespace osu.Game.Tests.Visual.UserInterface
 
             AddStep("disable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false);
             AddUntilStep("trail hidden again", () => menuTrail.Alpha == 0);
+        }
+
+        [Test]
+        public void TestCursorTrailEffectSelection()
+        {
+            AddStep("enable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true);
+            AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
+
+            AddStep("select glow", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.GLOW));
+            AddUntilStep("glow trail created", () => menuTrail.ChildrenOfType<GlowCursorTrail>().Any());
+
+            AddStep("select rainbow", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.RAINBOW));
+            AddUntilStep("rainbow trail created", () => menuTrail.ChildrenOfType<RainbowCursorTrail>().Any());
+
+            AddStep("select pulse", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.PULSE));
+            AddUntilStep("pulse ring texture created", () => menuTrail.ChildrenOfType<PulseCursorTrail>().SingleOrDefault()?.Texture.Width == 48);
+
+            AddStep("select comet", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.COMET));
+            AddUntilStep("comet trail created", () => menuTrail.ChildrenOfType<CometCursorTrail>().Any());
+
+            AddStep("select unknown effect", () => config.SetValue(OsuSetting.CursorTrailEffect, "does-not-exist"));
+            AddUntilStep("known trail created", () => menuTrail.ChildrenOfType<ArgonCursorTrail>().Any() || menuTrail.ChildrenOfType<DefaultCursorTrail>().Any() || menuTrail.ChildrenOfType<LegacyCursorTrail>().Any());
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TestChangingTrailLengthOrDensityClearsPulseHistory(bool changeLength)
+        {
+            PulseCursorTrail trail = null!;
+            var addTrail = typeof(CursorTrail).GetMethod("AddTrail", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var currentIndex = typeof(CursorTrail).GetField("currentIndex", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+            AddStep("select Pulse and emit a ring", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.PULSE);
+                trail = menuTrail.ChildrenOfType<PulseCursorTrail>().Single();
+                addTrail.Invoke(trail, new object[] { Vector2.One });
+            });
+            AddAssert("ring recorded", () => currentIndex.GetValue(trail), () => Is.EqualTo(1));
+            AddStep("change trail settings", () =>
+            {
+                config.SetValue(changeLength ? OsuSetting.CursorTrailLength : OsuSetting.CursorTrailDensity, 2f);
+            });
+            AddAssert("trail instance kept", () => menuTrail.ChildrenOfType<PulseCursorTrail>().Single(), () => Is.SameAs(trail));
+            AddAssert("old history cleared", () => currentIndex.GetValue(trail), () => Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TestCursorTrailUsesMenuCursorVisual()
+        {
+            AddStep("enable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true);
+            AddStep("select cursor effect", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR));
+            AddAssert("trail drawn behind cursor", () => menuTrail.Depth > globalCursorDisplay.MenuCursor.ActiveCursor.Depth);
+            AddAssert("trail uses a skinnable cursor snapshot",
+                () => menuTrail.ChildrenOfType<CursorAssetCursorTrail>().Single().Snapshot?.Child is SkinnableGameplayCursor);
+        }
+
+        [TestCase(CursorTrailEffectRegistry.CURSOR)]
+        [TestCase(CursorTrailEffectRegistry.COMET)]
+        [TestCase("test-plugin-effect")]
+        public void TestResetCursorTrailEffect(string effectId)
+        {
+            CursorTrailSettingsSubsection subsection = null!;
+            SettingsDropdown<CursorTrailEffect> dropdown = null!;
+            IDisposable? pluginEffect = null;
+
+            AddStep("select effect and load settings", () =>
+            {
+                if (effectId == "test-plugin-effect")
+                    pluginEffect = Dependencies.Get<CursorTrailEffectRegistry>().Register(new CursorTrailEffect(effectId, "Plugin effect", () => new DefaultCursorTrail()));
+
+                config.SetValue(OsuSetting.CursorTrailEffect, effectId);
+                Add(subsection = new CursorTrailSettingsSubsection());
+                dropdown = subsection.ChildrenOfType<SettingsDropdown<CursorTrailEffect>>().Single();
+            });
+            AddAssert("effect selected", () => dropdown.Current.Value.Id, () => Is.EqualTo(effectId));
+            AddStep("reset effect", () => dropdown.ApplyDefault());
+            AddAssert("Skin displayed", () => dropdown.Current.Value?.Id, () => Is.EqualTo(CursorTrailEffectRegistry.SKIN));
+            AddAssert("Skin saved", () => config.Get<string>(OsuSetting.CursorTrailEffect), () => Is.EqualTo(CursorTrailEffectRegistry.SKIN));
+            AddStep("remove settings", () =>
+            {
+                Remove(subsection, true);
+                pluginEffect?.Dispose();
+            });
+        }
+
+        [Test]
+        public void TestCursorTrailAppearanceSettings()
+        {
+            AddStep("enable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true);
+            AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
+
+            AddStep("apply along-trail gradient", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Gradient);
+                config.SetValue(OsuSetting.CursorTrailGradientMode, CursorTrailGradientMode.AlongTrail);
+                config.SetValue(OsuSetting.CursorTrailPrimaryColour, Colour4.Red);
+                config.SetValue(OsuSetting.CursorTrailSecondaryColour, Colour4.Blue);
+                config.SetValue(OsuSetting.CursorTrailOpacity, 0.5f);
+            });
+
+            AddUntilStep("gradient applied", () =>
+            {
+                var trail = menuTrail.ChildrenOfType<CursorTrail>().Single();
+                return trail.GradientStart == Colour4.Red && trail.GradientEnd == Colour4.Blue && trail.Opacity == 0.5f;
+            });
+
+            AddStep("revert appearance", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
+                config.SetValue(OsuSetting.CursorTrailOpacity, 1f);
+            });
+
+            AddUntilStep("appearance reverted", () =>
+            {
+                var trail = menuTrail.ChildrenOfType<CursorTrail>().Single();
+                return trail.GradientStart == null && trail.GradientEnd == null && trail.Opacity == 1f;
+            });
         }
 
         private MenuCursorTrail menuTrail => globalCursorDisplay.MenuCursor.ChildrenOfType<MenuCursorTrail>().Single();

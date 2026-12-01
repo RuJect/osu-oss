@@ -8,9 +8,11 @@ using osu.Framework.Configuration;
 using osu.Framework.Configuration.Tracking;
 using osu.Framework.Extensions;
 using osu.Framework.Extensions.LocalisationExtensions;
+using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps.Drawables.Cards;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Input;
 using osu.Game.Input.Bindings;
 using osu.Game.Localisation;
@@ -123,6 +125,23 @@ namespace osu.Game.Configuration
             SetDefault(OsuSetting.MouseDisableButtons, false);
             SetDefault(OsuSetting.MouseDisableWheel, false);
             SetDefault(OsuSetting.ConfineMouseMode, OsuConfineMouseMode.DuringGameplay);
+
+            SetDefault(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
+            SetDefault(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
+            SetDefault(OsuSetting.CursorTrailPrimaryColour, Colour4.White);
+            SetDefault(OsuSetting.CursorTrailSecondaryColour, Colour4.White);
+            SetDefault(OsuSetting.CursorTrailGradientMode, CursorTrailGradientMode.PerPart);
+            SetDefault(OsuSetting.CursorTrailGradientDirection, CursorTrailGradientDirection.Horizontal);
+            SetDefault(OsuSetting.CursorTrailOpacity, 1f, 0, 1, 0.01f);
+            SetDefault(OsuSetting.CursorTrailLength, 1f, 0.1f, 5, 0.05f);
+            SetDefault(OsuSetting.CursorTrailDensity, 1f, 0.1f, 5, 0.05f);
+            SetDefault(OsuSetting.CursorTrailPartScale, 1f, 0.1f, 5, 0.05f);
+            SetDefault(OsuSetting.CursorTrailFadeExponent, 1f, 0.1f, 5, 0.05f);
+            SetDefault(OsuSetting.CursorTrailBlendMode, CursorTrailBlendMode.Skin);
+            SetDefault(OsuSetting.CursorTrailRotationMode, CursorTrailOverrideMode.Skin);
+            SetDefault(OsuSetting.CursorTrailOrigin, CursorTrailOriginMode.Skin);
+            SetDefault(OsuSetting.CursorTrailInterpolateMovements, CursorTrailOverrideMode.Skin);
+            SetDefault(OsuSetting.CursorTrailAvoidNearCursor, CursorTrailOverrideMode.Skin);
 
             SetDefault(OsuSetting.TouchDisableGameplayTaps, false);
 
@@ -498,5 +517,22 @@ namespace osu.Game.Configuration
         /// serialised directly into the configuration.
         /// </summary>
         SelectedServerId,
+
+        CursorTrailEffect,
+        CursorTrailColourMode,
+        CursorTrailPrimaryColour,
+        CursorTrailSecondaryColour,
+        CursorTrailGradientMode,
+        CursorTrailGradientDirection,
+        CursorTrailOpacity,
+        CursorTrailLength,
+        CursorTrailDensity,
+        CursorTrailPartScale,
+        CursorTrailFadeExponent,
+        CursorTrailBlendMode,
+        CursorTrailRotationMode,
+        CursorTrailOrigin,
+        CursorTrailInterpolateMovements,
+        CursorTrailAvoidNearCursor,
     }
 }

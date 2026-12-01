@@ -184,6 +184,16 @@ namespace osu.Game
         /// </summary>
         protected SpecialConfigManager SpecialConfig { get; private set; }
 
+        /// <summary>
+        /// Every cursor trail effect available at runtime.
+        /// </summary>
+        public CursorTrailEffectRegistry CursorTrailEffects { get; private set; }
+
+        /// <summary>
+        /// Global cursor trail appearance settings.
+        /// </summary>
+        public CursorTrailSettings TrailSettings { get; private set; }
+
         protected SessionStatics SessionStatics { get; private set; }
 
         protected OsuColour Colours { get; private set; }
@@ -515,6 +525,9 @@ namespace osu.Game
             dependencies.CacheAs<IGameplaySettings>(LocalConfig);
 
             dependencies.CacheAs(SpecialConfig);
+
+            dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
+            dependencies.Cache(TrailSettings = new CursorTrailSettings(LocalConfig));
 
             InitialiseFonts();
 

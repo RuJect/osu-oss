@@ -60,8 +60,16 @@ namespace osu.Game.Graphics.Cursor
         [Resolved(canBeNull: true)]
         private SkinManager? skinManager { get; set; }
 
+        private readonly bool snapshot;
+
         public SkinnableGameplayCursor()
+            : this(false)
         {
+        }
+
+        internal SkinnableGameplayCursor(bool snapshot)
+        {
+            this.snapshot = snapshot;
             Size = new Vector2(BASE_SIZE);
             Anchor = Anchor.Centre;
             Origin = Anchor.Centre;
@@ -81,7 +89,8 @@ namespace osu.Game.Graphics.Cursor
 
             buildCursor();
 
-            gameplayCursorSize.BindValueChanged(_ => updateScale(), true);
+            if (!snapshot)
+                gameplayCursorSize.BindValueChanged(_ => updateScale(), true);
 
             if (skinSource != null)
                 skinSource.SourceChanged += onSkinSourceChanged;
@@ -120,7 +129,7 @@ namespace osu.Game.Graphics.Cursor
 
             scaleContainer.Child = rotationTarget = createCursorSprites();
 
-            if (rotationTarget != null && shouldRotate())
+            if (!snapshot && rotationTarget != null && shouldRotate())
                 rotationTarget.Spin(rotation_revolution_duration_ms, RotationDirection.Clockwise);
         }
 
