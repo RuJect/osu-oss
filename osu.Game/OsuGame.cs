@@ -234,6 +234,28 @@ namespace osu.Game
 
         private OsuLogo osuLogo;
 
+        private Container logoContainer;
+
+        private ScreenFrontLayer screenFrontLayer;
+
+        private readonly BindableBool legacySongSelectEnabled = new BindableBool();
+        private readonly Bindable<LegacySongSelectAspectRatio> legacySongSelectAspectRatio = new Bindable<LegacySongSelectAspectRatio>();
+        private readonly Bindable<LegacySongSelectAspectRatio> gameplayAspectRatio = new Bindable<LegacySongSelectAspectRatio>();
+
+        private bool logoInFront;
+
+        /// <summary>
+        /// The footer holds the logo in front of everything while it tracks it. A screen may keep it just below the
+        /// <see cref="ScreenFrontLayer"/> instead (above the footer, under the layer's content).
+        /// </summary>
+        private void updateLogoDepth()
+        {
+            float depth = !logoInFront ? 0 : screenFrontLayer.HoldLogoBelow.Value ? -1.5f : float.MinValue;
+
+            if (logoContainer.Depth != depth)
+                ScreenContainer.ChangeChildDepth(logoContainer, depth);
+        }
+
         private MainMenu menuScreen;
 
         [CanBeNull]
@@ -1226,8 +1248,6 @@ namespace osu.Game
 
             Add(sessionIdleTracker);
 
-            Container logoContainer;
-
             AddRange(new Drawable[]
             {
                 ScreenOffsetContainer = new Container
@@ -1261,10 +1281,16 @@ namespace osu.Game
                                     Child = screenStackFooter = new ScreenStackFooter(ScreenStack, backReceptor)
                                     {
                                         // TODO: this is really really weird and should not exist.
-                                        RequestLogoInFront = inFront => ScreenContainer.ChangeChildDepth(logoContainer, inFront ? float.MinValue : 0),
+                                        RequestLogoInFront = inFront =>
+                                        {
+                                            logoInFront = inFront;
+                                            updateLogoDepth();
+                                        },
                                         BackButtonPressed = handleBackButton
                                     },
                                 },
+                                // screen content drawn above the footer (legacy song select's HUD).
+                                screenFrontLayer = new ScreenFrontLayer { Depth = -2 },
                             }
                         },
                     })
@@ -1289,6 +1315,21 @@ namespace osu.Game
             Add(new ScrollAdjustsVolume(requireAltPressed: true));
 
             Dependencies.Cache(ScreenFooter);
+            Dependencies.Cache(screenFrontLayer);
+            screenFrontLayer.HoldLogoBelow.BindValueChanged(_ => updateLogoDepth());
+
+            // the skin can decide presentation independently of the settings; re-evaluate the fixed canvas.
+            SkinManager.SourceChanged += () => Scheduler.AddOnce(updateLegacySongSelectAspectRatio);
+            LocalConfig.BindWith(OsuSetting.LegacyFooterUseSkin, legacySongSelectEnabled);
+            LocalConfig.BindWith(OsuSetting.LegacySongSelectAspectRatio, legacySongSelectAspectRatio);
+            LocalConfig.BindWith(OsuSetting.GameplayAspectRatio, gameplayAspectRatio);
+            legacySongSelectEnabled.BindValueChanged(_ =>
+            {
+                updateLegacySongSelectAspectRatio();
+                updateToolbarSuppression();
+            });
+            legacySongSelectAspectRatio.BindValueChanged(_ => updateLegacySongSelectAspectRatio());
+            gameplayAspectRatio.BindValueChanged(_ => updateLegacySongSelectAspectRatio());
 
             ScreenStack.ScreenPushed += screenPushed;
             ScreenStack.ScreenExited += screenExited;
@@ -1952,6 +1993,9 @@ namespace osu.Game
 
         protected virtual void ScreenChanged([CanBeNull] IOsuScreen current, [CanBeNull] IOsuScreen newScreen)
         {
+            updateLegacySongSelectAspectRatio();
+            updateToolbarSuppression(newScreen);
+
             switch (current)
             {
                 case Player player:
@@ -2005,6 +2049,42 @@ namespace osu.Game
 
                 skinEditor.SetTarget(newOsuScreen);
             }
+        }
+
+        private void updateLegacySongSelectAspectRatio()
+        {
+            LegacySongSelectAspectRatio setting = LegacySongSelectAspectRatio.FollowWindow;
+
+            switch (ScreenStack.CurrentScreen)
+            {
+                case SongSelect when legacySongSelectEnabled.Value:
+                    setting = legacySongSelectAspectRatio.Value;
+                    break;
+
+                case PlayerLoader or Player:
+                    if (gameplayAspectRatio.Value != LegacySongSelectAspectRatio.FollowWindow)
+                        setting = gameplayAspectRatio.Value;
+                    else if (legacySongSelectEnabled.Value)
+                        setting = legacySongSelectAspectRatio.Value;
+                    break;
+            }
+
+            ScreenContainer.SetFixedAspectRatio(setting switch
+            {
+                LegacySongSelectAspectRatio.Widescreen => 16f / 9,
+                LegacySongSelectAspectRatio.WidescreenTall => 16f / 10,
+                _ => null,
+            });
+        }
+
+        private void updateToolbarSuppression(IScreen screen = null)
+        {
+            if (Toolbar == null)
+                return;
+
+            screen ??= ScreenStack.CurrentScreen;
+
+            Toolbar.SuppressedByScreen = screen is SongSelect && legacySongSelectEnabled.Value;
         }
 
         private void screenPushed(IScreen lastScreen, IScreen newScreen) => ScreenChanged((OsuScreen)lastScreen, (OsuScreen)newScreen);

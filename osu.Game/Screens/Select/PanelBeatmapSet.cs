@@ -1,5 +1,5 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
 
 using System;
 using System.Collections.Generic;
@@ -201,6 +201,7 @@ namespace osu.Game.Screens.Select
             var beatmapSet = groupedBeatmapSet.BeatmapSet;
 
             // Choice of background image matches BSS implementation (always uses the lowest `beatmap_id` from the set).
+            scheduledBackgroundRetrieval?.Cancel();
             scheduledBackgroundRetrieval = Scheduler.AddDelayed(s => setBackground.Beatmap = beatmaps.GetWorkingBeatmap(s.Beatmaps.MinBy(b => b.OnlineID)), beatmapSet, 50);
 
             titleText.Text = new RomanisableString(beatmapSet.Metadata.TitleUnicode, beatmapSet.Metadata.Title);
@@ -226,6 +227,23 @@ namespace osu.Game.Screens.Select
 
         [Resolved]
         private ManageCollectionsDialog? manageCollectionsDialog { get; set; }
+
+        protected override void OnLegacyRightClick()
+        {
+            if (Item == null)
+                return;
+
+            var beatmapSet = groupedBeatmapSet.BeatmapSet;
+
+            if (!Expanded.Value || Carousel?.CurrentBeatmap?.BeatmapSet?.Equals(beatmapSet) != true)
+                Carousel?.Activate(Item);
+
+            var target = Carousel?.CurrentBeatmap?.BeatmapSet?.Equals(beatmapSet) == true
+                ? Carousel.CurrentBeatmap
+                : beatmapSet.Beatmaps.FirstOrDefault();
+
+            (songSelect as SongSelect)?.OpenLegacyBeatmapOptions(target);
+        }
 
         public override MenuItem[] ContextMenuItems
         {
@@ -258,7 +276,7 @@ namespace osu.Game.Screens.Select
 
                 if (beatmapSet.OnlineID > 0)
                 {
-                    items.Add(new OsuMenuItem(LocalisableString.Interpolate($@"{CommonStrings.Details}..."), MenuItemType.Standard, () => beatmapOverlay?.FetchAndShowBeatmapSet(beatmapSet.OnlineID)));
+                    items.Add(new OsuMenuItem(CommonStrings.Details, MenuItemType.Standard, () => beatmapOverlay?.FetchAndShowBeatmapSet(beatmapSet.OnlineID)));
 
                     if (beatmapSet.GetOnlineURL(api, ruleset.Value) is string url)
                         items.Add(new OsuMenuItem(CommonStrings.CopyLink, MenuItemType.Standard, () => game?.CopyToClipboard(url)));
@@ -273,14 +291,14 @@ namespace osu.Game.Screens.Select
                                            .ToList();
 
                 if (manageCollectionsDialog != null)
-                    collectionItems.Add(new OsuMenuItem(LocalisableString.Interpolate($@"{CommonStrings.Manage}..."), MenuItemType.Standard, manageCollectionsDialog.Show));
+                    collectionItems.Add(new OsuMenuItem(CommonStrings.Manage, MenuItemType.Standard, manageCollectionsDialog.Show));
 
                 items.Add(new OsuMenuItem(CommonStrings.Collections) { Items = collectionItems });
 
                 if (beatmapSet.Beatmaps.Any(b => b.Hidden))
                     items.Add(new OsuMenuItem(SongSelectStrings.RestoreAllHidden, MenuItemType.Standard, () => songSelect?.RestoreAllHidden(beatmapSet)));
 
-                items.Add(new OsuMenuItem(WebCommonStrings.ButtonsDelete, MenuItemType.Destructive, () => songSelect?.Delete(beatmapSet)));
+                items.Add(new OsuMenuItem(CommonStrings.DeleteWithConfirmation, MenuItemType.Destructive, () => songSelect?.Delete(beatmapSet)));
                 return items.ToArray();
             }
         }

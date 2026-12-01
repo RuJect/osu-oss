@@ -204,6 +204,131 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString UserSearch => new TranslatableString(getKey(@"user_search"), @"User search");
 
+        /// <summary>
+        /// "Song Select Appearance"
+        /// </summary>
+        public static LocalisableString SongSelectAppearanceHeader => new TranslatableString(getKey(@"song_select_appearance_header"), @"Song Select Appearance");
+
+        /// <summary>
+        /// "Legacy song select"
+        /// </summary>
+        public static LocalisableString LegacySongSelect => new TranslatableString(getKey(@"legacy_song_select"), @"Legacy song select");
+
+        /// <summary>
+        /// "Use a stable-style song select with a skinnable footer and rank panel, without the modern filter bar or information wedges. Includes the legacy footer. Reopen song select to apply."
+        /// </summary>
+        public static LocalisableString LegacySongSelectDescription => new TranslatableString(getKey(@"legacy_song_select_description"), @"Use a stable-style song select with a skinnable footer and rank panel, without the modern filter bar or information wedges. Includes the legacy footer. Reopen song select to apply.");
+
+        /// <summary>
+        /// "Use Inter font in legacy song select"
+        /// </summary>
+        public static LocalisableString UseInterFont => new TranslatableString(getKey(@"use_inter_font"), @"Use Inter font in legacy song select");
+
+        /// <summary>
+        /// "Use Inter instead of the default UI font in legacy song select components. Reopen song select to apply."
+        /// </summary>
+        public static LocalisableString UseInterFontDescription => new TranslatableString(getKey(@"use_inter_font_description"), @"Use Inter instead of the default UI font in legacy song select components. Reopen song select to apply.");
+
+        /// <summary>
+        /// "Legacy song select footer"
+        /// </summary>
+        public static LocalisableString LegacySongSelectFooter => new TranslatableString(getKey(@"legacy_song_select_footer"), @"Legacy song select footer");
+
+        /// <summary>
+        /// "Show the stable-style footer and rank panel over the standard song select interface. Always enabled when legacy song select is on; your separate footer preference is preserved. Reopen song select to apply."
+        /// </summary>
+        public static LocalisableString LegacySongSelectFooterDescription => new TranslatableString(getKey(@"legacy_song_select_footer_description"), @"Show the stable-style footer and rank panel over the standard song select interface. Always enabled when legacy song select is on; your separate footer preference is preserved. Reopen song select to apply.");
+
+        /// <summary>
+        /// "Skin aspect ratio"
+        /// </summary>
+        public static LocalisableString LegacySongSelectAspectRatio => new TranslatableString(getKey(@"legacy_song_select_aspect_ratio"), @"Skin aspect ratio");
+
+        /// <summary>
+        /// "Use the same aspect ratio for legacy song select, loading, gameplay and legacy results to match your skin."
+        /// </summary>
+        public static LocalisableString LegacySongSelectAspectRatioDescription => new TranslatableString(getKey(@"legacy_song_select_aspect_ratio_description"), @"Use the same aspect ratio for legacy song select, loading, gameplay and legacy results to match your skin.");
+
+        /// <summary>
+        /// "Follow window"
+        /// </summary>
+        public static LocalisableString LegacySongSelectFollowWindow => new TranslatableString(getKey(@"legacy_song_select_follow_window"), @"Follow window");
+
+        /// <summary>
+        /// "What do you want to do with this beatmap?"
+        /// </summary>
+        public static LocalisableString LegacyBeatmapOptionsPrompt => new TranslatableString(getKey(@"legacy_beatmap_options_prompt"), @"What do you want to do with this beatmap?");
+
+        /// <summary>
+        /// "Remove from Unplayed"
+        /// </summary>
+        public static LocalisableString LegacyBeatmapOptionsRemoveFromUnplayed => new TranslatableString(getKey(@"legacy_beatmap_options_remove_from_unplayed"), @"Remove from Unplayed");
+
+        /// <summary>
+        /// "Clear local scores"
+        /// </summary>
+        public static LocalisableString LegacyBeatmapOptionsClearLocalScores => new TranslatableString(getKey(@"legacy_beatmap_options_clear_local_scores"), @"Clear local scores");
+
+        /// <summary>
+        /// "Mods provide different ways to enjoy gameplay. Some have an effect on the score you can achieve during ranked play. Others are just for fun."
+        /// </summary>
+        public static LocalisableString LegacyModsDescription => new TranslatableString(getKey(@"legacy_mods_description"), @"Mods provide different ways to enjoy gameplay. Some have an effect on the score you can achieve during ranked play. Others are just for fun.");
+
+        /// <summary>
+        /// "Score Multiplier: {0}"
+        /// </summary>
+        public static LocalisableString LegacyScoreMultiplier(string multiplier) => new TranslatableString(getKey(@"legacy_score_multiplier"), @"Score Multiplier: {0}", multiplier);
+
+        /// <summary>
+        /// "3. More mods"
+        /// </summary>
+        public static LocalisableString MoreMods => new TranslatableString(getKey(@"more_mods"), @"3. More mods");
+
+        /// <summary>
+        /// "Special"
+        /// </summary>
+        public static LocalisableString SpecialMods => new TranslatableString(getKey(@"special_mods"), @"Special");
+
+        /// <summary>
+        /// "1. Reset all mods"
+        /// </summary>
+        public static LocalisableString ResetAllMods => new TranslatableString(getKey(@"reset_all_mods"), @"1. Reset all mods");
+
+        /// <summary>
+        /// "Difficulty Reduction"
+        /// </summary>
+        public static LocalisableString DifficultyReduction => new TranslatableString(getKey(@"difficulty_reduction"), @"Difficulty Reduction");
+
+        /// <summary>
+        /// "Difficulty Increase"
+        /// </summary>
+        public static LocalisableString DifficultyIncrease => new TranslatableString(getKey(@"difficulty_increase"), @"Difficulty Increase");
+
+        /// <summary>
+        /// "2. Close"
+        /// </summary>
+        public static LocalisableString CloseDialog => new TranslatableString(getKey(@"close_dialog"), @"2. Close");
+
+        /// <summary>
+        /// "Guest"
+        /// </summary>
+        public static LocalisableString LegacyGuest => new TranslatableString(getKey(@"legacy_guest"), @"Guest");
+
+        /// <summary>
+        /// "Click to sign in!"
+        /// </summary>
+        public static LocalisableString LegacySignIn => new TranslatableString(getKey(@"legacy_sign_in"), @"Click to sign in!");
+
+        /// <summary>
+        /// "Legacy mod select"
+        /// </summary>
+        public static LocalisableString LegacyModSelect => new TranslatableString(getKey(@"legacy_mod_select"), @"Legacy mod select");
+
+        /// <summary>
+        /// "Use the legacy classic 3-category mod selection dialog with score multiplier display and hotkeys."
+        /// </summary>
+        public static LocalisableString LegacyModSelectDescription => new TranslatableString(getKey(@"legacy_mod_select_description"), @"Use the legacy classic 3-category mod selection dialog with score multiplier display and hotkeys.");
+
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
 }

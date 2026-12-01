@@ -1,5 +1,5 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
 
 using System;
 using System.Diagnostics;
@@ -157,8 +157,8 @@ namespace osu.Game.Screens.Select
         {
             base.UpdateAfterChildren();
 
-            // Move the count pill in the opposite direction to keep it pinned to the screen regardless of the X position of TopLevelContent.
-            countPill.X = -TopLevelContent.X;
+            // Move the count pill in the opposite direction to keep it pinned to the screen regardless of the X position of TopLevelContent
+            countPill.X = IsLegacySongSelect ? -Math.Max(0, X) - TopLevelContent.X : -TopLevelContent.X;
         }
 
         public override MenuItem[] ContextMenuItems

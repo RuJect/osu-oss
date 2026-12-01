@@ -1,14 +1,22 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
+// Ported from ShikkesoraSIM/torii-osu, commit 8d7f1f25b737263dd140bbe59b0d51b999a7fc24.
 
 using System;
 using System.Diagnostics;
 using System.Linq;
+using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Screens;
+using osu.Game.Beatmaps;
+using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterface;
+using osu.Game.Localisation;
+using osu.Game.Skinning;
+using osu.Game.Skinning.Select;
+using osuTK;
 
 namespace osu.Game.Screens.Footer
 {
@@ -41,6 +49,31 @@ namespace osu.Game.Screens.Footer
 
         private readonly ScreenStackTracker screenTracker;
 
+        // frenzibyte's upstream PRs add the skinnable legacy footer but leave it
+        // unmounted. We render it here (ScreenStackFooter is full-screen) inside a
+        // DrawSizePreservingFillContainer at the same 1366x768 logical space the PR
+        // calibrates its coordinates against, then hand the default footer chrome
+        // off to it when a legacy skin is active on an opted-in screen (song select).
+        [Resolved]
+        private SkinManager skins { get; set; } = null!;
+
+        [Resolved]
+        private OsuConfigManager config { get; set; } = null!;
+
+        [Resolved]
+        private IBindable<WorkingBeatmap> beatmap { get; set; } = null!;
+
+        private readonly IBindable<Skin> currentSkin = new Bindable<Skin>();
+
+        private Bindable<bool> footerUseSkin = null!;
+
+        // or this standalone toggle is on.
+        private Bindable<bool> legacyFooterStandalone = null!;
+        private DrawSizePreservingFillContainer? legacyFooterContainer;
+        private LegacyFooter? legacyFooter;
+        private bool legacyFooterLoading;
+        private int legacyFooterGeneration;
+
         public ScreenStackFooter(ScreenStack screenStack, ScreenFooter.BackReceptor? backReceptor = null)
         {
             RelativeSizeAxes = Axes.Both;
@@ -64,6 +97,157 @@ namespace osu.Game.Screens.Footer
             screenTracker.ScreenChanged += onScreenChanged;
 
             footerContent.BindValueChanged(_ => Scheduler.AddOnce(footerContentChanged));
+        }
+
+        [BackgroundDependencyLoader]
+        private void load()
+        {
+            currentSkin.BindTo(skins.CurrentSkin);
+            currentSkin.BindValueChanged(_ => onSkinChanged());
+
+            // Rebuild the legacy footer when the "skin the footer" toggle changes so it
+            // applies live (it reads the setting once at construction).
+            footerUseSkin = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
+            footerUseSkin.BindValueChanged(_ => onSkinChanged());
+
+            // The standalone "Legacy footer" toggle only flips whether the footer is mounted, so a plain
+            // updateLegacyFooter (lazy-load + fade) is enough - no full skin teardown needed.
+            legacyFooterStandalone = config.GetBindable<bool>(OsuSetting.LegacySongSelectFooter);
+            legacyFooterStandalone.BindValueChanged(_ => updateLegacyFooter());
+
+            // When an overlay (mod select etc.) takes/leaves the footer, the legacy
+            // chrome must step aside / return.
+            Footer.OverlayStateChanged += updateLegacyFooter;
+
+            // the legacy footer hides with the footer (song select's press-and-hold background reveal).
+            Footer.State.BindValueChanged(_ => updateLegacyFooter());
+        }
+
+        private void onSkinChanged()
+        {
+            // The legacy footer reads its textures from the skin at load time, so a skin
+            // change must drop and rebuild it. The generation bump cancels an in-flight load.
+            legacyFooterGeneration++;
+
+            if (legacyFooterContainer != null)
+            {
+                RemoveInternal(legacyFooterContainer, true);
+                legacyFooterContainer = null;
+                legacyFooter = null;
+            }
+
+            legacyFooterLoading = false;
+            updateLegacyFooter();
+        }
+
+        private void updateLegacyFooter()
+        {
+            // toggle is on), and no overlay is active. The gate used to be "a legacy skin is active", which showed the footer
+            // regardless of the toggle.
+            bool ownsChrome = screenTracker.LeadingScreen is OsuScreen { AllowLegacyFooterSkinning: true }
+                              && (footerUseSkin.Value || legacyFooterStandalone.Value);
+            bool active = ownsChrome && !Footer.HasActiveOverlay && Footer.State.Value == Visibility.Visible;
+
+            if (active)
+                ensureLegacyFooterLoaded();
+
+            legacyFooter?.SetActive(active);
+            legacyFooterContainer?.FadeTo(active ? 1 : 0, 120, Easing.OutQuint);
+
+            // Hand the default lazer footer chrome off to the legacy footer (or take it back while a footer-based overlay such as ModSelectOverlay is open).
+            Footer.SetDefaultChromeVisible(!ownsChrome || Footer.HasActiveOverlay);
+        }
+
+        private void ensureLegacyFooterLoaded()
+        {
+            if (legacyFooter != null || legacyFooterLoading)
+                return;
+
+            legacyFooterLoading = true;
+            int generation = legacyFooterGeneration;
+
+            var footer = new LegacyFooter
+            {
+                Anchor = Anchor.BottomLeft,
+                Origin = Anchor.BottomLeft,
+                RelativeSizeAxes = Axes.X,
+                // The legacy footer drives the real song-select actions via the default footer.
+                BackAction = () => BackButtonPressed?.Invoke(),
+                ModsAction = () =>
+                {
+                    if (screenTracker.LeadingScreen is Select.SongSelect songSelect)
+                        songSelect.ToggleModSelection();
+                    else
+                        Footer.TriggerFooterButton(0);
+                },
+                ModsRightClickAction = () =>
+                {
+                    if (screenTracker.LeadingScreen is Select.SongSelect songSelect)
+                        songSelect.ResetAllMods();
+                    else
+                        Footer.TriggerFooterButton(0);
+                },
+                RandomAction = () =>
+                {
+                    if (screenTracker.LeadingScreen is Select.SongSelect songSelect)
+                        songSelect.NextRandom();
+                    else
+                        Footer.TriggerFooterButton(1);
+                },
+                RandomRightClickAction = () =>
+                {
+                    if (screenTracker.LeadingScreen is Select.SongSelect songSelect)
+                        songSelect.PreviousRandom();
+                },
+                // as the carousel's context menu).
+                OptionsMenuItems = getStableOptionsMenuItems,
+                OptionsAction = () =>
+                {
+                    if (screenTracker.LeadingScreen is Select.SongSelect songSelect)
+                        songSelect.ToggleLegacyBeatmapOptions();
+                },
+            };
+
+            var container = new DrawSizePreservingFillContainer
+            {
+                RelativeSizeAxes = Axes.Both,
+                TargetDrawSize = new Vector2(1024, 768),
+                Alpha = 0,
+                Child = footer,
+            };
+
+            LoadComponentAsync(container, loaded =>
+            {
+                if (generation != legacyFooterGeneration)
+                {
+                    loaded.Dispose();
+                    return;
+                }
+
+                legacyFooter = footer;
+                legacyFooterContainer = loaded;
+                legacyFooterLoading = false;
+                AddInternal(loaded);
+                updateLegacyFooter();
+            });
+        }
+
+        private osu.Framework.Graphics.UserInterface.MenuItem[] getStableOptionsMenuItems()
+        {
+            if (screenTracker.LeadingScreen is not Select.ISongSelect songSelect)
+                return Array.Empty<osu.Framework.Graphics.UserInterface.MenuItem>();
+
+            var beatmapInfo = beatmap.Value?.BeatmapInfo;
+
+            if (beatmap.IsDefault || beatmapInfo == null)
+                return Array.Empty<osu.Framework.Graphics.UserInterface.MenuItem>();
+
+            var items = songSelect.GetForwardActions(beatmapInfo).Cast<osu.Framework.Graphics.UserInterface.MenuItem>().ToList();
+
+            if (beatmapInfo.BeatmapSet != null)
+                items.Add(new OsuMenuItem(CommonStrings.DeleteWithConfirmation, MenuItemType.Destructive, () => songSelect.Delete(beatmapInfo.BeatmapSet)));
+
+            return items.ToArray();
         }
 
         private void onScreenChanged(IScreen lastScreen, IScreen newScreen)
@@ -99,12 +283,16 @@ namespace osu.Game.Screens.Footer
             switch (footerContent.Value.Mode)
             {
                 case ScreenFooterContent.FooterMode.None:
+                    updateLegacyFooter();
+
                     Footer.SetButtons([], [], Direction.Vertical);
                     Footer.Hide();
                     BackButton.Hide();
                     break;
 
                 case ScreenFooterContent.FooterMode.Legacy:
+                    updateLegacyFooter();
+
                     Footer.SetButtons([], [], Direction.Vertical);
                     Footer.Hide();
                     BackButton.State.Value = footerContent.Value.BackButton ? Visibility.Visible : Visibility.Hidden;
@@ -138,11 +326,18 @@ namespace osu.Game.Screens.Footer
                         osuScreen.OnLoadComplete += _ => updateFooterButtons(osuScreen, direction);
                     }
 
+                    updateLegacyFooter();
+
                     break;
             }
 
             void updateFooterButtons(OsuScreen osuScreen, Direction direction)
             {
+                // A queued load completion may belong to a screen which has already been left.
+                if (!ReferenceEquals(screenTracker.LeadingScreen, osuScreen)
+                    || footerContent.Value.Mode != ScreenFooterContent.FooterMode.Argon)
+                    return;
+
                 var leftButtons = footerContent.Value.LeftButtons?.Invoke().ToArray() ?? [];
                 var rightButtons = footerContent.Value.RightButtons?.Invoke().ToArray() ?? [];
 
@@ -151,12 +346,18 @@ namespace osu.Game.Screens.Footer
 
                 Footer.SetButtons(leftButtons, rightButtons, direction);
                 Footer.Show();
+
+                // the footer's pop-in fades the buttons back in, so re-apply the legacy chrome
+                // decision after the buttons have been set.
+                updateLegacyFooter();
             }
         }
 
         protected override void Dispose(bool isDisposing)
         {
             base.Dispose(isDisposing);
+
+            Footer.OverlayStateChanged -= updateLegacyFooter;
 
             screenTracker.Dispose();
         }

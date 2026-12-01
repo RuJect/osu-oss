@@ -35,6 +35,16 @@ namespace osu.Game.Configuration
         public OsuConfigManager(Storage storage)
             : base(storage)
         {
+            // Merge the short-lived gameplay-only preference into the shared skin ratio.
+            // Preserve an explicit selection ratio when both were configured, and consume the old value once.
+            var previousGameplayRatio = Get<LegacySongSelectAspectRatio>(OsuSetting.GameplayAspectRatio);
+            if (previousGameplayRatio != LegacySongSelectAspectRatio.FollowWindow)
+            {
+                if (Get<LegacySongSelectAspectRatio>(OsuSetting.LegacySongSelectAspectRatio) == LegacySongSelectAspectRatio.FollowWindow)
+                    SetValue(OsuSetting.LegacySongSelectAspectRatio, previousGameplayRatio);
+
+                SetValue(OsuSetting.GameplayAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
+            }
         }
 
         protected override void InitialiseDefaults()
@@ -69,6 +79,14 @@ namespace osu.Game.Configuration
             SetDefault(OsuSetting.ToolbarClockDisplayMode, ToolbarClockDisplayMode.Full);
 
             SetDefault(OsuSetting.SongSelectBackgroundBlur, false);
+
+            SetDefault(OsuSetting.LegacyFooterUseSkin, false);
+            SetDefault(OsuSetting.LegacySongSelectFooter, false);
+            SetDefault(OsuSetting.LegacyFont, false);
+            SetDefault(OsuSetting.LegacyModSelect, false);
+            SetDefault(OsuSetting.LegacySongSelectAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
+            // Kept only to migrate the earlier gameplay-only preference into LegacySongSelectAspectRatio.
+            SetDefault(OsuSetting.GameplayAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
 
             // Online settings
             SetDefault(OsuSetting.Username, string.Empty);
@@ -435,6 +453,12 @@ namespace osu.Game.Configuration
         BeatmapListingCardSize,
         ToolbarClockDisplayMode,
         SongSelectBackgroundBlur,
+        LegacyFooterUseSkin,
+        LegacySongSelectFooter,
+        LegacyFont,
+        LegacyModSelect,
+        GameplayAspectRatio,
+        LegacySongSelectAspectRatio,
         Version,
         ShowFirstRunSetup,
         ShowConvertedBeatmaps,

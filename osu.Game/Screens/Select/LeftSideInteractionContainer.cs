@@ -1,10 +1,11 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
 
 using System;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Input;
 using osu.Framework.Input.Events;
+using osuTK.Input;
 
 namespace osu.Game.Screens.Select
 {
@@ -15,19 +16,48 @@ namespace osu.Game.Screens.Select
     {
         private readonly Action? resetCarouselPosition;
 
+        // forwards a drag that starts in this (empty, in legacy mode) left area into the carousel
+        // scroll, and a predicate gating that to legacy mode only. Without this, the container eats the
+        // mouse-down (OnMouseDown => true) so the carousel never gets the drag, making the empty left
+        // area a drag dead-zone.
+        private readonly Action<float>? forwardScroll;
+        private readonly Func<bool>? canForwardDrag;
+
         private bool mouseContained;
+        private bool isDragging;
 
         private InputManager inputManager = null!;
 
-        public LeftSideInteractionContainer(Action resetCarouselPosition)
+        public LeftSideInteractionContainer(Action resetCarouselPosition, Action<float>? forwardScroll = null, Func<bool>? canForwardDrag = null)
         {
             this.resetCarouselPosition = resetCarouselPosition;
+            this.forwardScroll = forwardScroll;
+            this.canForwardDrag = canForwardDrag;
         }
 
         // we want to block plain scrolls on the left side so that they don't scroll the carousel,
         // but also we *don't* want to handle scrolls when they're combined with keyboard modifiers
         // as those will usually correspond to other interactions like adjusting volume.
         protected override bool OnScroll(ScrollEvent e) => !e.ControlPressed && !e.AltPressed && !e.ShiftPressed && !e.SuperPressed;
+
+        // Never claim the mouse-down: song select's press-and-hold background reveal needs it, and the drag below is still offered to this
+        // container, since nothing handled the press.
+        protected override bool OnMouseDown(MouseDownEvent e) => false;
+
+        // Only claim left-button drags when forwarding is allowed (legacy mode); right-click in empty space performs absolute scrolling.
+        protected override bool OnDragStart(DragStartEvent e) => e.Button == MouseButton.Left && canForwardDrag?.Invoke() == true;
+
+        protected override void OnDrag(DragEvent e)
+        {
+            isDragging = true;
+            forwardScroll?.Invoke(e.Delta.Y);
+        }
+
+        protected override void OnDragEnd(DragEndEvent e)
+        {
+            isDragging = false;
+            base.OnDragEnd(e);
+        }
 
         protected override void LoadComplete()
         {
@@ -38,6 +68,20 @@ namespace osu.Game.Screens.Select
         protected override void Update()
         {
             base.Update();
+
+            // Don't snap the carousel back to the selection while drag-scrolling from here (would fight it).
+            if (isDragging)
+                return;
+
+            // In legacy mode this left area is for drag-scrolling the carousel and browsing.
+            // Leaving "return to selection on hover" on would scroll back to the current song every time
+            // the mouse passes over it (which users saw as "the leaderboard resets my carousel"),
+            // so legacy mode disables the hover reset.
+            if (canForwardDrag?.Invoke() == true)
+            {
+                mouseContained = Contains(inputManager.CurrentState.Mouse.Position);
+                return;
+            }
 
             // We want to trigger an action whenever the cursor is in the left area of song select.
             // Other elements in song select handle input, so rather than using `OnHover` let's check the true mouse position.
