@@ -94,6 +94,7 @@ namespace osu.Game.API.Plugins
                 else
                 {
                     result.CSharpPlugin.Load(entry.Context);
+                    applyHarmony(entry);
 
                     events.Publish(new PluginLoadedEvent(manifest));
 
@@ -166,6 +167,9 @@ namespace osu.Game.API.Plugins
                 return;
 
             events.Publish(new PluginUnloadingEvent(entry.Manifest));
+
+            // Remove patches before the plugin is torn down so no game code can call into it while unloading.
+            entry.Harmony?.Unapply();
 
             try
             {
@@ -260,9 +264,29 @@ namespace osu.Game.API.Plugins
             return null;
         }
 
+        private void applyHarmony(LoadedPlugin entry)
+        {
+            if (entry.Plugin == null)
+                return;
+
+            var harmony = new PluginHarmony(entry.Manifest, entry.Logger, entry.Context.Services.Output);
+            entry.Harmony = harmony;
+            harmony.Apply(entry.Plugin.GetHarmonyPatches());
+        }
+
         private void fail(LoadedPlugin entry, Exception e)
         {
             entry.State = PluginState.Error;
+
+            try
+            {
+                entry.Harmony?.Unapply();
+            }
+            catch (Exception unload)
+            {
+                entry.Logger.Error($"failed to remove Harmony patches: {unload.Message}");
+            }
+
             entry.Context.Events.Dispose();
             events.Publish(new PluginLoadFailedEvent(entry.Manifest, e.Message));
             entry.Logger.Error(e.Message);
