@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using osu.Framework.Platform;
 
 namespace osu.Game.API.Services
@@ -120,7 +121,7 @@ namespace osu.Game.API.Services
 
         /// <summary>Lists the files immediately under <paramref name="path"/>, optionally filtered by a wildcard pattern.</summary>
         public IEnumerable<string> ListFiles(string path = "", string pattern = "*")
-            => tryResolveDirectory(path, out string safe) ? storage.GetFiles(safe, pattern) : Array.Empty<string>();
+            => tryResolveDirectory(path, out string safe) ? storage.GetFiles(safe, pattern).Select(normalizeListedPath) : Array.Empty<string>();
 
         /// <summary>Recursively lists all files under <paramref name="prefix"/>, which may be empty to list everything.</summary>
         public IEnumerable<string> List(string prefix = "")
@@ -129,7 +130,7 @@ namespace osu.Game.API.Services
                 yield break;
 
             foreach (string file in enumerate(safe))
-                yield return file;
+                yield return normalizeListedPath(file);
         }
 
         /// <summary>
@@ -177,6 +178,8 @@ namespace osu.Game.API.Services
 
             return tryResolve(path, out safe);
         }
+
+        private static string normalizeListedPath(string path) => path.Replace(Path.DirectorySeparatorChar, '/');
 
         private IEnumerable<string> enumerate(string prefix)
         {
