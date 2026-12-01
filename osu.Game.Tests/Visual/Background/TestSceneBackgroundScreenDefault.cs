@@ -249,6 +249,24 @@ namespace osu.Game.Tests.Visual.Background
         }
 
         [Test]
+        public void TestBackgroundFlashToggle()
+        {
+            BackgroundScreenBeatmap beatmapBackground = null;
+
+            AddStep("push beatmap background", () => stack.Push(beatmapBackground = new BackgroundScreenBeatmap(Beatmap.Value)));
+            AddUntilStep("wait for screen to load", () => beatmapBackground.IsLoaded && beatmapBackground.IsCurrentScreen());
+
+            AddAssert("flash disabled by default", () => !beatmapBackground.FlashEnabled.Value);
+            AddAssert("flash component present", () => beatmapBackground.ChildrenOfType<BackgroundFlash>().Any());
+
+            AddStep("enable flash", () => beatmapBackground.FlashEnabled.Value = true);
+            AddUntilStep("flash enabled", () => beatmapBackground.ChildrenOfType<BackgroundFlash>().Single().Enabled.Value);
+
+            AddStep("disable flash", () => beatmapBackground.FlashEnabled.Value = false);
+            AddUntilStep("flash disabled", () => !beatmapBackground.ChildrenOfType<BackgroundFlash>().Single().Enabled.Value);
+        }
+
+        [Test]
         public void TestBackgroundTypeSwitch()
         {
             setSupporter(true);

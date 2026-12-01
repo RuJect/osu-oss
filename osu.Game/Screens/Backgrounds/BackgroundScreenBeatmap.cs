@@ -56,6 +56,11 @@ namespace osu.Game.Screens.Backgrounds
         /// </summary>
         public readonly Bindable<bool> ShowStoryboardBackground = new BindableBool();
 
+        /// <summary>
+        /// Whether rhythm-synced flashes should be shown over the background.
+        /// </summary>
+        public readonly Bindable<bool> FlashEnabled = new BindableBool();
+
         internal readonly Bindable<bool> IsBreakTime = new Bindable<bool>();
 
         private readonly DimmableBackground dimmable;
@@ -73,6 +78,7 @@ namespace osu.Game.Screens.Backgrounds
             dimmable.IsBreakTime.BindTo(IsBreakTime);
             dimmable.BlurAmount.BindTo(BlurAmount);
             dimmable.DimWhenUserSettingsIgnored.BindTo(DimWhenUserSettingsIgnored);
+            dimmable.Flash.Enabled.BindTo(FlashEnabled);
         }
 
         [BackgroundDependencyLoader]
@@ -151,6 +157,16 @@ namespace osu.Game.Screens.Backgrounds
 
         public partial class DimmableBackground : UserDimContainer
         {
+            /// <summary>
+            /// The rhythm-synced flash displayed above the background and storyboard.
+            /// </summary>
+            public readonly BackgroundFlash Flash;
+
+            public DimmableBackground()
+            {
+                Add(Flash = new BackgroundFlash { Depth = float.MinValue });
+            }
+
             /// <summary>
             /// The amount of blur to be applied to the background in addition to user-specified blur.
             /// </summary>
