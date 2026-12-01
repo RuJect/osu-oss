@@ -230,6 +230,25 @@ namespace osu.Game.Tests.Visual.Background
         }
 
         [Test]
+        public void TestBeatmapBackgroundStoryboardToggle()
+        {
+            BackgroundScreenBeatmap beatmapBackground = null;
+
+            AddStep("change beatmap", () => Beatmap.Value = createTestWorkingBeatmapWithStoryboard());
+            AddStep("push beatmap background", () => stack.Push(beatmapBackground = new BackgroundScreenBeatmap(Beatmap.Value)));
+            AddUntilStep("wait for screen to load", () => beatmapBackground.IsLoaded && beatmapBackground.IsCurrentScreen());
+            AddUntilStep("static background shown", () => beatmapBackground.ChildrenOfType<BeatmapBackground>().Any(b => b.IsAlive && b is not BeatmapBackgroundWithStoryboard));
+
+            AddStep("enable storyboard background", () => beatmapBackground.ShowStoryboardBackground.Value = true);
+            AddUntilStep("storyboard background shown", () => beatmapBackground.ChildrenOfType<BeatmapBackgroundWithStoryboard>().Any(b => b.IsAlive));
+            AddUntilStep("storyboard loaded", () => beatmapBackground.ChildrenOfType<DrawableStoryboard>().Any());
+
+            AddStep("disable storyboard background", () => beatmapBackground.ShowStoryboardBackground.Value = false);
+            AddUntilStep("storyboard background gone", () => !beatmapBackground.ChildrenOfType<BeatmapBackgroundWithStoryboard>().Any(b => b.IsAlive));
+            AddUntilStep("static background shown again", () => beatmapBackground.ChildrenOfType<BeatmapBackground>().Any(b => b.IsAlive && b is not BeatmapBackgroundWithStoryboard));
+        }
+
+        [Test]
         public void TestBackgroundTypeSwitch()
         {
             setSupporter(true);

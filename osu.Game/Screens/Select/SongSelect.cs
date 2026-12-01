@@ -195,6 +195,9 @@ namespace osu.Game.Screens.Select
         [Resolved]
         private OsuEventBus events { get; set; } = null!;
 
+        [Resolved(CanBeNull = true)]
+        private SpecialConfigManager? specialConfig { get; set; }
+
         private InputManager inputManager = null!;
 
         private readonly RealmPopulatingOnlineLookupSource onlineLookupSource = new RealmPopulatingOnlineLookupSource();
@@ -366,6 +369,12 @@ namespace osu.Game.Screens.Select
             });
 
             showConvertedBeatmaps = config.GetBindable<bool>(OsuSetting.ShowConvertedBeatmaps);
+
+            specialConfig?.GetBindable<bool>(SpecialSetting.SongSelectStoryboardBackground).BindValueChanged(_ =>
+            {
+                if (this.IsCurrentScreen())
+                    updateBackgroundDim();
+            });
         }
 
         // Colour scheme for mod overlay is left as default (green) to match mods button.
@@ -802,6 +811,8 @@ namespace osu.Game.Screens.Select
         {
             restoreBackground();
 
+            ApplyToBackground(b => b.ShowStoryboardBackground.Value = false);
+
             Beatmap.ValueChanged -= updateVariousState;
 
             modSelectOverlay.SelectedMods.UnbindFrom(Mods);
@@ -893,6 +904,8 @@ namespace osu.Game.Screens.Select
             backgroundModeBeatmap.IgnoreUserSettings.Value = true;
 
             backgroundModeBeatmap.DimWhenUserSettingsIgnored.Value = 0.1f;
+
+            backgroundModeBeatmap.ShowStoryboardBackground.Value = specialConfig?.Get<bool>(SpecialSetting.SongSelectStoryboardBackground) == true;
 
             // Required to undo results screen dimming the background.
             // Probably needs more thought because this needs to be in every `ApplyToBackground` currently to restore sane defaults.
