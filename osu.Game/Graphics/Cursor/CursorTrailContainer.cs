@@ -93,6 +93,7 @@ namespace osu.Game.Graphics.Cursor
             registry.EffectsChanged += onEffectsChanged;
 
             settings.EffectId.ValueChanged += onEffectChanged;
+            settings.Enabled.ValueChanged += onEnabledChanged;
             settings.BlendMode.ValueChanged += onBlendModeChanged;
             settings.AppearanceChanged += applySettings;
 
@@ -110,6 +111,7 @@ namespace osu.Game.Graphics.Cursor
             if (settings != null)
             {
                 settings.EffectId.ValueChanged -= onEffectChanged;
+                settings.Enabled.ValueChanged -= onEnabledChanged;
                 settings.BlendMode.ValueChanged -= onBlendModeChanged;
                 settings.AppearanceChanged -= applySettings;
             }
@@ -125,6 +127,8 @@ namespace osu.Game.Graphics.Cursor
 
         private void onEffectChanged(ValueChangedEvent<string> _) => rebuild();
 
+        private void onEnabledChanged(ValueChangedEvent<bool> _) => rebuild();
+
         private void onBlendModeChanged(ValueChangedEvent<CursorTrailBlendMode> _) => rebuild();
 
         private void rebuild()
@@ -132,13 +136,14 @@ namespace osu.Game.Graphics.Cursor
             if (IsDisposed)
                 return;
 
-            CursorTrail trail = factory.Create();
+            CursorTrail trail = settings.Enabled.Value ? factory.Create() : factory.CreateStock();
 
             trail.CursorScale = cursorScale;
             trail.NewPartScale = newPartScale;
             trail.PartRotation = partRotation;
 
-            settings.ApplyTo(trail);
+            if (settings.Enabled.Value)
+                settings.ApplyTo(trail);
 
             if (currentTrail != null)
                 Remove(currentTrail, true);
@@ -161,7 +166,7 @@ namespace osu.Game.Graphics.Cursor
 
         private void applySettings()
         {
-            if (currentTrail != null)
+            if (settings.Enabled.Value && currentTrail != null)
                 settings.ApplyTo(currentTrail);
         }
     }

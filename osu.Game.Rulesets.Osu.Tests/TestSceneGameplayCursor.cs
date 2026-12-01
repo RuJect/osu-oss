@@ -43,6 +43,8 @@ namespace osu.Game.Rulesets.Osu.Tests
         [Resolved]
         private OsuConfigManager config { get; set; }
 
+        private OsuRulesetConfigManager rulesetConfig;
+
         private Drawable background;
 
         private readonly Bindable<bool> ripples = new Bindable<bool>();
@@ -80,6 +82,7 @@ namespace osu.Game.Rulesets.Osu.Tests
         private void load()
         {
             var rulesetConfig = (OsuRulesetConfigManager)RulesetConfigs.GetConfigFor(Ruleset.Value.CreateInstance()).AsNonNull();
+            this.rulesetConfig = rulesetConfig;
             rulesetConfig.BindWith(OsuRulesetSetting.ShowCursorRipples, ripples);
         }
 
@@ -123,6 +126,50 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddAssert("trail drawn behind cursor", () => lastContainer.ChildrenOfType<CursorTrailContainer>().Single().Depth > lastContainer.ActiveCursor.Depth);
             AddUntilStep("cursor and trail use the custom visual", () => lastContainer.ChildrenOfType<TestCursor>().Count() == 2);
             AddStep("restore trail effect", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN));
+        }
+
+        [Test]
+        public void TestCursorTrailCustomisation()
+        {
+            CursorTrailContainer trailContainer = null!;
+
+            AddStep("load custom trail", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailEnabled, true);
+                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.RAINBOW);
+                config.SetValue(OsuSetting.CursorTrailOpacity, 0.5f);
+                rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
+                loadContent(false);
+            });
+
+            AddUntilStep("custom trail used", () =>
+            {
+                trailContainer = lastContainer.ChildrenOfType<CursorTrailContainer>().Single();
+                return trailContainer.ChildrenOfType<RainbowCursorTrail>().Any();
+            });
+            AddAssert("custom appearance applied", () => trailContainer.ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Single().Opacity == 0.5f);
+
+            AddStep("disable custom trail", () => config.SetValue(OsuSetting.CursorTrailEnabled, false));
+
+            AddUntilStep("stock trail used", () =>
+            {
+                var trail = trailContainer.ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Single();
+                return trail is not RainbowCursorTrail && trail.Opacity == 1f;
+            });
+
+            AddStep("disable stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddUntilStep("trail hidden", () => trailContainer.Alpha == 0);
+
+            AddStep("enable stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
+            AddUntilStep("trail shown", () => trailContainer.Alpha == 1);
+
+            AddStep("restore trail settings", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailEnabled, true);
+                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
+                config.SetValue(OsuSetting.CursorTrailOpacity, 1f);
+                rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
+            });
         }
 
         private void loadContent() => loadContent(false);

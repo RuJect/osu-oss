@@ -11,6 +11,7 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
 using osu.Game.Graphics.Cursor;
+using osu.Game.Rulesets.Osu.Configuration;
 using osu.Game.Rulesets.UI;
 using osu.Game.Skinning;
 using osuTK;
@@ -26,7 +27,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private readonly Container<Drawable> fadeContainer;
 
-        private readonly Bindable<bool> trailEnabled = new Bindable<bool>(true);
+        private readonly Bindable<bool> showTrail = new Bindable<bool>(true);
 
         private readonly CursorTrailContainer cursorTrail;
 
@@ -46,17 +47,17 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             };
         }
 
-        [BackgroundDependencyLoader]
-        private void load(CursorTrailSettings trailSettings)
+        [BackgroundDependencyLoader(true)]
+        private void load(OsuRulesetConfigManager rulesetConfig)
         {
-            trailEnabled.BindTo(trailSettings.Enabled);
+            rulesetConfig?.BindWith(OsuRulesetSetting.ShowCursorTrail, showTrail);
         }
 
         protected override void LoadComplete()
         {
             base.LoadComplete();
 
-            trailEnabled.BindValueChanged(v => cursorTrail.FadeTo(v.NewValue ? 1 : 0, 200), true);
+            showTrail.BindValueChanged(v => cursorTrail.FadeTo(v.NewValue ? 1 : 0, 200), true);
 
             ActiveCursor.CursorScale.BindValueChanged(e =>
             {
