@@ -4,12 +4,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection.Emit;
 using HarmonyLib;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Framework.Testing;
 using osu.Game.API.Plugins;
+
+#pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
 namespace osu.Game.Tests.API.Plugins
 {
