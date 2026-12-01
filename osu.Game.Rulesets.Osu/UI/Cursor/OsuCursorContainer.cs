@@ -127,6 +127,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         protected override void PopIn()
         {
             cursorGhosting.Reset();
+            cursorTrail.Reset();
 
             fadeContainer.FadeTo(1, 300, Easing.OutQuint);
             ActiveCursor.ScaleTo(1f, 400, Easing.OutQuint);
@@ -135,6 +136,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         protected override void PopOut()
         {
             cursorGhosting.Reset();
+            cursorTrail.Reset();
 
             fadeContainer.FadeTo(0.05f, 450, Easing.OutQuint);
             ActiveCursor.ScaleTo(0.8f, 450, Easing.OutQuint);

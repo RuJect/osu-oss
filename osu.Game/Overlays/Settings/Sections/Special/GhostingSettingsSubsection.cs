@@ -67,6 +67,60 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     KeyboardStep = 0.01f,
                 },
             });
+
+            Add(new TrailMotionBlurSettingsSubsection());
+        }
+
+        private partial class TrailMotionBlurSettingsSubsection : SettingsSubsection
+        {
+            protected override LocalisableString Header => "Trail motion blur";
+
+            [BackgroundDependencyLoader]
+            private void load(TrailMotionBlurSettings settings)
+            {
+                AddRange(new Drawable[]
+                {
+                    new SettingsCheckbox
+                    {
+                        LabelText = "Enable trail motion blur",
+                        TooltipText = "Blends the cursor trail across recent display frames, approximating Danser's motion blur.",
+                        Current = settings.Enabled,
+                    },
+                    new SettingsSlider<int>
+                    {
+                        LabelText = "Blend frames",
+                        TooltipText = "How many recent display frames of the trail are blended together.",
+                        Current = settings.Frames,
+                        KeyboardStep = 1,
+                    },
+                    new SettingsEnumDropdown<MotionBlurBlendFunction>
+                    {
+                        LabelText = "Blend function",
+                        TooltipText = "The weight curve applied to the blended trail frames.",
+                        Current = settings.BlendFunction,
+                    },
+                    new SettingsSlider<float>
+                    {
+                        LabelText = "Gauss multiplier",
+                        TooltipText = "Controls the falloff of the Gaussian blend functions.",
+                        Current = settings.GaussMultiplier,
+                        KeyboardStep = 0.1f,
+                    },
+                    new SettingsPercentageSlider<float>
+                    {
+                        LabelText = "Opacity",
+                        TooltipText = "Overall opacity of the blurred trail.",
+                        Current = settings.Opacity,
+                        KeyboardStep = 0.01f,
+                    },
+                    new SettingsEnumDropdown<TrailMotionBlurBlendMode>
+                    {
+                        LabelText = "Blend mode",
+                        TooltipText = "How the blended trail frames are combined. Additive produces brighter smears.",
+                        Current = settings.BlendMode,
+                    },
+                });
+            }
         }
     }
 }

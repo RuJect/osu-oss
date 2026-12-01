@@ -122,6 +122,7 @@ namespace osu.Game.Tests.Visual.UserInterface
                 config.SetValue(OsuSetting.CursorTrailAvoidNearCursor, CursorTrailOverrideMode.Skin);
 
                 config.SetValue(OsuSetting.CursorGhostingEnabled, false);
+                config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false);
 
                 moveOut();
             });
@@ -478,6 +479,25 @@ namespace osu.Game.Tests.Visual.UserInterface
                 osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
                 config.SetValue(OsuSetting.CursorGhostingEnabled, false);
             });
+        }
+
+        [Test]
+        public void TestMenuTrailMotionBlur()
+        {
+            AddStep("enable trail motion blur and skin cursor", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, true);
+                specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true;
+            });
+
+            AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
+            AddUntilStep("blur container loaded", () => menuTrail.ChildrenOfType<TrailMotionBlurContainer>().Any());
+            AddAssert("trail wrapped by blur", () => menuTrail.ChildrenOfType<TrailMotionBlurContainer>().Single().ChildrenOfType<CursorTrail>().Any());
+
+            AddStep("disable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false));
+
+            AddUntilStep("blur container removed", () => !menuTrail.ChildrenOfType<TrailMotionBlurContainer>().Any());
+            AddAssert("trail still present", () => menuTrail.ChildrenOfType<CursorTrail>().Any());
         }
 
         private MenuCursorTrail menuTrail => globalCursorDisplay.MenuCursor.ChildrenOfType<MenuCursorTrail>().Single();
