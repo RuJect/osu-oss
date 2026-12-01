@@ -19,8 +19,6 @@ using osu.Game.Graphics.Cursor;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays.Settings;
 using osu.Game.Overlays.Settings.Sections.Special;
-using osu.Game.Rulesets.Osu;
-using osu.Game.Rulesets.Osu.Configuration;
 using osuTK;
 using osuTK.Graphics;
 using osuTK.Input;
@@ -105,6 +103,7 @@ namespace osu.Game.Tests.Visual.UserInterface
             {
                 specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false;
 
+                config.SetValue(OsuSetting.CursorTrailEnabled, true);
                 config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
                 config.SetValue(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
                 config.SetValue(OsuSetting.CursorTrailGradientMode, CursorTrailGradientMode.PerPart);
@@ -274,10 +273,10 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddUntilStep("skin cursor displayed", () => globalCursorDisplay.MenuCursor.ActiveCursor.ChildrenOfType<SkinnableGameplayCursor>().Any());
             AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
 
-            AddStep("disable cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddStep("disable cursor trail", () => config.SetValue(OsuSetting.CursorTrailEnabled, false));
             AddUntilStep("trail hidden", () => menuTrail.Alpha == 0);
 
-            AddStep("enable cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
+            AddStep("enable cursor trail", () => config.SetValue(OsuSetting.CursorTrailEnabled, true));
             AddUntilStep("trail displayed again", () => menuTrail.Alpha > 0);
 
             AddStep("disable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false);
@@ -403,8 +402,6 @@ namespace osu.Game.Tests.Visual.UserInterface
         }
 
         private MenuCursorTrail menuTrail => globalCursorDisplay.MenuCursor.ChildrenOfType<MenuCursorTrail>().Single();
-
-        private OsuRulesetConfigManager osuConfig => (OsuRulesetConfigManager)RulesetConfigs.GetConfigFor(new OsuRuleset())!;
 
         /// <summary>
         /// Moves the cursor to a point not covered by any cursor containers.

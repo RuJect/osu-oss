@@ -55,6 +55,7 @@ namespace osu.Game.Graphics.Cursor
     /// </summary>
     public class CursorTrailSettings
     {
+        public readonly Bindable<bool> Enabled = new BindableBool(true);
         public readonly Bindable<string> EffectId = new Bindable<string>(CursorTrailEffectRegistry.SKIN);
         public readonly Bindable<CursorTrailColourMode> ColourMode = new Bindable<CursorTrailColourMode>();
         public readonly Bindable<Colour4> PrimaryColour = new Bindable<Colour4>(Colour4.White);
@@ -79,6 +80,7 @@ namespace osu.Game.Graphics.Cursor
 
         public CursorTrailSettings(OsuConfigManager config)
         {
+            config.BindWith(OsuSetting.CursorTrailEnabled, Enabled);
             config.BindWith(OsuSetting.CursorTrailEffect, EffectId);
             config.BindWith(OsuSetting.CursorTrailColourMode, ColourMode);
             config.BindWith(OsuSetting.CursorTrailPrimaryColour, PrimaryColour);

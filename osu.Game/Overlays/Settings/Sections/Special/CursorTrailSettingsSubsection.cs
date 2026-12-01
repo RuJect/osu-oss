@@ -42,6 +42,12 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             AddRange(new Drawable[]
             {
+                new SettingsCheckbox
+                {
+                    LabelText = "Enabled",
+                    TooltipText = "Show cursor trails in gameplay and the menus. In the menus, the skin cursor must also be enabled.",
+                    Current = config.GetBindable<bool>(OsuSetting.CursorTrailEnabled),
+                },
                 new SettingsDropdown<CursorTrailEffect>
                 {
                     LabelText = "Effect",
