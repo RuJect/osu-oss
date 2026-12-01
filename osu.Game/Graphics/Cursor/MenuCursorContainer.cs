@@ -57,6 +57,8 @@ namespace osu.Game.Graphics.Cursor
 
         private MenuCursorTrail trail = null!;
 
+        private CursorGhosting ghosting = null!;
+
         private readonly Bindable<bool> useSkinCursor = new Bindable<bool>();
         private readonly Bindable<bool> trailEnabled = new Bindable<bool>(true);
         private readonly Bindable<bool> showTrail = new Bindable<bool>();
@@ -87,6 +89,12 @@ namespace osu.Game.Graphics.Cursor
                 Depth = 1,
                 Alpha = 0,
                 CreateCursorVisual = () => new SkinnableGameplayCursor(snapshot: true),
+            });
+
+            Add(ghosting = new CursorGhosting(() => new SkinnableGameplayCursor(snapshot: true))
+            {
+                Depth = 2,
+                Active = false,
             });
 
             if (specialConfig != null)
@@ -168,6 +176,7 @@ namespace osu.Game.Graphics.Cursor
         private void updateTrailState()
         {
             trail.FadeTo(visible && useSkinCursor.Value && trailEnabled.Value && showTrail.Value ? 1 : 0, 200, Easing.OutQuint);
+            ghosting.Active = visible && useSkinCursor.Value;
         }
 
         private bool getCursorVisibility()
@@ -200,6 +209,10 @@ namespace osu.Game.Graphics.Cursor
                 trail.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
                 trail.PartRotation = skinCursor.CurrentRotation;
+
+                ghosting.CursorScale = new Vector2(skinCursor.CursorScale);
+                ghosting.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
+                ghosting.PartRotation = skinCursor.CurrentRotation;
             }
 
             if (dragRotationState != DragRotationState.NotDragging
@@ -302,6 +315,8 @@ namespace osu.Game.Graphics.Cursor
 
         protected override void PopIn()
         {
+            ghosting.Reset();
+
             activeCursor.FadeTo(1, 250, Easing.OutQuint);
             activeCursor.ScaleTo(1, 400, Easing.OutQuint);
 
@@ -311,6 +326,8 @@ namespace osu.Game.Graphics.Cursor
 
         protected override void PopOut()
         {
+            ghosting.Reset();
+
             activeCursor.FadeTo(0, 250, Easing.OutQuint);
             activeCursor.ScaleTo(0.6f, 250, Easing.In);
 

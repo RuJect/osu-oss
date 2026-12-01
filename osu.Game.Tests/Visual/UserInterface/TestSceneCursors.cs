@@ -121,6 +121,8 @@ namespace osu.Game.Tests.Visual.UserInterface
                 config.SetValue(OsuSetting.CursorTrailInterpolateMovements, CursorTrailOverrideMode.Skin);
                 config.SetValue(OsuSetting.CursorTrailAvoidNearCursor, CursorTrailOverrideMode.Skin);
 
+                config.SetValue(OsuSetting.CursorGhostingEnabled, false);
+
                 moveOut();
             });
         }
@@ -410,7 +412,77 @@ namespace osu.Game.Tests.Visual.UserInterface
             });
         }
 
+        [Test]
+        public void TestMenuGhostingRequiresSkinCursor()
+        {
+            AddStep("enable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, true));
+
+            AddUntilStep("ghosting inactive without skin cursor", () => !menuGhosting.Active);
+
+            AddStep("enable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true);
+            AddUntilStep("ghosting active with skin cursor", () => menuGhosting.Active);
+
+            AddStep("disable skin cursor", () => specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false);
+            AddUntilStep("ghosting inactive again", () => !menuGhosting.Active);
+
+            AddStep("disable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
+        }
+
+        [Test]
+        public void TestMenuGhostingDrawsSamples()
+        {
+            AddStep("enable ghosting and skin cursor", () =>
+            {
+                config.SetValue(OsuSetting.CursorGhostingEnabled, true);
+                specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true;
+            });
+
+            AddUntilStep("ghosting active", () => menuGhosting.Active);
+
+            // Stay in the top-centre gap between the custom cursor boxes. Hovering one of those boxes
+            // would switch the active cursor provider and hide (and reset) the menu cursor.
+            AddStep("move 1", () => moveAcrossTopCentre(0.44f));
+            AddStep("move 2", () => moveAcrossTopCentre(0.5f));
+            AddStep("move 3", () => moveAcrossTopCentre(0.56f));
+
+            AddAssert("ghost samples generated", () => menuGhosting.GhostCount > 1);
+            AddAssert("ghost layer visible", () => menuGhosting.GhostOpacity > 0);
+
+            AddStep("disable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
+
+            void moveAcrossTopCentre(float x)
+            {
+                var quad = globalCursorDisplay.ScreenSpaceDrawQuad;
+                InputManager.MoveMouseTo(quad.TopLeft + new Vector2(quad.Width * x, quad.Height * 0.1f));
+            }
+        }
+
+        [Test]
+        public void TestMenuGhostingIgnoresCursorTrailVisibility()
+        {
+            AddStep("enable ghosting and skin cursor", () =>
+            {
+                config.SetValue(OsuSetting.CursorGhostingEnabled, true);
+                specialConfig.GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = true;
+            });
+
+            AddUntilStep("ghosting active", () => menuGhosting.Active);
+            AddUntilStep("trail displayed", () => menuTrail.Alpha > 0);
+
+            AddStep("disable stock cursor trail", () => osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddUntilStep("trail hidden", () => menuTrail.Alpha == 0);
+            AddAssert("ghosting still active", () => menuGhosting.Active);
+
+            AddStep("restore", () =>
+            {
+                osuConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
+                config.SetValue(OsuSetting.CursorGhostingEnabled, false);
+            });
+        }
+
         private MenuCursorTrail menuTrail => globalCursorDisplay.MenuCursor.ChildrenOfType<MenuCursorTrail>().Single();
+
+        private CursorGhosting menuGhosting => globalCursorDisplay.MenuCursor.ChildrenOfType<CursorGhosting>().Single();
 
         private OsuRulesetConfigManager osuConfig => (OsuRulesetConfigManager)RulesetConfigs.GetConfigFor(new OsuRuleset())!;
 

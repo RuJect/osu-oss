@@ -49,6 +49,9 @@ namespace osu.Game.Rulesets.Osu.Tests
 
         private readonly Bindable<bool> ripples = new Bindable<bool>();
 
+        [SetUp]
+        public void SetUp() => Schedule(() => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
+
         public TestSceneGameplayCursor()
         {
             var ruleset = new OsuRuleset();
@@ -126,6 +129,30 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddAssert("trail drawn behind cursor", () => lastContainer.ChildrenOfType<CursorTrailContainer>().Single().Depth > lastContainer.ActiveCursor.Depth);
             AddUntilStep("cursor and trail use the custom visual", () => lastContainer.ChildrenOfType<TestCursor>().Count() == 2);
             AddStep("restore trail effect", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN));
+        }
+
+        [Test]
+        public void TestCursorGhosting()
+        {
+            CursorGhosting ghosting = null!;
+
+            AddStep("load content", () => loadContent(false));
+
+            AddStep("enable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, true));
+
+            AddUntilStep("ghosting loaded", () =>
+            {
+                ghosting = lastContainer.ChildrenOfType<CursorGhosting>().SingleOrDefault();
+                return ghosting != null;
+            });
+
+            AddAssert("ghosting drawn behind cursor", () => ghosting.Depth > lastContainer.ActiveCursor.Depth);
+
+            AddStep("disable stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddAssert("ghosting unaffected by stock trail", () => ghosting.Active);
+
+            AddStep("disable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
+            AddStep("restore stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
         }
 
         [Test]
