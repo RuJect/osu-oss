@@ -129,14 +129,10 @@ namespace osu.Game.Tests.Visual
 
             RecycleLocalStorage(false);
 
-            var baseDependencies = base.CreateChildDependencies(parent);
-
-            // Provide a fallback notification overlay for tests which don't cache their own.
-            // This is deliberately cached in a parent container so that test scenes which provide
-            // their own INotificationOverlay can still override it without a duplicate-cache conflict.
-            var notificationDependencies = new DependencyContainer(baseDependencies);
+            // Cache the fallback before the framework adds the scene's [Cached] dependencies.
+            var notificationDependencies = new DependencyContainer(parent);
             notificationDependencies.CacheAs<INotificationOverlay>(new TestNotificationOverlay());
-            baseDependencies = notificationDependencies;
+            var baseDependencies = base.CreateChildDependencies(notificationDependencies);
 
             // to isolate ruleset configs in tests from the actual database and avoid state pollution problems,
             // as well as problems due to the implementation details of the "real" implementation (the configs only being available at `LoadComplete()`),
