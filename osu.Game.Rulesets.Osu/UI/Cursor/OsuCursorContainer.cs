@@ -1,9 +1,9 @@
-﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 #nullable disable
 
-using System;
+using System.Collections.Generic;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -72,11 +72,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             }, true);
         }
 
-        private int downCount;
+        private readonly HashSet<OsuAction> pressed = new HashSet<OsuAction>();
 
         private void updateExpandedState()
         {
-            if (downCount > 0)
+            if (pressed.Count > 0)
                 ActiveCursor.Expand();
             else
                 ActiveCursor.Contract();
@@ -99,8 +99,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             {
                 case OsuAction.LeftButton:
                 case OsuAction.RightButton:
-                    downCount++;
-                    updateExpandedState();
+                    if (pressed.Add(e.Action))
+                        updateExpandedState();
                     break;
             }
 
@@ -114,9 +114,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                 case OsuAction.LeftButton:
                 case OsuAction.RightButton:
                     // Todo: Math.Max() is required as a temporary measure to address https://github.com/ppy/osu-framework/issues/2576
-                    downCount = Math.Max(0, downCount - 1);
+                    pressed.Remove(e.Action);
 
-                    if (downCount == 0)
+                    if (pressed.Count == 0)
                         updateExpandedState();
                     break;
             }

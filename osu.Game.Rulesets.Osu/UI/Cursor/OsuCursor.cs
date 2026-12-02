@@ -11,6 +11,7 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Graphics.Shapes;
 using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Objects.Legacy;
 using osu.Game.Rulesets.Osu.Skinning;
 using osu.Game.Screens.Play;
@@ -25,6 +26,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         public const float SIZE = 28;
 
         private bool cursorExpand;
+        private CursorEffectContainer effects = null!;
 
         private SkinnableDrawable cursorSprite;
         private Container cursorScaleContainer = null!;
@@ -34,7 +36,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         /// <summary>
         /// The current expanded scale of the cursor.
         /// </summary>
-        public Vector2 CurrentExpandedScale => skinnableCursor.ExpandTarget?.Scale ?? Vector2.One;
+        public Vector2 CurrentExpandedScale => effects.Scale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
 
         /// <summary>
         /// The current rotation of the cursor.
@@ -93,7 +95,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             RelativeSizeAxes = Axes.Both,
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
-            Child = cursorSprite = createSkinCursor(),
+            Child = effects = new CursorEffectContainer { Child = cursorSprite = createSkinCursor() },
         };
 
         internal static Drawable CreateTrailVisual() => new Container
@@ -130,12 +132,25 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         public void Expand()
         {
-            if (!cursorExpand) return;
+            effects.Pressed = true;
+            if (!cursorExpand || effects.ScalingMode != CursorScalingMode.Skin) return;
 
             skinnableCursor.Expand();
         }
 
-        public void Contract() => skinnableCursor.Contract();
+        public void Contract()
+        {
+            effects.Pressed = false;
+            if (effects.ScalingMode == CursorScalingMode.Skin)
+                skinnableCursor.Contract();
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            if (effects.ScalingMode != CursorScalingMode.Skin)
+                skinnableCursor.ExpandTarget?.ScaleTo(1);
+        }
 
         /// <summary>
         /// Get the scale applicable to the ActiveCursor based on a beatmap's circle size.

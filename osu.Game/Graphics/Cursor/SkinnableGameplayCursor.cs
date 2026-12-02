@@ -35,7 +35,7 @@ namespace osu.Game.Graphics.Cursor
         /// <summary>
         /// The current animated expansion factor of the cursor.
         /// </summary>
-        public float CurrentExpandedScale => gameplayCursorSize.Value > 0 ? scaleContainer.Scale.X / gameplayCursorSize.Value : 1;
+        public float CurrentExpandedScale => effects.ExpandedScale * currentExpandFactor;
 
         /// <summary>
         /// The current rotation of the cursor in degrees.
@@ -48,6 +48,7 @@ namespace osu.Game.Graphics.Cursor
         private const float default_cursor_size = 28f;
 
         private Container scaleContainer = null!;
+        private CursorEffectContainer effects = null!;
         private Drawable? rotationTarget;
 
         private Bindable<float> gameplayCursorSize = null!;
@@ -106,7 +107,9 @@ namespace osu.Game.Graphics.Cursor
 
         public void Expand()
         {
-            if (!expandOnClick)
+            if (snapshot) return;
+            effects.Pressed = true;
+            if (!expandOnClick || effects.ScalingMode != CursorScalingMode.Skin)
                 return;
 
             currentExpandFactor = pressed_scale;
@@ -117,8 +120,25 @@ namespace osu.Game.Graphics.Cursor
 
         public void Contract()
         {
+            if (snapshot) return;
+            effects.Pressed = false;
             currentExpandFactor = released_scale;
             scaleContainer.ScaleTo(targetScale(released_scale), 400, Easing.OutQuad);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            if (snapshot)
+            {
+                effects.Reset();
+                return;
+            }
+            if (effects.ScalingMode != CursorScalingMode.Skin)
+            {
+                currentExpandFactor = 1;
+                scaleContainer.ScaleTo(gameplayCursorSize.Value);
+            }
         }
 
         private void onSkinSourceChanged() => Schedule(buildCursor);
@@ -127,7 +147,7 @@ namespace osu.Game.Graphics.Cursor
         {
             expandOnClick = skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorExpand)?.Value ?? true;
 
-            scaleContainer.Child = rotationTarget = createCursorSprites();
+            scaleContainer.Child = effects = new CursorEffectContainer { SimulationEnabled = !snapshot, Child = rotationTarget = createCursorSprites() };
 
             if (!snapshot && rotationTarget != null && shouldRotate())
                 rotationTarget.Spin(rotation_revolution_duration_ms, RotationDirection.Clockwise);
