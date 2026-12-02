@@ -18,6 +18,8 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
 
         private readonly ISkin skin;
         private bool spin;
+        private bool wasSpinning;
+        public bool SkinRotationEnabled { get; set; } = true;
 
         public LegacyCursor(ISkin skin)
         {
@@ -53,8 +55,19 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
 
         protected override void LoadComplete()
         {
-            if (spin)
+            base.LoadComplete();
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            bool spinning = spin && SkinRotationEnabled;
+            if (spinning == wasSpinning) return;
+            wasSpinning = spinning;
+            if (spinning)
                 ExpandTarget.Spin(REVOLUTION_DURATION, RotationDirection.Clockwise);
+            else
+                ExpandTarget.RotateTo(0);
         }
 
         public override void Expand()

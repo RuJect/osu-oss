@@ -37,5 +37,22 @@ namespace osu.Game.Tests.Gameplay
             motion.Update(new Vector2(float.NaN), 0.01, 45);
             Assert.That(motion.Velocity, Is.EqualTo(Vector2.Zero));
         }
+
+        [TestCase(179, -179, 180)]
+        [TestCase(-179, 179, -180)]
+        public void TestShortestAngle(float current, float target, float expected)
+        {
+            Assert.That(CursorMotion.SmoothAngle(current, target, 0.06 * System.Math.Log(2), 60), Is.EqualTo(expected).Within(1e-4));
+        }
+
+        [Test]
+        public void TestDirectionPersistsAtRest()
+        {
+            var motion = new CursorMotion();
+            motion.Update(Vector2.Zero, 0.01, 0);
+            motion.Update(new Vector2(0, 10), 0.01, 0);
+            motion.Update(new Vector2(0, 10), 0.01, 0);
+            Assert.That(motion.Direction, Is.EqualTo(90));
+        }
     }
 }
