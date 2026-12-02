@@ -16,6 +16,13 @@ namespace osu.Game.Graphics.Cursor
         Off,
     }
 
+    public enum CursorRotationMode
+    {
+        Skin,
+        Movement,
+        Off,
+    }
+
     /// <summary>
     /// Live cursor effects. Snapshot drawables are deliberately created outside this container.
     /// </summary>
@@ -27,6 +34,7 @@ namespace osu.Game.Graphics.Cursor
         private readonly Container direction;
         private readonly Container deformation;
         private readonly Container visual;
+        private float rotation;
 
         protected override Container<Drawable> Content => visual;
         public Vector2 LogicalPosition { get; set; }
@@ -37,6 +45,7 @@ namespace osu.Game.Graphics.Cursor
         public bool Pressed { get; set; }
         public float ExpandedScale => Scale.X;
         public CursorScalingMode ScalingMode => config?.Get<CursorScalingMode>(SpecialSetting.CursorScalingMode) ?? CursorScalingMode.Elastic;
+        public CursorRotationMode RotationMode => config?.Get<CursorRotationMode>(SpecialSetting.CursorRotationMode) ?? CursorRotationMode.Movement;
 
         public CursorEffectContainer()
         {
@@ -74,7 +83,9 @@ namespace osu.Game.Graphics.Cursor
                 ? motion.Deformation(config?.Get<float>(SpecialSetting.CursorDeformationStrength) ?? 0.35f, config?.Get<float>(SpecialSetting.CursorDeformationLimit) ?? 1.35f)
                 : Vector2.One;
             direction.Rotation = motion.Direction;
-            visual.Rotation = -motion.Direction;
+            rotation = CursorMotion.SmoothAngle(rotation, motion.Direction, Clock.ElapsedFrameTime / 1000,
+                config?.Get<double>(SpecialSetting.CursorRotationSmoothing) ?? 60);
+            visual.Rotation = -motion.Direction + (RotationMode == CursorRotationMode.Movement ? rotation : 0);
         }
     }
 }

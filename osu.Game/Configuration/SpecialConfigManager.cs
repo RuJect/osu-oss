@@ -51,6 +51,8 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.CursorDeformationStrength, 0.35f, 0f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationLimit, 1.35f, 1f, 3f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationSmoothing, 45.0, 0, 500, 1);
+            SetDefault(SpecialSetting.CursorRotationMode, CursorRotationMode.Movement);
+            SetDefault(SpecialSetting.CursorRotationSmoothing, 60.0, 0, 500, 1);
             SetDefault(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
             SetDefault(SpecialSetting.CursorPressedScale, 1.3f, 1f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorSpringFrequency, 8.0, 0.1, 30, 0.1);
@@ -150,6 +152,8 @@ namespace osu.Game.Configuration
         CursorDeformationStrength,
         CursorDeformationLimit,
         CursorDeformationSmoothing,
+        CursorRotationMode,
+        CursorRotationSmoothing,
         CursorScalingMode,
         CursorPressedScale,
         CursorSpringFrequency,

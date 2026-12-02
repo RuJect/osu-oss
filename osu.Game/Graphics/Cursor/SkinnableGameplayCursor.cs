@@ -53,6 +53,7 @@ namespace osu.Game.Graphics.Cursor
         private Container scaleContainer = null!;
         private CursorEffectContainer effects = null!;
         private Drawable? rotationTarget;
+        private bool spinning;
 
         private Bindable<float> gameplayCursorSize = null!;
         private bool expandOnClick;
@@ -133,6 +134,15 @@ namespace osu.Game.Graphics.Cursor
         {
             base.Update();
             effects.LogicalPosition = LogicalPosition;
+            bool shouldSpin = !snapshot && effects.RotationMode == CursorRotationMode.Skin && shouldRotate();
+            if (spinning != shouldSpin && rotationTarget != null)
+            {
+                spinning = shouldSpin;
+                if (spinning)
+                    rotationTarget.Spin(rotation_revolution_duration_ms, RotationDirection.Clockwise);
+                else
+                    rotationTarget.RotateTo(0);
+            }
             if (snapshot)
             {
                 effects.Reset();
@@ -153,8 +163,7 @@ namespace osu.Game.Graphics.Cursor
 
             scaleContainer.Child = effects = new CursorEffectContainer { SimulationEnabled = !snapshot, Child = rotationTarget = createCursorSprites() };
 
-            if (!snapshot && rotationTarget != null && shouldRotate())
-                rotationTarget.Spin(rotation_revolution_duration_ms, RotationDirection.Clockwise);
+            spinning = false;
         }
 
         private void updateScale() => scaleContainer.Scale = targetScale(currentExpandFactor);

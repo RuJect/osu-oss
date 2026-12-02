@@ -14,6 +14,7 @@ using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Objects.Legacy;
 using osu.Game.Rulesets.Osu.Skinning;
+using osu.Game.Rulesets.Osu.Skinning.Legacy;
 using osu.Game.Screens.Play;
 using osu.Game.Skinning;
 using osuTK;
@@ -103,14 +104,32 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             Size = new Vector2(SIZE),
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
-            Child = createSkinCursor(),
+            Child = createSkinCursor(snapshot: true),
         };
 
-        private static SkinnableDrawable createSkinCursor() => new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(), confineMode: ConfineMode.NoScaling)
+        private static SkinnableDrawable createSkinCursor(bool snapshot = false) => new CursorDrawable(snapshot)
         {
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
         };
+
+        private partial class CursorDrawable : SkinnableDrawable
+        {
+            private readonly bool snapshot;
+
+            public CursorDrawable(bool snapshot)
+                : base(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(), confineMode: ConfineMode.NoScaling)
+            {
+                this.snapshot = snapshot;
+            }
+
+            protected override void SkinChanged(ISkinSource skin)
+            {
+                base.SkinChanged(skin);
+                if (Drawable is LegacyCursor legacy)
+                    legacy.SkinRotationEnabled = !snapshot;
+            }
+        }
 
         protected virtual float CalculateCursorScale()
         {
@@ -149,6 +168,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         {
             base.Update();
             effects.LogicalPosition = Position;
+            if (skinnableCursor is LegacyCursor legacy)
+                legacy.SkinRotationEnabled = effects.RotationMode == CursorRotationMode.Skin;
             if (effects.ScalingMode != CursorScalingMode.Skin)
                 skinnableCursor.ExpandTarget?.ScaleTo(1);
         }

@@ -47,5 +47,11 @@ namespace osu.Game.Graphics.Cursor
 
         public static float Smoothing(double seconds, double milliseconds)
             => milliseconds <= 0 ? 1 : (float)(1 - Math.Exp(-Math.Max(0, seconds) * 1000 / milliseconds));
+
+        public static float SmoothAngle(float current, float target, double seconds, double smoothingMs)
+        {
+            float delta = ((target - current + 540) % 360 + 360) % 360 - 180;
+            return (current + delta * Smoothing(seconds, smoothingMs)) % 360;
+        }
     }
 }

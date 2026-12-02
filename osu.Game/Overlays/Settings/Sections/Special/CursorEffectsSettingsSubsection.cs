@@ -30,6 +30,8 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsSlider<float> { LabelText = "Deformation strength", Current = config.GetBindable<float>(SpecialSetting.CursorDeformationStrength), KeyboardStep = 0.01f },
                 new SettingsSlider<float> { LabelText = "Maximum stretch", Current = config.GetBindable<float>(SpecialSetting.CursorDeformationLimit), KeyboardStep = 0.01f },
                 new SettingsSlider<double> { LabelText = "Deformation smoothing (ms)", Current = config.GetBindable<double>(SpecialSetting.CursorDeformationSmoothing), KeyboardStep = 1 },
+                new SettingsEnumDropdown<CursorRotationMode> { LabelText = "Cursor rotation", Current = config.GetBindable<CursorRotationMode>(SpecialSetting.CursorRotationMode) },
+                new SettingsSlider<double> { LabelText = "Rotation smoothing (ms)", Current = config.GetBindable<double>(SpecialSetting.CursorRotationSmoothing), KeyboardStep = 1 },
                 new SettingsEnumDropdown<CursorScalingMode> { LabelText = "Click scaling", Current = config.GetBindable<CursorScalingMode>(SpecialSetting.CursorScalingMode) },
                 new SettingsSlider<float> { LabelText = "Held cursor scale", Current = config.GetBindable<float>(SpecialSetting.CursorPressedScale), KeyboardStep = 0.01f },
                 new SettingsSlider<double> { LabelText = "Cursor spring frequency (Hz)", Current = config.GetBindable<double>(SpecialSetting.CursorSpringFrequency), KeyboardStep = 0.1f },

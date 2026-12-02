@@ -287,7 +287,7 @@ namespace osu.Game.Graphics.Cursor
                     activeCursor.AdditiveLayer.FadeInFromZero(800, Easing.OutQuint);
                 }
 
-                if (cursorRotate.Value && dragRotationState != DragRotationState.Rotating)
+                if (!activeCursor.UsesSkinCursor && cursorRotate.Value && dragRotationState != DragRotationState.Rotating)
                 {
                     // if cursor is already rotating don't reset its rotate origin
                     dragRotationState = DragRotationState.DragStarted;
