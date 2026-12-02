@@ -19,11 +19,17 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
         {
             strength = Math.Clamp(strength, 0, 0.5f);
             float radius = point.Length;
-            if (radius < 1e-6f) return Vector2.Zero;
+            if (radius < 1e-6f)
+                return Vector2.Zero;
+
             float sourceRadius = radius;
+
             for (int i = 0; i < 10; i++)
+            {
                 sourceRadius -= (sourceRadius * (1 + strength * sourceRadius * sourceRadius) - radius) /
                                 (1 + 3 * strength * sourceRadius * sourceRadius);
+            }
+
             return point * (sourceRadius / radius);
         }
 

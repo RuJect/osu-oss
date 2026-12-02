@@ -23,6 +23,7 @@ namespace osu.Game.Graphics.Cursor
         {
             if (!double.IsFinite(target))
                 target = 0;
+
             if (!double.IsFinite(seconds) || seconds < 0 || seconds > 0.25)
             {
                 Reset(target);

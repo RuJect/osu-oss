@@ -36,6 +36,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
             }
 
             target = Vector2.Clamp(target, -Vector2.One, Vector2.One);
+
             if (spring != wasSpring)
             {
                 x.Reset(Position.X);

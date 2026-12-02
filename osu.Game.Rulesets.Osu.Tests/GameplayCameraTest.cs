@@ -43,6 +43,7 @@ namespace osu.Game.Rulesets.Osu.Tests
         {
             Vector2 tilt = new Vector2(x, y);
             Vector2 follow = new Vector2(0.08f, -0.06f);
+
             foreach (Vector2 point in new[]
                          { Vector2.Zero, new Vector2(-1, -0.375f), new Vector2(1, 0.375f), new Vector2(1.7f, 0.5f) })
             {

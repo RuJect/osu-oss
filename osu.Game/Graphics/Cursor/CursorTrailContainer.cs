@@ -90,7 +90,7 @@ namespace osu.Game.Graphics.Cursor
 
         [BackgroundDependencyLoader]
         private void load(CursorTrailEffectRegistry registry, CursorTrailSettings settings,
-            TrailMotionBlurSettings trailBlurSettings, ISkinSource? skinSource = null)
+                          TrailMotionBlurSettings trailBlurSettings, ISkinSource? skinSource = null)
         {
             RelativeSizeAxes = Axes.Both;
 

@@ -4,8 +4,8 @@
 using System;
 using osu.Framework.Configuration;
 using osu.Framework.Platform;
-using osu.Game.IO;
 using osu.Game.Graphics.Cursor;
+using osu.Game.IO;
 using osu.Game.Theming;
 
 namespace osu.Game.Configuration
@@ -111,7 +111,6 @@ namespace osu.Game.Configuration
         private static bool isTruthy(string? value)
             => value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
     }
-
 
     public enum SpecialSetting
     {
