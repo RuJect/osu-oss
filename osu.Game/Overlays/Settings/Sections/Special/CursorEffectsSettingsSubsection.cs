@@ -26,6 +26,10 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             AddRange(new Drawable[]
             {
+                new SettingsCheckbox { LabelText = "Velocity deformation", Current = config.GetBindable<bool>(SpecialSetting.CursorDeformationEnabled) },
+                new SettingsSlider<float> { LabelText = "Deformation strength", Current = config.GetBindable<float>(SpecialSetting.CursorDeformationStrength), KeyboardStep = 0.01f },
+                new SettingsSlider<float> { LabelText = "Maximum stretch", Current = config.GetBindable<float>(SpecialSetting.CursorDeformationLimit), KeyboardStep = 0.01f },
+                new SettingsSlider<double> { LabelText = "Deformation smoothing (ms)", Current = config.GetBindable<double>(SpecialSetting.CursorDeformationSmoothing), KeyboardStep = 1 },
                 new SettingsEnumDropdown<CursorScalingMode> { LabelText = "Click scaling", Current = config.GetBindable<CursorScalingMode>(SpecialSetting.CursorScalingMode) },
                 new SettingsSlider<float> { LabelText = "Held cursor scale", Current = config.GetBindable<float>(SpecialSetting.CursorPressedScale), KeyboardStep = 0.01f },
                 new SettingsSlider<double> { LabelText = "Cursor spring frequency (Hz)", Current = config.GetBindable<double>(SpecialSetting.CursorSpringFrequency), KeyboardStep = 0.1f },
