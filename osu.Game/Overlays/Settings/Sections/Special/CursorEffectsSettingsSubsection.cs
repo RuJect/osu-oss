@@ -6,6 +6,7 @@ using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Configuration;
 
@@ -25,6 +26,10 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             AddRange(new Drawable[]
             {
+                new SettingsEnumDropdown<CursorScalingMode> { LabelText = "Click scaling", Current = config.GetBindable<CursorScalingMode>(SpecialSetting.CursorScalingMode) },
+                new SettingsSlider<float> { LabelText = "Held cursor scale", Current = config.GetBindable<float>(SpecialSetting.CursorPressedScale), KeyboardStep = 0.01f },
+                new SettingsSlider<double> { LabelText = "Cursor spring frequency (Hz)", Current = config.GetBindable<double>(SpecialSetting.CursorSpringFrequency), KeyboardStep = 0.1f },
+                new SettingsSlider<double> { LabelText = "Cursor spring damping", Current = config.GetBindable<double>(SpecialSetting.CursorSpringDamping), KeyboardStep = 0.01f },
                 new SettingsCheckbox { LabelText = "Click ripples", Current = showRipples },
                 new SettingsSlider<double> { LabelText = "Ripple duration (ms)", Current = config.GetBindable<double>(SpecialSetting.CursorRippleDuration), KeyboardStep = 10 },
                 new SettingsSlider<float> { LabelText = "Ripple size", Current = config.GetBindable<float>(SpecialSetting.CursorRippleSize), KeyboardStep = 0.05f },

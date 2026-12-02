@@ -5,6 +5,7 @@ using System;
 using osu.Framework.Configuration;
 using osu.Framework.Platform;
 using osu.Game.IO;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Theming;
 
 namespace osu.Game.Configuration
@@ -46,6 +47,10 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.BackgroundFlashDuration, 300.0, 80, 1000, 10);
             SetDefault(SpecialSetting.BackgroundFlashSharpness, 0.65f, 0f, 1f, 0.01f);
             SetDefault(SpecialSetting.BackgroundFlashTrigger, BackgroundFlashTrigger.EverySecondBeat);
+            SetDefault(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
+            SetDefault(SpecialSetting.CursorPressedScale, 1.3f, 1f, 2f, 0.01f);
+            SetDefault(SpecialSetting.CursorSpringFrequency, 8.0, 0.1, 30, 0.1);
+            SetDefault(SpecialSetting.CursorSpringDamping, 0.55, 0.05, 0.99, 0.01);
             SetDefault(SpecialSetting.CursorRippleDuration, 700.0, 100, 2000, 10);
             SetDefault(SpecialSetting.CursorRippleSize, 1f, 0.1f, 5f, 0.05f);
             SetDefault(SpecialSetting.CursorRippleThickness, 3f, 0.5f, 20f, 0.5f);
@@ -137,6 +142,10 @@ namespace osu.Game.Configuration
         /// <summary>Whether the menu cursor should use the active skin's cursor instead of the default menu cursor.</summary>
         UseSkinCursor,
 
+        CursorScalingMode,
+        CursorPressedScale,
+        CursorSpringFrequency,
+        CursorSpringDamping,
         CursorRippleDuration,
         CursorRippleSize,
         CursorRippleThickness,
