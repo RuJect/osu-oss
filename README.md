@@ -18,6 +18,7 @@ On first launch, the client downloads the matching authentication files. Restart
 ## Features
 
 - Custom themes, glass effects, and adjustable toolbar, notification, and settings panel positions.
+- Custom interface fonts loaded from BMFont files, assignable per interface role, with live previews.
 - Menu skin cursors, configurable cursor trails, and gameplay presentation options.
 - JavaScript scripting with an in-game editor and console (`Ctrl+F4`), a command palette (`Ctrl+Space`), and C# plugins.
 
@@ -32,6 +33,7 @@ The [RuJect Forgejo repository](https://git.ruject.fun/RuJect/osu-oss) is the ma
 - [ppy/osu](https://github.com/ppy/osu) — the original osu!lazer client, framework, and rulesets this fork is built on.
 - [torii](https://github.com/ShikkesoraSIM/torii) — the theming system and glass surfaces behind the built-in themes, and the idea for skipping breaks.
 - [g0v0](https://github.com/GooGuTeam/g0v0) — legacy skinning, including the stable-style song select interface.
+- [mosu](https://github.com/morasooma/mosu) — the custom interface font system.
 
 ## Licence
 

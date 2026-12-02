@@ -6,6 +6,7 @@ using osu.Framework.Configuration;
 using osu.Framework.Graphics;
 using osu.Framework.Platform;
 using osu.Game.Graphics.Cursor;
+using osu.Game.Graphics.Fonts;
 using osu.Game.IO;
 using osu.Game.Theming;
 
@@ -76,6 +77,13 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.LegacyFooterUseSkin, false);
             SetDefault(SpecialSetting.LegacySongSelectFooter, false);
             SetDefault(SpecialSetting.LegacyFont, false);
+
+            SetDefault(SpecialSetting.FontUseSeparateRoles, false);
+            SetDefault(SpecialSetting.FontCommon, SpecialFontConfiguration.DEFAULT_FONT);
+            SetDefault(SpecialSetting.FontMain, SpecialFontConfiguration.DEFAULT_FONT);
+            SetDefault(SpecialSetting.FontAlternate, SpecialFontConfiguration.DEFAULT_FONT);
+            SetDefault(SpecialSetting.FontNumeric, SpecialFontConfiguration.DEFAULT_FONT);
+            SetDefault(SpecialSetting.FontInter, SpecialFontConfiguration.DEFAULT_FONT);
             SetDefault(SpecialSetting.LegacyModSelect, false);
             SetDefault(SpecialSetting.LegacySongSelectAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
 
@@ -261,6 +269,24 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether the Inter font should be used instead of the legacy font.</summary>
         LegacyFont,
+
+        /// <summary>Whether separate custom fonts should be used for each interface font role.</summary>
+        FontUseSeparateRoles,
+
+        /// <summary>The custom font used for all interface text when separate roles are disabled.</summary>
+        FontCommon,
+
+        /// <summary>The custom font used for regular interface text.</summary>
+        FontMain,
+
+        /// <summary>The custom font used for headings and accent text.</summary>
+        FontAlternate,
+
+        /// <summary>The custom font used for numbers and timing displays.</summary>
+        FontNumeric,
+
+        /// <summary>The custom font used for secondary/body text.</summary>
+        FontInter,
 
         /// <summary>Whether the legacy mod select dialog should be used.</summary>
         LegacyModSelect,

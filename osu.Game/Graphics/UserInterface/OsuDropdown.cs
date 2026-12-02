@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Diagnostics;
 using System.Linq;
 using osu.Framework.Allocation;
@@ -238,10 +239,23 @@ namespace osu.Game.Graphics.UserInterface
                     CornerRadius = corner_radius;
                 }
 
+                /// <summary>
+                /// Supplies a font which should be used to render this item's label, if any.
+                /// </summary>
+                public Func<FontUsage?>? ContentFontProvider { get; set; }
+
                 [BackgroundDependencyLoader]
                 private void load()
                 {
                     AddInternal(new HoverSounds());
+                }
+
+                protected override void LoadComplete()
+                {
+                    base.LoadComplete();
+
+                    if (ContentFontProvider?.Invoke() is FontUsage font && Foreground.Children.FirstOrDefault() is Content content)
+                        content.SetFont(font);
                 }
 
                 protected override void UpdateBackgroundColour()
@@ -310,6 +324,8 @@ namespace osu.Game.Graphics.UserInterface
                     {
                         Chevron.Colour = colourProvider?.Background5 ?? Color4.Black;
                     }
+
+                    public void SetFont(FontUsage font) => Label.SetBaseFont(font, ignoreSpecialFonts: true);
 
                     private bool hovering;
 

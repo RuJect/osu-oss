@@ -146,6 +146,7 @@ namespace osu.Game.Overlays
                     new InterfaceLayoutSettings(),
                     new NotificationSettings(),
                     new ThemeSettingsSubsection(),
+                    new FontSettingsSubsection(),
                     new SkinningSettings(),
                     new VisualEffectsSettings())
                 {
