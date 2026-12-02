@@ -2,13 +2,16 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Bindables;
+using osu.Framework.Graphics;
 using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Configuration;
 using osu.Game.Rulesets.UI;
+using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Osu.Configuration
 {
-    public class OsuRulesetConfigManager : RulesetConfigManager<OsuRulesetSetting>, ICursorTrailConfig
+    public class OsuRulesetConfigManager : RulesetConfigManager<OsuRulesetSetting>, ICursorTrailConfig, ICursorEffectsConfig
     {
         public OsuRulesetConfigManager(SettingsStore? settings, RulesetInfo ruleset, int? variant = null)
             : base(settings, ruleset, variant)
@@ -22,7 +25,7 @@ namespace osu.Game.Rulesets.Osu.Configuration
             SetDefault(OsuRulesetSetting.SnakingOutSliders, true);
             SetDefault(OsuRulesetSetting.HitAnimations, true);
             SetDefault(OsuRulesetSetting.ShowCursorTrail, true);
-            SetDefault(OsuRulesetSetting.ShowCursorRipples, false);
+            SetDefault(OsuRulesetSetting.ShowCursorRipples, true);
             SetDefault(OsuRulesetSetting.PlayfieldBorderStyle, PlayfieldBorderStyle.None);
 
             SetDefault(OsuRulesetSetting.ReplayClickMarkersEnabled, false);
@@ -31,6 +34,10 @@ namespace osu.Game.Rulesets.Osu.Configuration
             SetDefault(OsuRulesetSetting.ReplayCursorHideEnabled, false);
             SetDefault(OsuRulesetSetting.ReplayAnalysisDisplayLength, 800);
         }
+
+        public Bindable<bool> ShowCursorRipples => GetBindable<bool>(OsuRulesetSetting.ShowCursorRipples);
+
+        public Drawable CreateCursorRipple() => new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorRipple), _ => new DefaultCursorRipple());
 
         IBindable<bool> ICursorTrailConfig.ShowCursorTrail => GetOriginalBindable<bool>(OsuRulesetSetting.ShowCursorTrail);
     }
