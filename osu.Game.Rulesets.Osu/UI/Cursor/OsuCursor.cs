@@ -36,12 +36,12 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         /// <summary>
         /// The current expanded scale of the cursor.
         /// </summary>
-        public Vector2 CurrentExpandedScale => effects.Scale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
+        public Vector2 CurrentExpandedScale => effects.EffectScale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
 
         /// <summary>
         /// The current rotation of the cursor.
         /// </summary>
-        public float CurrentRotation => skinnableCursor.ExpandTarget?.Rotation ?? 0;
+        public float CurrentRotation => effects.EffectRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
 
         public IBindable<float> CursorScale => cursorScale;
 
@@ -148,6 +148,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         protected override void Update()
         {
             base.Update();
+            effects.LogicalPosition = Position;
             if (effects.ScalingMode != CursorScalingMode.Skin)
                 skinnableCursor.ExpandTarget?.ScaleTo(1);
         }

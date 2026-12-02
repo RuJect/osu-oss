@@ -5,6 +5,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Game.Configuration;
+using osuTK;
 
 namespace osu.Game.Graphics.Cursor
 {
@@ -22,6 +23,15 @@ namespace osu.Game.Graphics.Cursor
     {
         private readonly EffectSpring spring = new EffectSpring();
         private SpecialConfigManager? config;
+        private readonly CursorMotion motion = new CursorMotion();
+        private readonly Container direction;
+        private readonly Container deformation;
+        private readonly Container visual;
+
+        protected override Container<Drawable> Content => visual;
+        public Vector2 LogicalPosition { get; set; }
+        public Vector2 EffectScale => Scale * deformation.Scale;
+        public float EffectRotation => direction.Rotation + visual.Rotation;
 
         public bool SimulationEnabled { get; set; } = true;
         public bool Pressed { get; set; }
@@ -33,7 +43,12 @@ namespace osu.Game.Graphics.Cursor
             RelativeSizeAxes = Axes.Both;
             Anchor = Origin = Anchor.Centre;
             spring.Reset(1);
+            InternalChild = direction = centredContainer();
+            direction.Child = deformation = centredContainer();
+            deformation.Child = visual = centredContainer();
         }
+
+        private static Container centredContainer() => new Container { RelativeSizeAxes = Axes.Both, Anchor = Anchor.Centre, Origin = Anchor.Centre };
 
         [BackgroundDependencyLoader]
         private void load(SpecialConfigManager? config) => this.config = config;
@@ -42,6 +57,7 @@ namespace osu.Game.Graphics.Cursor
         {
             Pressed = false;
             spring.Reset(1);
+            motion.Reset();
             this.ScaleTo(1);
         }
 
@@ -53,6 +69,12 @@ namespace osu.Game.Graphics.Cursor
             spring.Update(target, Clock.ElapsedFrameTime / 1000, config?.Get<double>(SpecialSetting.CursorSpringFrequency) ?? 8,
                 config?.Get<double>(SpecialSetting.CursorSpringDamping) ?? 0.55);
             this.ScaleTo(ScalingMode == CursorScalingMode.Elastic ? (float)spring.Value : 1);
+            motion.Update(LogicalPosition, Clock.ElapsedFrameTime / 1000, config?.Get<double>(SpecialSetting.CursorDeformationSmoothing) ?? 45);
+            deformation.Scale = config?.Get<bool>(SpecialSetting.CursorDeformationEnabled) != false
+                ? motion.Deformation(config?.Get<float>(SpecialSetting.CursorDeformationStrength) ?? 0.35f, config?.Get<float>(SpecialSetting.CursorDeformationLimit) ?? 1.35f)
+                : Vector2.One;
+            direction.Rotation = motion.Direction;
+            visual.Rotation = -motion.Direction;
         }
     }
 }

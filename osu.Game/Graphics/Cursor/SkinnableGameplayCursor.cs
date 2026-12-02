@@ -35,12 +35,15 @@ namespace osu.Game.Graphics.Cursor
         /// <summary>
         /// The current animated expansion factor of the cursor.
         /// </summary>
+        public Vector2 CurrentEffectScale => effects.EffectScale * currentExpandFactor;
+        public Vector2 LogicalPosition { get; set; }
+
         public float CurrentExpandedScale => effects.ExpandedScale * currentExpandFactor;
 
         /// <summary>
         /// The current rotation of the cursor in degrees.
         /// </summary>
-        public float CurrentRotation => rotationTarget?.Rotation ?? 0;
+        public float CurrentRotation => effects.EffectRotation + (rotationTarget?.Rotation ?? 0);
 
         private const float pressed_scale = 1.2f;
         private const float released_scale = 1f;
@@ -129,6 +132,7 @@ namespace osu.Game.Graphics.Cursor
         protected override void Update()
         {
             base.Update();
+            effects.LogicalPosition = LogicalPosition;
             if (snapshot)
             {
                 effects.Reset();

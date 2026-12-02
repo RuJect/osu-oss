@@ -216,13 +216,14 @@ namespace osu.Game.Graphics.Cursor
 
             if (activeCursor.SkinCursor is { } skinCursor)
             {
+                skinCursor.LogicalPosition = activeCursor.Position;
                 ripples.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.CursorScale = new Vector2(skinCursor.CursorScale);
-                trail.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
+                trail.NewPartScale = skinCursor.CurrentEffectScale;
                 trail.PartRotation = skinCursor.CurrentRotation;
 
                 ghosting.CursorScale = new Vector2(skinCursor.CursorScale);
-                ghosting.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
+                ghosting.NewPartScale = skinCursor.CurrentEffectScale;
                 ghosting.PartRotation = skinCursor.CurrentRotation;
             }
 

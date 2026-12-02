@@ -47,6 +47,10 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.BackgroundFlashDuration, 300.0, 80, 1000, 10);
             SetDefault(SpecialSetting.BackgroundFlashSharpness, 0.65f, 0f, 1f, 0.01f);
             SetDefault(SpecialSetting.BackgroundFlashTrigger, BackgroundFlashTrigger.EverySecondBeat);
+            SetDefault(SpecialSetting.CursorDeformationEnabled, true);
+            SetDefault(SpecialSetting.CursorDeformationStrength, 0.35f, 0f, 2f, 0.01f);
+            SetDefault(SpecialSetting.CursorDeformationLimit, 1.35f, 1f, 3f, 0.01f);
+            SetDefault(SpecialSetting.CursorDeformationSmoothing, 45.0, 0, 500, 1);
             SetDefault(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
             SetDefault(SpecialSetting.CursorPressedScale, 1.3f, 1f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorSpringFrequency, 8.0, 0.1, 30, 0.1);
@@ -142,6 +146,10 @@ namespace osu.Game.Configuration
         /// <summary>Whether the menu cursor should use the active skin's cursor instead of the default menu cursor.</summary>
         UseSkinCursor,
 
+        CursorDeformationEnabled,
+        CursorDeformationStrength,
+        CursorDeformationLimit,
+        CursorDeformationSmoothing,
         CursorScalingMode,
         CursorPressedScale,
         CursorSpringFrequency,
