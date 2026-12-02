@@ -14,6 +14,7 @@ using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.IO;
 using osu.Game.Overlays.Dialog;
 using osu.Game.Theming;
@@ -44,7 +45,7 @@ namespace osu.Game.Overlays.Settings
 
         private Bindable<bool> aggressiveTinting = null!;
 
-        private SettingsDropdown<ThemeSnapshot> dropdown = null!;
+        private FormDropdown<ThemeSnapshot> dropdown = null!;
         private ThemePreviewPanel preview = null!;
         private bool suppressSelectionChange;
 
@@ -60,10 +61,10 @@ namespace osu.Game.Overlays.Settings
             selectedTheme.Value = initial;
             aggressiveTinting = config.GetBindable<bool>(SpecialSetting.AggressiveTinting);
 
-            dropdown = new SettingsDropdown<ThemeSnapshot>
+            dropdown = new FormDropdown<ThemeSnapshot>
             {
-                LabelText = "UI theme",
-                TooltipText = "The theme is applied after restarting the game. The preview below updates immediately.",
+                Caption = "UI theme",
+                HintText = "The theme is applied after restarting the game. The preview below updates immediately.",
                 Items = ThemeManager.AvailableThemes,
                 Current = selectedTheme,
             };
@@ -77,12 +78,21 @@ namespace osu.Game.Overlays.Settings
                 Padding = new MarginPadding { Vertical = 5 },
                 Children = new Drawable[]
                 {
-                    dropdown,
-                    preview = new ThemePreviewPanel
+                    new SettingsItemV2(dropdown)
+                    {
+                        ShowRevertToDefaultButton = false,
+                    },
+                    new Container
                     {
                         RelativeSizeAxes = Axes.X,
-                        Current = { BindTarget = selectedTheme },
-                        AggressiveTinting = { BindTarget = aggressiveTinting },
+                        AutoSizeAxes = Axes.Y,
+                        Padding = SettingsPanel.CONTENT_PADDING,
+                        Child = preview = new ThemePreviewPanel
+                        {
+                            RelativeSizeAxes = Axes.X,
+                            Current = { BindTarget = selectedTheme },
+                            AggressiveTinting = { BindTarget = aggressiveTinting },
+                        },
                     },
                     new FillFlowContainer
                     {
@@ -92,17 +102,15 @@ namespace osu.Game.Overlays.Settings
                         Spacing = new Vector2(0, 8),
                         Children = new Drawable[]
                         {
-                            new SettingsButton
+                            new SettingsButtonV2
                             {
                                 Text = "Reload themes",
                                 Action = reloadThemes,
-                                Margin = new MarginPadding(),
                             },
-                            new SettingsButton
+                            new SettingsButtonV2
                             {
                                 Text = "Open themes folder",
                                 Action = openThemesFolder,
-                                Margin = new MarginPadding(),
                             },
                         },
                     },

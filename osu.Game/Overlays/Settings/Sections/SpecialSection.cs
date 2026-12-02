@@ -5,42 +5,30 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Graphics;
-using osu.Game.Overlays.Settings.Sections.Special;
 
 namespace osu.Game.Overlays.Settings.Sections
 {
     /// <summary>
-    /// Holds osu!oss-specific settings.
+    /// A group of osu!oss-specific settings, displayed as its own section in the settings sidebar.
     /// </summary>
     public partial class SpecialSection : SettingsSection
     {
-        public override LocalisableString Header => @"Special";
+        private readonly LocalisableString header;
+        private readonly IconUsage icon;
+
+        public override LocalisableString Header => header;
+
+        public SpecialSection(LocalisableString header, IconUsage icon, params Drawable[] children)
+        {
+            this.header = header;
+            this.icon = icon;
+
+            Children = children;
+        }
 
         public override Drawable CreateIcon() => new SpriteIcon
         {
-            Icon = OsuIcon.Star
+            Icon = icon
         };
-
-        public SpecialSection()
-        {
-            AddRange(new Drawable[]
-            {
-                new GeneralSettings(),
-                new InterfaceSettings(),
-                new SkinningSettings(),
-                new CursorTrailSettingsSubsection(),
-                new GhostingSettingsSubsection(),
-                new SongSelectSettings(),
-                new LegacySongSelectSettings(),
-                new BackgroundEffectsSettings(),
-                new NotificationSettings(),
-                new ThemeSettingsSubsection(),
-                new ScoreSubmissionSettings(),
-                new ScriptingSettings(),
-                new PluginSettings(),
-                new ServerSettingsSubsection(),
-                new MaintenanceSettings(),
-            });
-        }
     }
 }

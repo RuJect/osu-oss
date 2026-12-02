@@ -18,6 +18,7 @@ using osu.Game.Localisation;
 using osu.Game.Overlays.Settings;
 using osu.Game.Overlays.Settings.Sections;
 using osu.Game.Overlays.Settings.Sections.Input;
+using osu.Game.Overlays.Settings.Sections.Special;
 using osu.Game.Rulesets;
 using osuTK.Graphics;
 
@@ -130,7 +131,59 @@ namespace osu.Game.Overlays
                 new GraphicsSection(),
                 new OnlineSection(),
                 new MaintenanceSection(),
-                new SpecialSection(),
+                new SpecialSection(@"Special", OsuIcon.Star,
+                    new SettingsNote
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        Current =
+                        {
+                            Value = new SettingsNote.Data(
+                                @"Settings specific to osu!oss. Use the categories below to configure them.",
+                                SettingsNote.Type.Informational)
+                        },
+                    }),
+                new SpecialSection(@"Interface", OsuIcon.SkinA,
+                    new InterfaceLayoutSettings(),
+                    new NotificationSettings(),
+                    new ThemeSettingsSubsection(),
+                    new SkinningSettings(),
+                    new VisualEffectsSettings())
+                {
+                    UseSmallerSidebarButton = true,
+                },
+                new SpecialSection(@"Gameplay", OsuIcon.Play,
+                    new GameplaySettings(),
+                    new AudioOffsetSettings())
+                {
+                    UseSmallerSidebarButton = true,
+                },
+                new SpecialSection(@"Cursor", OsuIcon.GameplayA,
+                    new CursorTrailSettingsSubsection(),
+                    new GhostingSettingsSubsection(),
+                    new TrailMotionBlurSettingsSubsection())
+                {
+                    UseSmallerSidebarButton = true,
+                },
+                new SpecialSection(@"Songs", OsuIcon.Music,
+                    new SongSelectSettings(),
+                    new LegacySongSelectSettings())
+                {
+                    UseSmallerSidebarButton = true,
+                },
+                new SpecialSection(@"Online", OsuIcon.Global,
+                    new ServerSettingsSubsection(),
+                    new ScoreSubmissionSettings())
+                {
+                    UseSmallerSidebarButton = true,
+                },
+                new SpecialSection(@"Extras", OsuIcon.Folder,
+                    new LocalOptionsSettings(),
+                    new ScriptingSettings(),
+                    new PluginSettings(),
+                    new MaintenanceSettings())
+                {
+                    UseSmallerSidebarButton = true,
+                },
                 new DebugSection()
             });
 

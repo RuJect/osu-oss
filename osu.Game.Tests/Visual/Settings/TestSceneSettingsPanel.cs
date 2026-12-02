@@ -60,6 +60,36 @@ namespace osu.Game.Tests.Visual.Settings
         }
 
         [Test]
+        public void TestSpecialSections()
+        {
+            AddUntilStep("special sections loaded", () => settings.IsLoaded && settings.SectionsContainer.ChildrenOfType<SpecialSection>().Count() == 7);
+
+            AddAssert("special category uses stock sidebar sizing", () => settings.SectionsContainer
+                                                                             .ChildrenOfType<SpecialSection>()
+                                                                             .Single(section => !section.UseSmallerSidebarButton)
+                                                                             .Header == "Special");
+
+            AddAssert("all special subcategories use smaller sidebar buttons", () => settings.SectionsContainer
+                                                                                           .ChildrenOfType<SpecialSection>()
+                                                                                           .Count(section => section.UseSmallerSidebarButton) == 6);
+
+            AddAssert("all special subcategories have subsections", () => specialSubcategories().All(section => section.ChildrenOfType<SettingsSubsection>().Any()));
+
+            AddAssert("all special subcategories use form controls", () => specialSubcategories().All(section => section.ChildrenOfType<SettingsItemV2>().Any()));
+
+            AddStep("scroll to each special section", () =>
+            {
+                foreach (var section in settings.SectionsContainer.ChildrenOfType<SpecialSection>().ToArray())
+                    settings.SectionsContainer.ScrollTo(section);
+            });
+
+            SpecialSection[] specialSubcategories() => settings.SectionsContainer
+                                                               .ChildrenOfType<SpecialSection>()
+                                                               .Where(section => section.UseSmallerSidebarButton)
+                                                               .ToArray();
+        }
+
+        [Test]
         public void TestSubPanelPositioning()
         {
             AddUntilStep("wait for load", () => settings.ChildrenOfType<KeyBindingPanel>().Any());

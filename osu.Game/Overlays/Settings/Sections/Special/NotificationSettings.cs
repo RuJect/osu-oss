@@ -5,6 +5,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
@@ -17,26 +18,26 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             AddRange(new Drawable[]
             {
-                new SettingsEnumDropdown<NotificationPanelPosition>
+                new SettingsItemV2(new FormEnumDropdown<NotificationPanelPosition>
                 {
-                    LabelText = "Notification panel position",
+                    Caption = "Notification panel position",
                     Current = config.GetBindable<NotificationPanelPosition>(SpecialSetting.NotificationPanelPosition),
-                },
-                new SettingsEnumDropdown<NotificationDisplayPosition>
+                }),
+                new SettingsItemV2(new FormEnumDropdown<NotificationDisplayPosition>
                 {
-                    LabelText = "Notification display position",
+                    Caption = "Notification display position",
                     Current = config.GetBindable<NotificationDisplayPosition>(SpecialSetting.NotificationDisplayPosition),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Mute pop-up notifications",
+                    Caption = "Mute pop-up notifications",
                     Current = config.GetBindable<bool>(SpecialSetting.MuteToastNotifications),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Notification transparency",
+                    Caption = "Notification transparency",
                     Current = config.GetBindable<bool>(SpecialSetting.NotificationTransparency),
-                },
+                }),
             });
         }
     }
