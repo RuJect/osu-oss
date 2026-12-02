@@ -38,9 +38,11 @@ namespace osu.Game.Graphics.Cursor
         private readonly Container visual;
         private float rotation;
 
-        [Resolved] private GameHost? host { get; set; }
+        [Resolved]
+        private GameHost? host { get; set; }
 
-        [Resolved] private IGameplayClock? gameplayClock { get; set; }
+        [Resolved]
+        private IGameplayClock? gameplayClock { get; set; }
 
         protected override Container<Drawable> Content => visual;
         public Vector2 LogicalPosition { get; set; }
@@ -70,14 +72,20 @@ namespace osu.Game.Graphics.Cursor
         }
 
         private static Container centredContainer() => new Container
-        { RelativeSizeAxes = Axes.Both, Anchor = Anchor.Centre, Origin = Anchor.Centre };
+        {
+            RelativeSizeAxes = Axes.Both,
+            Anchor = Anchor.Centre,
+            Origin = Anchor.Centre,
+        };
 
         [BackgroundDependencyLoader]
         private void load(SpecialConfigManager? config) => this.config = config;
 
-        public void Reset()
+        public void Reset(bool releaseButtons = true)
         {
-            Pressed = false;
+            if (releaseButtons)
+                Pressed = false;
+
             spring.Reset(1);
             motion.Reset();
             deformation.Scale = Vector2.One;
@@ -91,6 +99,7 @@ namespace osu.Game.Graphics.Cursor
                 return;
 
             double elapsed = Clock.ElapsedFrameTime / 1000;
+
             if (!double.IsFinite(elapsed) || elapsed < 0 || elapsed > 0.25 || host?.IsActive.Value == false ||
                 gameplayClock?.IsRewinding == true)
             {

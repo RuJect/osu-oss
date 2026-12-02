@@ -6,11 +6,13 @@ using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Pooling;
 using osu.Framework.Testing;
 using osu.Framework.Testing.Input;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Osu.UI.Cursor;
+using osu.Game.Skinning;
 using osuTK.Input;
 
 namespace osu.Game.Rulesets.Osu.Tests
@@ -21,13 +23,32 @@ namespace osu.Game.Rulesets.Osu.Tests
         private readonly SpecialConfigManager specialConfig =
             new SpecialConfigManager(new TemporaryNativeStorage($"danser-cursor-{Guid.NewGuid():N}"));
 
-        [Resolved] private OsuConfigManager config { get; set; } = null!;
+        [Resolved]
+        private OsuConfigManager config { get; set; } = null!;
 
         private OsuCursorContainer cursor = null!;
         private ManualInputManager inputManager = null!;
+        private ReloadableSkinProvider skinProvider = null!;
+
+        [SetUp]
+        public void SetUp() => Schedule(() =>
+        {
+            specialConfig.SetValue(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
+            specialConfig.SetValue(SpecialSetting.CursorRotationMode, CursorRotationMode.Movement);
+            specialConfig.SetValue(SpecialSetting.CursorDeformationEnabled, true);
+        });
 
         private CursorEffectContainer effects =>
             cursor.ChildrenOfType<CursorEffectContainer>().Single(e => e.SimulationEnabled);
+
+        private int activeRipples
+        {
+            get
+            {
+                CursorRippleVisualiser layer = cursor.ChildrenOfType<CursorRippleVisualiser>().Single();
+                return layer.ChildrenOfType<PoolableDrawable>().Count(r => r.Parent == layer && r.IsAlive);
+            }
+        }
 
         private void loadCursor()
         {
@@ -35,10 +56,13 @@ namespace osu.Game.Rulesets.Osu.Tests
             Add(inputManager = new ManualInputManager
             {
                 RelativeSizeAxes = Axes.Both,
-                Child = new OsuInputManager(new OsuRuleset().RulesetInfo)
+                Child = skinProvider = new ReloadableSkinProvider
                 {
-                    RelativeSizeAxes = Axes.Both,
-                    Child = cursor = new OsuCursorContainer(),
+                    Child = new OsuInputManager(new OsuRuleset().RulesetInfo)
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Child = cursor = new OsuCursorContainer(),
+                    },
                 },
             });
             cursor.Show();
@@ -78,6 +102,48 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddAssert("unit scale", () => effects.ExpandedScale == 1);
             AddAssert("no rotation", () => effects.EffectRotation == 0);
             AddStep("release mouse", () => inputManager.ReleaseButton(MouseButton.Left));
+        }
+
+        [Test]
+        public void TestSkinReloadWhileHeld()
+        {
+            AddStep("load cursor", loadCursor);
+            AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddUntilStep("expanded", () => effects.ExpandedScale > 1.2f);
+            AddStep("reload skin", () => skinProvider.Reload());
+            AddWaitStep("apply skin reload", 3);
+            AddAssert("button remains held", () => effects.Pressed);
+            AddUntilStep("expanded after reload", () => effects.ExpandedScale > 1.2f);
+            AddStep("release Z", () => inputManager.ReleaseKey(Key.Z));
+            AddUntilStep("contracted", () => Math.Abs(effects.ExpandedScale - 1) < 0.001f);
+        }
+
+        [Test]
+        public void TestRipplesDoNotRepeatWhileHeld()
+        {
+            AddStep("load cursor", loadCursor);
+            AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddAssert("one ripple", () => activeRipples == 1);
+            AddWaitStep("hold past ripple duration", 5);
+            AddAssert("button still held", () => effects.Pressed);
+            AddAssert("ripple expired without repeating", () => activeRipples == 0);
+            AddStep("press second button", () => inputManager.PressKey(Key.X));
+            AddAssert("second press creates one ripple", () => activeRipples == 1);
+            AddStep("release both buttons", () =>
+            {
+                inputManager.ReleaseKey(Key.Z);
+                inputManager.ReleaseKey(Key.X);
+            });
+        }
+
+        private partial class ReloadableSkinProvider : SkinProvidingContainer
+        {
+            public ReloadableSkinProvider()
+                : base(null)
+            {
+            }
+
+            public void Reload() => TriggerSourceChanged();
         }
 
         protected override void Dispose(bool isDisposing)

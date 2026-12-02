@@ -61,14 +61,17 @@ namespace osu.Game.Graphics.Cursor
         private CursorEffectContainer effects = null!;
         private Drawable? rotationTarget;
         private bool spinning;
+        private CursorScalingMode? previousScalingMode;
 
         private Bindable<float> gameplayCursorSize = null!;
         private bool expandOnClick;
         private float currentExpandFactor = released_scale;
 
-        [Resolved(canBeNull: true)] private ISkinSource? skinSource { get; set; }
+        [Resolved(canBeNull: true)]
+        private ISkinSource? skinSource { get; set; }
 
-        [Resolved(canBeNull: true)] private SkinManager? skinManager { get; set; }
+        [Resolved(canBeNull: true)]
+        private SkinManager? skinManager { get; set; }
 
         private readonly bool snapshot;
 
@@ -116,7 +119,9 @@ namespace osu.Game.Graphics.Cursor
 
         public void Expand()
         {
-            if (snapshot) return;
+            if (snapshot)
+                return;
+
             effects.Pressed = true;
             if (!expandOnClick || effects.ScalingMode != CursorScalingMode.Skin)
                 return;
@@ -129,7 +134,9 @@ namespace osu.Game.Graphics.Cursor
 
         public void Contract()
         {
-            if (snapshot) return;
+            if (snapshot)
+                return;
+
             effects.Pressed = false;
             currentExpandFactor = released_scale;
             scaleContainer.ScaleTo(targetScale(released_scale), 400, Easing.OutQuad);
@@ -140,6 +147,7 @@ namespace osu.Game.Graphics.Cursor
             base.Update();
             effects.LogicalPosition = LogicalPosition;
             bool shouldSpin = !snapshot && effects.RotationMode == CursorRotationMode.Skin && shouldRotate();
+
             if (spinning != shouldSpin && rotationTarget != null)
             {
                 spinning = shouldSpin;
@@ -154,6 +162,14 @@ namespace osu.Game.Graphics.Cursor
                 return;
             }
 
+            if (previousScalingMode != effects.ScalingMode)
+            {
+                previousScalingMode = effects.ScalingMode;
+
+                if (effects.ScalingMode == CursorScalingMode.Skin && effects.Pressed && expandOnClick)
+                    Expand();
+            }
+
             if (effects.ScalingMode != CursorScalingMode.Skin)
             {
                 currentExpandFactor = 1;
@@ -165,14 +181,23 @@ namespace osu.Game.Graphics.Cursor
 
         private void buildCursor()
         {
+            bool pressed = effects?.Pressed ?? false;
+            currentExpandFactor = 1;
+            scaleContainer.ScaleTo(snapshot ? 1 : gameplayCursorSize.Value);
+
             expandOnClick =
                 skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorExpand)
-                    ?.Value ?? true;
+                          ?.Value ?? true;
 
             scaleContainer.Child = effects = new CursorEffectContainer
-            { SimulationEnabled = !snapshot, Child = rotationTarget = createCursorSprites() };
+            {
+                Pressed = pressed,
+                SimulationEnabled = !snapshot,
+                Child = rotationTarget = createCursorSprites(),
+            };
 
             spinning = false;
+            previousScalingMode = null;
         }
 
         private void updateScale() => scaleContainer.Scale = targetScale(currentExpandFactor);
@@ -181,7 +206,7 @@ namespace osu.Game.Graphics.Cursor
 
         private bool shouldRotate()
             => skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorRotate)
-                ?.Value ?? true;
+                         ?.Value ?? true;
 
         private Drawable createCursorSprites()
         {
