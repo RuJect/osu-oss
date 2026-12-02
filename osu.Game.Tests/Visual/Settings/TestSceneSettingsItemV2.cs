@@ -218,6 +218,32 @@ namespace osu.Game.Tests.Visual.Settings
         }
 
         [Test]
+        public void TestRestartRequiredNote()
+        {
+            SettingsItemV2 item = null!;
+            var current = new BindableBool();
+
+            AddStep("add setting", () =>
+            {
+                searchContainer.Add(item = new SettingsItemV2(new FormCheckBox
+                {
+                    Caption = "Setting requiring restart",
+                    Current = current,
+                }));
+
+                item.ShowRestartRequiredNoteWhenChanged(current, false, SettingsStrings.RestartRequiredNote);
+            });
+
+            AddAssert("note hidden", () => item.Note.Value == null);
+
+            AddStep("change value", () => current.Value = true);
+            AddAssert("note shown", () => item.Note.Value != null);
+
+            AddStep("restore applied value", () => current.Value = false);
+            AddAssert("note hidden again", () => item.Note.Value == null);
+        }
+
+        [Test]
         public void TestClassicDefault()
         {
             AddStep("modify irrelevant setting", () => sliderBar.Current.Value = 4);

@@ -24,6 +24,11 @@ namespace osu.Game.Localisation
         /// </summary>
         public static LocalisableString CopyVersion => new TranslatableString(getKey(@"copy_version"), @"Copy version");
 
+        /// <summary>
+        /// "Restart the game to apply this change."
+        /// </summary>
+        public static LocalisableString RestartRequiredNote => new TranslatableString(getKey(@"restart_required_note"), @"Restart the game to apply this change.");
+
         private static string getKey(string key) => $"{prefix}:{key}";
     }
 }
