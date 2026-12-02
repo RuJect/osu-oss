@@ -1,6 +1,8 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
+// Ported from ShikkesoraSIM/torii-osu, commit 8d7f1f25b737263dd140bbe59b0d51b999a7fc24.
 
+using System;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
@@ -52,7 +54,13 @@ namespace osu.Game.Graphics.Containers
         private RectangleF? customRect;
         private bool customRectIsRelativePosition;
 
+        private float? fixedAspectRatio;
+
+        private bool initialUpdateComplete;
+
         private ITabletHandler? tabletHandler;
+
+        private readonly LayoutValue aspectLayout = new LayoutValue(Invalidation.DrawSize);
 
         /// <summary>
         /// Set a custom position and scale which overrides any user specification.
@@ -67,6 +75,18 @@ namespace osu.Game.Graphics.Containers
             if (IsLoaded) Scheduler.AddOnce(updateSize);
         }
 
+        /// <summary>
+        /// Fits a centred viewport of the requested aspect ratio. A null ratio restores normal screen scaling.
+        /// </summary>
+        internal void SetFixedAspectRatio(float? aspectRatio)
+        {
+            if (fixedAspectRatio == aspectRatio)
+                return;
+
+            fixedAspectRatio = aspectRatio;
+            if (IsLoaded) Scheduler.AddOnce(updateSize);
+        }
+
         private const float corner_radius = 10;
 
         /// <summary>
@@ -78,13 +98,29 @@ namespace osu.Game.Graphics.Containers
             this.targetMode = targetMode;
             RelativeSizeAxes = Axes.Both;
 
+            AddLayout(aspectLayout);
+
             InternalChild = sizableContainer = new SizeableAlwaysInputContainer(targetMode == ScalingMode.Everything)
             {
                 RelativeSizeAxes = Axes.Both,
                 RelativePositionAxes = Axes.Both,
-                CornerRadius = corner_radius,
                 Child = content = new ScalingDrawSizePreservingFillContainer(targetMode != ScalingMode.Gameplay)
             };
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+
+            if (!aspectLayout.IsValid)
+            {
+                if (fixedAspectRatio != null && customRect == null)
+                    updateSize();
+
+                aspectLayout.Validate();
+            }
+
+            initialUpdateComplete = true;
         }
 
         public partial class ScalingDrawSizePreservingFillContainer : DrawSizePreservingFillContainer
@@ -92,6 +128,8 @@ namespace osu.Game.Graphics.Containers
             private readonly bool applyUIScale;
 
             private Bindable<float>? uiScale;
+
+            private bool initialUpdateComplete;
 
             protected float CurrentScale { get; private set; } = 1;
 
@@ -111,7 +149,17 @@ namespace osu.Game.Graphics.Containers
                 if (applyUIScale)
                 {
                     uiScale = osuConfig.GetBindable<float>(OsuSetting.UIScale);
-                    uiScale.BindValueChanged(args => this.TransformTo(nameof(CurrentScale), args.NewValue, TRANSITION_DURATION, Easing.OutQuart), true);
+                    uiScale.BindValueChanged(args =>
+                    {
+                        if (!initialUpdateComplete)
+                        {
+                            ClearTransforms();
+                            CurrentScale = args.NewValue;
+                            return;
+                        }
+
+                        this.TransformTo(nameof(CurrentScale), args.NewValue, TRANSITION_DURATION, Easing.OutQuart);
+                    }, true);
                 }
             }
 
@@ -123,6 +171,8 @@ namespace osu.Game.Graphics.Containers
                 Size = new Vector2(1 / CurrentScale);
 
                 base.Update();
+
+                initialUpdateComplete = true;
             }
         }
 
@@ -170,6 +220,8 @@ namespace osu.Game.Graphics.Containers
 
         private void updateSize()
         {
+            double duration = initialUpdateComplete ? TRANSITION_DURATION : 0;
+
             if (targetMode == ScalingMode.Everything)
             {
                 // the top level scaling container manages the background to be displayed while scaling.
@@ -187,20 +239,30 @@ namespace osu.Game.Graphics.Containers
                         backgroundStack.Push(new ScalingBackgroundScreen());
                     }
 
-                    backgroundStack.FadeIn(TRANSITION_DURATION);
-                    backgroundStack.FadeColour(OsuColour.Gray(1.0f - scalingMenuBackgroundDim.Value), TRANSITION_DURATION, Easing.OutQuint);
+                    backgroundStack.FadeIn(duration);
+                    backgroundStack.FadeColour(OsuColour.Gray(1.0f - scalingMenuBackgroundDim.Value), duration, Easing.OutQuint);
                 }
                 else
-                    backgroundStack?.FadeOut(TRANSITION_DURATION);
+                    backgroundStack?.FadeOut(duration);
             }
 
             RectangleF targetRect = new RectangleF(Vector2.Zero, Vector2.One);
+            bool applyFixedAspectRatio = false;
 
             if (customRect != null)
             {
                 sizableContainer.RelativePositionAxes = customRectIsRelativePosition ? Axes.Both : Axes.None;
 
                 targetRect = customRect.Value;
+            }
+            else if (fixedAspectRatio is float aspect && aspect > 0 && DrawWidth > 0 && DrawHeight > 0)
+            {
+                sizableContainer.RelativePositionAxes = Axes.Both;
+
+                float areaAspect = DrawWidth / DrawHeight;
+                var size = new Vector2(Math.Min(aspect / areaAspect, 1), Math.Min(areaAspect / aspect, 1));
+                targetRect = new RectangleF((Vector2.One - size) / 2, size);
+                applyFixedAspectRatio = true;
             }
             else if (targetMode == null || scalingMode.Value == targetMode)
             {
@@ -212,22 +274,32 @@ namespace osu.Game.Graphics.Containers
                 targetRect = new RectangleF(pos, scale);
             }
 
-            bool requiresMasking = targetRect.Size != Vector2.One
+            bool requiresMasking = applyFixedAspectRatio
+                                   || targetRect.Size != Vector2.One
                                    // For the top level scaling container, for now we apply masking if safe areas are in use.
                                    // In the future this can likely be removed as more of the actual UI supports overflowing into the safe areas.
                                    || (targetMode == ScalingMode.Everything && (applySafeAreaPadding.Value && safeAreaPadding.Value.Total != Vector2.Zero));
 
+            bool requiresCornerRadius = requiresMasking && !applyFixedAspectRatio;
+
             if (requiresMasking)
                 sizableContainer.Masking = true;
 
-            sizableContainer.MoveTo(targetRect.Location, TRANSITION_DURATION, Easing.OutQuart);
-            sizableContainer.ResizeTo(targetRect.Size, TRANSITION_DURATION, Easing.OutQuart);
+            sizableContainer.MoveTo(targetRect.Location, duration, Easing.OutQuart);
+            sizableContainer.ResizeTo(targetRect.Size, duration, Easing.OutQuart);
 
             // Of note, this will not work great in the case of nested ScalingContainers where multiple are applying corner radius.
             // Masking and corner radius should likely only be applied at one point in the full game stack to fix this.
             // An example of how this can occur is when the skin editor is visible and the game screen scaling is set to "Everything".
-            sizableContainer.TransformTo(nameof(CornerRadius), requiresMasking ? corner_radius : 0, TRANSITION_DURATION, requiresMasking ? Easing.OutQuart : Easing.None)
+            double cornerDuration = applyFixedAspectRatio ? 0 : duration;
+            sizableContainer.TransformTo(nameof(CornerRadius), requiresCornerRadius ? corner_radius : 0f, cornerDuration, requiresCornerRadius ? Easing.OutQuart : Easing.None)
                             .OnComplete(_ => { sizableContainer.Masking = requiresMasking; });
+
+            if (!initialUpdateComplete)
+            {
+                sizableContainer.FinishTransforms();
+                backgroundStack?.FinishTransforms();
+            }
 
             // when "everything" scaling mode is active, tablets are expected to constrain output area to the scaled size of the game
             if (tabletHandler != null)
@@ -240,6 +312,10 @@ namespace osu.Game.Graphics.Containers
         private partial class ScalingBackgroundScreen : BackgroundScreenDefault
         {
             protected override bool AllowStoryboardBackground => false;
+
+            // The layout dim background looks up layout-background first (falling back to menu-background),
+            // so a skin can ship a different image for this layer.
+            protected override string SkinBackgroundLookupName => @"layout-background";
 
             public override void OnEntering(ScreenTransitionEvent e)
             {

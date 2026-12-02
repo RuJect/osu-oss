@@ -37,6 +37,9 @@ namespace osu.Game.Tests.Visual
         [Cached]
         protected ScreenFooter ScreenFooter { get; private set; }
 
+        [Cached]
+        protected ScreenFrontLayer ScreenFrontLayer { get; private set; }
+
         protected ScalingContainer ScalingContainer { get; private set; }
 
         protected ScreenTestScene()
@@ -69,7 +72,9 @@ namespace osu.Game.Tests.Visual
                             screenStackFooter = new ScreenStackFooter(Stack, backReceptor)
                             {
                                 BackButtonPressed = BackButtonPressed,
-                            }
+                            },
+                            // as in OsuGame: screen content drawn above the footer.
+                            ScreenFrontLayer = new ScreenFrontLayer(),
                         }
                     }
                 }

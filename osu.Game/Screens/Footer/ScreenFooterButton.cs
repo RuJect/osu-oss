@@ -69,6 +69,11 @@ namespace osu.Game.Screens.Footer
             set => text.Text = value;
         }
 
+        /// <summary>
+        /// Optional routing for buttons whose presentation can select a different overlay at runtime.
+        /// </summary>
+        public Action? ToggleOverlay { get; init; }
+
         public new Action? Action
         {
             set

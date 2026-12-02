@@ -1,5 +1,5 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
 
 using System.Linq;
 using osu.Framework.Allocation;
@@ -25,6 +25,7 @@ using osu.Game.Online.API;
 using osu.Game.Overlays;
 using osuTK;
 using osuTK.Graphics;
+using osuTK.Input;
 
 namespace osu.Game.Screens.Select
 {
@@ -56,6 +57,11 @@ namespace osu.Game.Screens.Select
 
         private Container contentPaddingContainer = null!;
         protected Container Content { get; private set; } = null!;
+        private IBindable<bool> legacySongSelect = null!;
+
+        protected bool IsLegacySongSelect => legacySongSelect.Value;
+
+        protected bool IsLegacySongSelectAppearance => legacySongSelect.Value && (this is PanelBeatmap || this is PanelBeatmapStandalone);
 
         public Drawable Background
         {
@@ -110,8 +116,15 @@ namespace osu.Game.Screens.Select
 
         protected virtual int? RepresentedBeatmapSetId => null;
 
+        protected BeatmapCarousel? Carousel => carousel;
+
+        /// <summary>
+        /// whether the legacy song select shows each beatmap set as one panel until it is expanded.
+        /// </summary>
+        protected bool LegacySetsCollapsed => carousel?.LegacySetsCollapsed == true;
+
         [BackgroundDependencyLoader]
-        private void load(OverlayColourProvider colourProvider, OsuColour colours)
+        private void load(OverlayColourProvider colourProvider, OsuColour colours, OsuConfigManager config)
         {
             Anchor = Anchor.TopRight;
             Origin = Anchor.TopRight;
@@ -181,6 +194,8 @@ namespace osu.Game.Screens.Select
                     new HoverSounds(),
                 }
             };
+
+            legacySongSelect = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
         }
 
         public partial class PulsatingBox : BeatSyncedContainer
@@ -285,7 +300,12 @@ namespace osu.Game.Screens.Select
 
             KeyboardSelected.BindValueChanged(selected =>
             {
-                if (selected.NewValue)
+                if (IsLegacySongSelectAppearance)
+                {
+                    keyboardSelectionLayer.FadeOut();
+                    OnLegacyKeyboardSelectedChanged();
+                }
+                else if (selected.NewValue)
                 {
                     keyboardSelectionLayer.FadeIn(80, Easing.Out)
                                           .Then()
@@ -304,11 +324,15 @@ namespace osu.Game.Screens.Select
             highlightFavouriteBeatmapSets.BindValueChanged(_ => updateFavouriteState());
 
             updateFavouriteState();
+
+            legacySongSelect.BindValueChanged(_ => updateLegacyAppearance(), true);
         }
 
         protected override void PrepareForUse()
         {
             base.PrepareForUse();
+
+            Height = item?.DrawHeight ?? Height;
 
             // Slightly offset the flash animation based on the panel depth.
             // This assumes a minimum depth of -2 (groups).
@@ -320,8 +344,13 @@ namespace osu.Game.Screens.Select
             updateSelectedState(animated: false);
             updateFavouriteState();
 
+            updateLegacyAppearance();
+
             this.FadeIn(DURATION, Easing.OutQuint);
         }
+
+        private const float right_click_drag_threshold = 10f;
+        private bool rightMouseDownOnPanel;
 
         protected override void FreeAfterUse()
         {
@@ -329,10 +358,50 @@ namespace osu.Game.Screens.Select
 
             Hide();
 
+            rightMouseDownOnPanel = false;
+
             // Important to set this to null to handle reuse scenarios correctly, see `Item` implementation.
             item = null;
 
             updateFavouriteState();
+        }
+
+        protected override bool OnMouseDown(MouseDownEvent e)
+        {
+            if (IsLegacySongSelect && e.Button == MouseButton.Right && item != null)
+            {
+                rightMouseDownOnPanel = true;
+                return true;
+            }
+
+            return base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseUp(MouseUpEvent e)
+        {
+            if (e.Button == MouseButton.Right && rightMouseDownOnPanel)
+            {
+                rightMouseDownOnPanel = false;
+
+                if (IsLegacySongSelect
+                    && item != null
+                    && ReceivePositionalInputAt(e.ScreenSpaceMousePosition)
+                    && Vector2.DistanceSquared(e.ScreenSpaceMouseDownPosition, e.ScreenSpaceMousePosition) <= right_click_drag_threshold * right_click_drag_threshold)
+                {
+                    OnLegacyRightClick();
+                }
+            }
+
+            base.OnMouseUp(e);
+        }
+
+        /// <summary>
+        /// called when this panel is right-clicked without dragging in legacy song select.
+        /// </summary>
+        protected virtual void OnLegacyRightClick()
+        {
+            if (item != null)
+                carousel?.Activate(item);
         }
 
         protected override bool OnClick(ClickEvent e)
@@ -371,6 +440,14 @@ namespace osu.Game.Screens.Select
         {
             bool selectedOrExpanded = Expanded.Value || Selected.Value;
 
+            if (IsLegacySongSelectAppearance)
+            {
+                TopLevelContent.EdgeEffect = default;
+                TopLevelContent.FadeEdgeEffectTo(Color4.Transparent, animated ? DURATION : 0, Easing.OutQuint);
+                selectionLayer.FadeOut(animated ? 200 : 0, Easing.OutQuint);
+                return;
+            }
+
             var edgeEffectColour = accentColour ?? Color4Extensions.FromHex(@"4EBFFF");
 
             if (selectedOrExpanded)
@@ -403,6 +480,13 @@ namespace osu.Game.Screens.Select
 
         private void updateXOffset(bool animated = true)
         {
+            // the legacy song select carousel places its panels (including group headers) itself, as tree does.
+            if (legacySongSelect.Value)
+            {
+                TopLevelContent.MoveToX(0, animated ? DURATION : 0, Easing.OutQuint);
+                return;
+            }
+
             float x = PanelXOffset + CORNER_RADIUS;
 
             if (!Expanded.Value && !Selected.Value)
@@ -421,9 +505,23 @@ namespace osu.Game.Screens.Select
 
         protected override bool OnHover(HoverEvent e)
         {
-            hoverLayer.FadeIn(100, Easing.OutQuint);
+            if (IsLegacySongSelectAppearance)
+                OnLegacyHovered();
+            else
+                hoverLayer.FadeIn(100, Easing.OutQuint);
+
             return true;
         }
+
+        /// <summary>
+        /// called when the legacy song select appearance is active and this panel is hovered.
+        /// </summary>
+        protected virtual void OnLegacyHovered() { }
+
+        /// <summary>
+        /// called when the legacy song select appearance is active and <see cref="KeyboardSelected"/> changes.
+        /// </summary>
+        protected virtual void OnLegacyKeyboardSelectedChanged() { }
 
         protected override void OnHoverLost(HoverLostEvent e)
         {
@@ -434,10 +532,34 @@ namespace osu.Game.Screens.Select
         protected override void Update()
         {
             base.Update();
-            contentPaddingContainer.Padding = contentPaddingContainer.Padding with { Left = iconContainer.DrawWidth };
+            contentPaddingContainer.Padding = contentPaddingContainer.Padding with { Left = IsLegacySongSelectAppearance ? 0 : iconContainer.DrawWidth };
+        }
+
+        protected virtual void OnLegacyAppearanceChanged(bool legacy) { }
+
+        private void updateLegacyAppearance()
+        {
+            bool legacy = IsLegacySongSelectAppearance;
+
+            TopLevelContent.CornerRadius = legacy ? 0 : CORNER_RADIUS;
+            Content.CornerRadius = legacy ? 0 : CORNER_RADIUS;
+            iconContainer.FadeTo(legacy ? 0 : 1, 100, Easing.OutQuint);
+            contentPaddingContainer.Padding = contentPaddingContainer.Padding with { Left = legacy ? 0 : iconContainer.DrawWidth };
+
+            if (legacy)
+                keyboardSelectionLayer.FadeOut();
+            else if (KeyboardSelected.Value)
+                keyboardSelectionLayer.FadeTo(0.5f);
+
+            updateSelectedState(animated: false);
+            updateXOffset(animated: false);
+            OnLegacyAppearanceChanged(legacy);
         }
 
         public abstract MenuItem[]? ContextMenuItems { get; }
+
+        // Carousel has no floating context menu; right-click on a panel selects it and opens legacy beatmap options instead.
+        MenuItem[]? IHasContextMenu.ContextMenuItems => legacySongSelect.Value ? null : ContextMenuItems;
 
         #region ICarouselPanel
 
@@ -472,8 +594,22 @@ namespace osu.Game.Screens.Select
 
         public double DrawYPosition { get; set; }
 
+        /// <summary>
+        /// the item <see cref="LegacyTreeX"/> was computed for, set by the legacy song select carousel.
+        /// </summary>
+        internal CarouselItem? LegacyTreeItem { get; set; }
+
+        /// <summary>
+        /// the x position the legacy song select carousel eases this panel along.
+        /// </summary>
+        internal float LegacyTreeX { get; set; }
+
         public virtual void Activated()
         {
+            // Tree only selects or starts the clicked item (BeatmapTreeManager.onClickUp); nothing flashes over it.
+            if (IsLegacySongSelectAppearance)
+                return;
+
             activationFlash.FadeOutFromOne(1000, Easing.OutQuint);
         }
 

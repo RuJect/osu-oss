@@ -31,6 +31,7 @@ namespace osu.Game.Overlays.Settings.Sections
                 new CursorTrailSettingsSubsection(),
                 new GhostingSettingsSubsection(),
                 new SongSelectSettings(),
+                new LegacySongSelectSettings(),
                 new BackgroundEffectsSettings(),
                 new NotificationSettings(),
                 new ThemeSettingsSubsection(),
