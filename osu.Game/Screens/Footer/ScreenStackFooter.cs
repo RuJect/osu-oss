@@ -58,7 +58,7 @@ namespace osu.Game.Screens.Footer
         private SkinManager skins { get; set; } = null!;
 
         [Resolved]
-        private OsuConfigManager config { get; set; } = null!;
+        private SpecialConfigManager config { get; set; } = null!;
 
         [Resolved]
         private IBindable<WorkingBeatmap> beatmap { get; set; } = null!;
@@ -107,12 +107,12 @@ namespace osu.Game.Screens.Footer
 
             // Rebuild the legacy footer when the "skin the footer" toggle changes so it
             // applies live (it reads the setting once at construction).
-            footerUseSkin = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
+            footerUseSkin = config.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
             footerUseSkin.BindValueChanged(_ => onSkinChanged());
 
             // The standalone "Legacy footer" toggle only flips whether the footer is mounted, so a plain
             // updateLegacyFooter (lazy-load + fade) is enough - no full skin teardown needed.
-            legacyFooterStandalone = config.GetBindable<bool>(OsuSetting.LegacySongSelectFooter);
+            legacyFooterStandalone = config.GetBindable<bool>(SpecialSetting.LegacySongSelectFooter);
             legacyFooterStandalone.BindValueChanged(_ => updateLegacyFooter());
 
             // When an overlay (mod select etc.) takes/leaves the footer, the legacy

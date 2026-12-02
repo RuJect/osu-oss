@@ -8,11 +8,9 @@ using osu.Framework.Configuration;
 using osu.Framework.Configuration.Tracking;
 using osu.Framework.Extensions;
 using osu.Framework.Extensions.LocalisationExtensions;
-using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps.Drawables.Cards;
-using osu.Game.Graphics.Cursor;
 using osu.Game.Input;
 using osu.Game.Input.Bindings;
 using osu.Game.Localisation;
@@ -35,16 +33,6 @@ namespace osu.Game.Configuration
         public OsuConfigManager(Storage storage)
             : base(storage)
         {
-            // Merge the short-lived gameplay-only preference into the shared skin ratio.
-            // Preserve an explicit selection ratio when both were configured, and consume the old value once.
-            var previousGameplayRatio = Get<LegacySongSelectAspectRatio>(OsuSetting.GameplayAspectRatio);
-            if (previousGameplayRatio != LegacySongSelectAspectRatio.FollowWindow)
-            {
-                if (Get<LegacySongSelectAspectRatio>(OsuSetting.LegacySongSelectAspectRatio) == LegacySongSelectAspectRatio.FollowWindow)
-                    SetValue(OsuSetting.LegacySongSelectAspectRatio, previousGameplayRatio);
-
-                SetValue(OsuSetting.GameplayAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
-            }
         }
 
         protected override void InitialiseDefaults()
@@ -80,17 +68,8 @@ namespace osu.Game.Configuration
 
             SetDefault(OsuSetting.SongSelectBackgroundBlur, false);
 
-            SetDefault(OsuSetting.LegacyFooterUseSkin, false);
-            SetDefault(OsuSetting.LegacySongSelectFooter, false);
-            SetDefault(OsuSetting.LegacyFont, false);
-            SetDefault(OsuSetting.LegacyModSelect, false);
-            SetDefault(OsuSetting.LegacySongSelectAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
-            // Kept only to migrate the earlier gameplay-only preference into LegacySongSelectAspectRatio.
-            SetDefault(OsuSetting.GameplayAspectRatio, LegacySongSelectAspectRatio.FollowWindow);
-
             // Online settings
             SetDefault(OsuSetting.Username, string.Empty);
-            SetDefault(OsuSetting.SelectedServerId, "bancho");
             SetDefault(OsuSetting.Token, string.Empty);
 
             SetDefault(OsuSetting.AutomaticallyDownloadMissingBeatmaps, true);
@@ -143,39 +122,6 @@ namespace osu.Game.Configuration
             SetDefault(OsuSetting.MouseDisableButtons, false);
             SetDefault(OsuSetting.MouseDisableWheel, false);
             SetDefault(OsuSetting.ConfineMouseMode, OsuConfineMouseMode.DuringGameplay);
-
-            SetDefault(OsuSetting.CursorTrailEnabled, true);
-            SetDefault(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
-            SetDefault(OsuSetting.CursorTrailColourMode, CursorTrailColourMode.Skin);
-            SetDefault(OsuSetting.CursorTrailPrimaryColour, Colour4.White);
-            SetDefault(OsuSetting.CursorTrailSecondaryColour, Colour4.White);
-            SetDefault(OsuSetting.CursorTrailGradientMode, CursorTrailGradientMode.PerPart);
-            SetDefault(OsuSetting.CursorTrailGradientDirection, CursorTrailGradientDirection.Horizontal);
-            SetDefault(OsuSetting.CursorTrailOpacity, 1f, 0, 1, 0.01f);
-            SetDefault(OsuSetting.CursorTrailLength, 1f, 0.1f, 5, 0.05f);
-            SetDefault(OsuSetting.CursorTrailDensity, 1f, 0.1f, 5, 0.05f);
-            SetDefault(OsuSetting.CursorTrailPartScale, 1f, 0.1f, 5, 0.05f);
-            SetDefault(OsuSetting.CursorTrailFadeExponent, 1f, 0.1f, 5, 0.05f);
-            SetDefault(OsuSetting.CursorTrailBlendMode, CursorTrailBlendMode.Skin);
-            SetDefault(OsuSetting.CursorTrailRotationMode, CursorTrailOverrideMode.Skin);
-            SetDefault(OsuSetting.CursorTrailOrigin, CursorTrailOriginMode.Skin);
-            SetDefault(OsuSetting.CursorTrailInterpolateMovements, CursorTrailOverrideMode.Skin);
-            SetDefault(OsuSetting.CursorTrailAvoidNearCursor, CursorTrailOverrideMode.Skin);
-
-            SetDefault(OsuSetting.CursorGhostingEnabled, false);
-            SetDefault(OsuSetting.CursorGhostingOversample, MotionBlurWeights.DANSER_OVERSAMPLE, 1, 512);
-            SetDefault(OsuSetting.CursorGhostingBlendFrames, MotionBlurWeights.DANSER_BLEND_FRAMES, 2, 512);
-            SetDefault(OsuSetting.CursorGhostingBlendFunction, MotionBlurBlendFunction.GaussSymmetric);
-            SetDefault(OsuSetting.CursorGhostingGaussMultiplier, MotionBlurWeights.DANSER_GAUSS_MULTIPLIER, 0f, 10f, 0.01f);
-            SetDefault(OsuSetting.CursorGhostingOpacity, 1f, 0f, 1f, 0.01f);
-            SetDefault(OsuSetting.CursorGhostingReferenceFps, MotionBlurWeights.DANSER_REFERENCE_FPS, 1, 1000, 1);
-
-            SetDefault(OsuSetting.CursorTrailMotionBlurEnabled, false);
-            SetDefault(OsuSetting.CursorTrailMotionBlurFrames, MotionBlurWeights.DANSER_BLEND_FRAMES, 2, TrailMotionBlurSettings.MAX_FRAMES);
-            SetDefault(OsuSetting.CursorTrailMotionBlurBlendFunction, MotionBlurBlendFunction.GaussSymmetric);
-            SetDefault(OsuSetting.CursorTrailMotionBlurGaussMultiplier, MotionBlurWeights.DANSER_GAUSS_MULTIPLIER, 0f, 10f, 0.01f);
-            SetDefault(OsuSetting.CursorTrailMotionBlurOpacity, 1f, 0f, 1f, 0.01f);
-            SetDefault(OsuSetting.CursorTrailMotionBlurBlendMode, TrailMotionBlurBlendMode.Additive);
 
             SetDefault(OsuSetting.TouchDisableGameplayTaps, false);
 
@@ -453,12 +399,6 @@ namespace osu.Game.Configuration
         BeatmapListingCardSize,
         ToolbarClockDisplayMode,
         SongSelectBackgroundBlur,
-        LegacyFooterUseSkin,
-        LegacySongSelectFooter,
-        LegacyFont,
-        LegacyModSelect,
-        GameplayAspectRatio,
-        LegacySongSelectAspectRatio,
         Version,
         ShowFirstRunSetup,
         ShowConvertedBeatmaps,
@@ -549,46 +489,5 @@ namespace osu.Game.Configuration
         /// </summary>
         PMFriendsOnly,
         HitsoundVolume,
-
-        /// <summary>
-        /// The ID of the server that the user has selected to connect to.
-        /// Only the ID is persisted; the server itself is registered at runtime
-        /// (via plugins, scripts, or the application entry point) and is never
-        /// serialised directly into the configuration.
-        /// </summary>
-        SelectedServerId,
-
-        CursorTrailEnabled,
-        CursorTrailEffect,
-        CursorTrailColourMode,
-        CursorTrailPrimaryColour,
-        CursorTrailSecondaryColour,
-        CursorTrailGradientMode,
-        CursorTrailGradientDirection,
-        CursorTrailOpacity,
-        CursorTrailLength,
-        CursorTrailDensity,
-        CursorTrailPartScale,
-        CursorTrailFadeExponent,
-        CursorTrailBlendMode,
-        CursorTrailRotationMode,
-        CursorTrailOrigin,
-        CursorTrailInterpolateMovements,
-        CursorTrailAvoidNearCursor,
-
-        CursorGhostingEnabled,
-        CursorGhostingOversample,
-        CursorGhostingBlendFrames,
-        CursorGhostingBlendFunction,
-        CursorGhostingGaussMultiplier,
-        CursorGhostingOpacity,
-        CursorGhostingReferenceFps,
-
-        CursorTrailMotionBlurEnabled,
-        CursorTrailMotionBlurFrames,
-        CursorTrailMotionBlurBlendFunction,
-        CursorTrailMotionBlurGaussMultiplier,
-        CursorTrailMotionBlurOpacity,
-        CursorTrailMotionBlurBlendMode,
     }
 }

@@ -532,15 +532,15 @@ namespace osu.Game
             dependencies.Cache(onlineAssetStore = new OnlineAssetCachingStore(Host, realm, CreateOnlineStore()));
 
             dependencies.CacheAs(LocalConfig);
-            LocalConfig.GetBindable<bool>(OsuSetting.LegacyFont).BindValueChanged(e => Screens.Select.LegacyFonts.UseInterFont = e.NewValue, true);
+            SpecialConfig.GetBindable<bool>(SpecialSetting.LegacyFont).BindValueChanged(e => Screens.Select.LegacyFonts.UseInterFont = e.NewValue, true);
             dependencies.CacheAs<IGameplaySettings>(LocalConfig);
 
             dependencies.CacheAs(SpecialConfig);
 
             dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
-            dependencies.Cache(TrailSettings = new CursorTrailSettings(LocalConfig));
-            dependencies.Cache(GhostingSettings = new CursorGhostingSettings(LocalConfig));
-            dependencies.Cache(TrailMotionBlurSettings = new TrailMotionBlurSettings(LocalConfig));
+            dependencies.Cache(TrailSettings = new CursorTrailSettings(SpecialConfig));
+            dependencies.Cache(GhostingSettings = new CursorGhostingSettings(SpecialConfig));
+            dependencies.Cache(TrailMotionBlurSettings = new TrailMotionBlurSettings(SpecialConfig));
 
             InitialiseFonts();
 

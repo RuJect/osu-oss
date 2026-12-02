@@ -73,7 +73,7 @@ namespace osu.Game.Screens.Select
         private bool reclaimedForeignFetch;
 
         [Resolved]
-        private OsuConfigManager config { get; set; } = null!;
+        private SpecialConfigManager config { get; set; } = null!;
 
         /// <summary>Whether the legacy UI (and therefore this leaderboard) is visible right now.</summary>
         private Bindable<bool> legacyActive = null!;
@@ -252,7 +252,7 @@ namespace osu.Game.Screens.Select
 
             inputManager = GetContainingInputManager()!;
 
-            legacyActive = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
+            legacyActive = config.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
 
             scores.BindTo(leaderboardManager.Scores);
             scores.BindValueChanged(_ => updateScores());

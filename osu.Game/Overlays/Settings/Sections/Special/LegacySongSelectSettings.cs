@@ -37,18 +37,18 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         private bool syncingDisplay;
 
         [BackgroundDependencyLoader]
-        private void load(OsuConfigManager config)
+        private void load(SpecialConfigManager config)
         {
-            stableSongSelect = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
-            footerPref = config.GetBindable<bool>(OsuSetting.LegacySongSelectFooter);
-            modSelectPref = config.GetBindable<bool>(OsuSetting.LegacyModSelect);
+            stableSongSelect = config.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
+            footerPref = config.GetBindable<bool>(SpecialSetting.LegacySongSelectFooter);
+            modSelectPref = config.GetBindable<bool>(SpecialSetting.LegacyModSelect);
 
             Children = new Drawable[]
             {
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = UserInterfaceStrings.LegacySongSelect,
-                    Current = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin),
+                    Current = config.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin),
                     HintText = UserInterfaceStrings.LegacySongSelectDescription,
                 })
                 {
@@ -57,7 +57,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsItemV2(new FormEnumDropdown<LegacySongSelectAspectRatio>
                 {
                     Caption = UserInterfaceStrings.LegacySongSelectAspectRatio,
-                    Current = config.GetBindable<LegacySongSelectAspectRatio>(OsuSetting.LegacySongSelectAspectRatio),
+                    Current = config.GetBindable<LegacySongSelectAspectRatio>(SpecialSetting.LegacySongSelectAspectRatio),
                     HintText = UserInterfaceStrings.LegacySongSelectAspectRatioDescription,
                 })
                 {
@@ -75,7 +75,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = UserInterfaceStrings.UseInterFont,
-                    Current = config.GetBindable<bool>(OsuSetting.LegacyFont),
+                    Current = config.GetBindable<bool>(SpecialSetting.LegacyFont),
                     HintText = UserInterfaceStrings.UseInterFontDescription,
                 })
                 {

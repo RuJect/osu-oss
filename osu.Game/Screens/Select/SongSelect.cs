@@ -506,9 +506,9 @@ namespace osu.Game.Screens.Select
                 });
             }
 
-            legacyUi = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
-            legacyModSelectSetting = config.GetBindable<bool>(OsuSetting.LegacyModSelect);
-            legacyFooterStandalone = config.GetBindable<bool>(OsuSetting.LegacySongSelectFooter);
+            legacyUi = specialConfig!.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
+            legacyModSelectSetting = specialConfig.GetBindable<bool>(SpecialSetting.LegacyModSelect);
+            legacyFooterStandalone = specialConfig.GetBindable<bool>(SpecialSetting.LegacySongSelectFooter);
 
             // when the user picks a grouping via the legacy tabs, collapse all groups after the
             // re-group so they see every group closed (stable's "group then Shift+Enter"), instead of

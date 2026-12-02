@@ -47,7 +47,7 @@ namespace osu.Game.Tests.Visual.SongSelect
                 if (statisticsProvider.Parent == null)
                     Add(statisticsProvider);
             });
-            AddStep("enable legacy song select", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy song select", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             ImportBeatmapForRuleset(0);
             LoadSongSelect();
             AddUntilStep("a difficulty is selected", () => Carousel.CurrentBeatmap != null);
@@ -70,7 +70,7 @@ namespace osu.Game.Tests.Visual.SongSelect
             AddStep("place a HUD component over the footer", () => SongSelect.ChildrenOfType<SkinnableContainer>().Single().Add(hud));
             AddUntilStep("HUD drawn above all legacy chrome", () => frontLayer.Children.Count > 2 && frontLayer.Children[^1].Depth == ScreenFrontLayer.Depths.HUD);
             AddAssert("logo stays below the HUD", () => frontLayer.HoldLogoBelow.Value);
-            AddStep("disable legacy", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, false));
+            AddStep("disable legacy", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, false));
             AddUntilStep("HUD back in the screen", () => frontLayer.Children.All(c => c.Depth != ScreenFrontLayer.Depths.HUD));
         }
 
@@ -111,15 +111,15 @@ namespace osu.Game.Tests.Visual.SongSelect
                 if (statisticsProvider.Parent == null)
                     Add(statisticsProvider);
             });
-            AddStep("enable legacy song select", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy song select", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             ImportBeatmapForRuleset(0);
             LoadSongSelect();
             AddUntilStep("legacy top loaded", () => SongSelect.ChildrenOfType<LegacySongSelectTop>().SingleOrDefault()?.IsLoaded == true);
             AddAssert("global footer owns legacy presentation", () => SongSelect.FooterContent.Value.Mode == ScreenFooterContent.FooterMode.Argon && SongSelect.AllowLegacyFooterSkinning);
             AddUntilStep("modern filter hidden", () => !SongSelect.ChildrenOfType<FilterControl>().Single().IsPresent);
-            AddStep("disable legacy live", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, false));
+            AddStep("disable legacy live", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, false));
             AddUntilStep("modern filter restored", () => SongSelect.ChildrenOfType<FilterControl>().Single().Alpha == 1);
-            AddStep("enable legacy live", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy live", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             AddUntilStep("legacy top rebuilt", () => SongSelect.ChildrenOfType<LegacySongSelectTop>().Single().IsLoaded);
             AddUntilStep("modern filter hidden again", () => !SongSelect.ChildrenOfType<FilterControl>().Single().IsPresent);
         }
@@ -250,7 +250,7 @@ namespace osu.Game.Tests.Visual.SongSelect
                 if (statisticsProvider.Parent == null)
                     Add(statisticsProvider);
             });
-            AddStep("enable legacy song select", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy song select", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             AddStep("no grouping", () => Config.SetValue(OsuSetting.SongSelectGroupMode, GroupMode.None));
             SortBy(SortMode.Title);
 
@@ -283,7 +283,7 @@ namespace osu.Game.Tests.Visual.SongSelect
                 if (statisticsProvider.Parent == null)
                     Add(statisticsProvider);
             });
-            AddStep("enable legacy song select", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy song select", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             AddStep("no grouping", () => Config.SetValue(OsuSetting.SongSelectGroupMode, GroupMode.None));
             SortBy(SortMode.Title);
 
@@ -313,7 +313,7 @@ namespace osu.Game.Tests.Visual.SongSelect
                 if (statisticsProvider.Parent == null)
                     Add(statisticsProvider);
             });
-            AddStep("enable legacy song select", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy song select", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             AddStep("no grouping", () => Config.SetValue(OsuSetting.SongSelectGroupMode, GroupMode.None));
             SortBy(SortMode.Title);
 
@@ -364,7 +364,7 @@ namespace osu.Game.Tests.Visual.SongSelect
                 if (statisticsProvider.Parent == null)
                     Add(statisticsProvider);
             });
-            AddStep("enable legacy song select", () => Config.SetValue(OsuSetting.LegacyFooterUseSkin, true));
+            AddStep("enable legacy song select", () => SpecialConfig.SetValue(SpecialSetting.LegacyFooterUseSkin, true));
             SortBy(SortMode.Title);
             GroupBy(GroupMode.RankedStatus);
 

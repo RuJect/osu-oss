@@ -75,7 +75,7 @@ namespace osu.Game.Skinning.Select
         }
 
         [BackgroundDependencyLoader]
-        private void load(ISkinSource skin, OsuConfigManager config, SkinManager skins)
+        private void load(ISkinSource skin, SpecialConfigManager config, SkinManager skins)
         {
             RelativeSizeAxes = Axes.Both;
 
@@ -88,7 +88,7 @@ namespace osu.Game.Skinning.Select
             // The "skin the song select footer" toggle. On: uses the active skin's songselect-bottom
             // plus the skin's selection-* glyphs. Off: a clean, even bar
             // with the bundled classic buttons.
-            bool useSkin = config.Get<bool>(OsuSetting.LegacyFooterUseSkin);
+            bool useSkin = config.Get<bool>(SpecialSetting.LegacyFooterUseSkin);
 
             // null = take the current skin's textures so skinned footers show, otherwise the
             // bundled classic ones. The per-texture fallback to classic lives in LegacyFooterButton, and each

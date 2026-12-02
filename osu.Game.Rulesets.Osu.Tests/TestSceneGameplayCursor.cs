@@ -43,6 +43,9 @@ namespace osu.Game.Rulesets.Osu.Tests
         [Resolved]
         private OsuConfigManager config { get; set; }
 
+        [Resolved]
+        private SpecialConfigManager specialConfig { get; set; }
+
         private OsuRulesetConfigManager rulesetConfig;
 
         private Drawable background;
@@ -52,8 +55,8 @@ namespace osu.Game.Rulesets.Osu.Tests
         [SetUp]
         public void SetUp() => Schedule(() =>
         {
-            config.SetValue(OsuSetting.CursorGhostingEnabled, false);
-            config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false);
+            specialConfig.SetValue(SpecialSetting.CursorGhostingEnabled, false);
+            specialConfig.SetValue(SpecialSetting.CursorTrailMotionBlurEnabled, false);
         });
 
         public TestSceneGameplayCursor()
@@ -128,11 +131,11 @@ namespace osu.Game.Rulesets.Osu.Tests
         [Test]
         public void TestCursorEffectUsesGameplaySkin()
         {
-            AddStep("select Cursor", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR));
+            AddStep("select Cursor", () => specialConfig.SetValue(SpecialSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR));
             AddStep("load cursor with custom skin", () => loadContent(false, () => new SkinProvidingContainer(new TopLeftCursorSkin(provideCursor: true))));
             AddAssert("trail drawn behind cursor", () => lastContainer.ChildrenOfType<CursorTrailContainer>().Single().Depth > lastContainer.ActiveCursor.Depth);
             AddUntilStep("cursor and trail use the custom visual", () => lastContainer.ChildrenOfType<TestCursor>().Count() == 2);
-            AddStep("restore trail effect", () => config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN));
+            AddStep("restore trail effect", () => specialConfig.SetValue(SpecialSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN));
         }
 
         [Test]
@@ -142,7 +145,7 @@ namespace osu.Game.Rulesets.Osu.Tests
 
             AddStep("load content", () => loadContent(false));
 
-            AddStep("enable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, true));
+            AddStep("enable ghosting", () => specialConfig.SetValue(SpecialSetting.CursorGhostingEnabled, true));
 
             AddUntilStep("ghosting loaded", () =>
             {
@@ -155,7 +158,7 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddStep("disable stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
             AddAssert("ghosting unaffected by stock trail", () => ghosting.Active);
 
-            AddStep("disable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
+            AddStep("disable ghosting", () => specialConfig.SetValue(SpecialSetting.CursorGhostingEnabled, false));
             AddStep("restore stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
         }
 
@@ -172,7 +175,7 @@ namespace osu.Game.Rulesets.Osu.Tests
                 return trailContainer != null;
             });
 
-            AddStep("enable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, true));
+            AddStep("enable trail motion blur", () => specialConfig.SetValue(SpecialSetting.CursorTrailMotionBlurEnabled, true));
 
             AddUntilStep("blur container loaded", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Any());
             AddAssert("trail wrapped by blur", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Single().ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Any());
@@ -184,7 +187,7 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddStep("disable stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
             AddAssert("blur unaffected by stock trail", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Any());
 
-            AddStep("disable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false));
+            AddStep("disable trail motion blur", () => specialConfig.SetValue(SpecialSetting.CursorTrailMotionBlurEnabled, false));
 
             AddUntilStep("blur container removed", () => !trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Any());
             AddAssert("trail still present", () => trailContainer.ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Any());
@@ -213,7 +216,7 @@ namespace osu.Game.Rulesets.Osu.Tests
                 }));
             }));
 
-            AddStep("enable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, true));
+            AddStep("enable trail motion blur", () => specialConfig.SetValue(SpecialSetting.CursorTrailMotionBlurEnabled, true));
 
             AddUntilStep("blur loaded", () =>
             {
@@ -224,7 +227,7 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddAssert("blur layout is smaller than screen", () => blur.Parent!.ScreenSpaceDrawQuad.AABBFloat.Width < getRoot(blur).ScreenSpaceDrawQuad.AABBFloat.Width);
             AddAssert("blur buffer covers whole screen", () => blur.ScreenSpaceDrawQuad.AABBFloat == getRoot(blur).ScreenSpaceDrawQuad.AABBFloat);
 
-            AddStep("disable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false));
+            AddStep("disable trail motion blur", () => specialConfig.SetValue(SpecialSetting.CursorTrailMotionBlurEnabled, false));
 
             static Drawable getRoot(Drawable drawable)
             {
@@ -242,9 +245,9 @@ namespace osu.Game.Rulesets.Osu.Tests
 
             AddStep("load custom trail", () =>
             {
-                config.SetValue(OsuSetting.CursorTrailEnabled, true);
-                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.RAINBOW);
-                config.SetValue(OsuSetting.CursorTrailOpacity, 0.5f);
+                specialConfig.SetValue(SpecialSetting.CursorTrailEnabled, true);
+                specialConfig.SetValue(SpecialSetting.CursorTrailEffect, CursorTrailEffectRegistry.RAINBOW);
+                specialConfig.SetValue(SpecialSetting.CursorTrailOpacity, 0.5f);
                 rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
                 loadContent(false);
             });
@@ -256,7 +259,7 @@ namespace osu.Game.Rulesets.Osu.Tests
             });
             AddAssert("custom appearance applied", () => trailContainer.ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Single().Opacity == 0.5f);
 
-            AddStep("disable custom trail", () => config.SetValue(OsuSetting.CursorTrailEnabled, false));
+            AddStep("disable custom trail", () => specialConfig.SetValue(SpecialSetting.CursorTrailEnabled, false));
 
             AddUntilStep("stock trail used", () =>
             {
@@ -272,9 +275,9 @@ namespace osu.Game.Rulesets.Osu.Tests
 
             AddStep("restore trail settings", () =>
             {
-                config.SetValue(OsuSetting.CursorTrailEnabled, true);
-                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
-                config.SetValue(OsuSetting.CursorTrailOpacity, 1f);
+                specialConfig.SetValue(SpecialSetting.CursorTrailEnabled, true);
+                specialConfig.SetValue(SpecialSetting.CursorTrailEffect, CursorTrailEffectRegistry.SKIN);
+                specialConfig.SetValue(SpecialSetting.CursorTrailOpacity, 1f);
                 rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true);
             });
         }
