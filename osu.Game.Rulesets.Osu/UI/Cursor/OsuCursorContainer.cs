@@ -31,6 +31,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private readonly CursorTrailContainer cursorTrail;
 
+        private readonly CursorGhosting cursorGhosting;
+
         private readonly CursorRippleVisualiser rippleVisualiser;
 
         public OsuCursorContainer()
@@ -40,6 +42,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                 RelativeSizeAxes = Axes.Both,
                 Children = new Drawable[]
                 {
+                    cursorGhosting = new CursorGhosting(OsuCursor.CreateTrailVisual) { Depth = 2 },
                     cursorTrail = new CursorTrailContainer { Depth = 1, CreateCursorVisual = OsuCursor.CreateTrailVisual },
                     rippleVisualiser = new CursorRippleVisualiser(),
                     new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorParticles), confineMode: ConfineMode.NoScaling),
@@ -65,6 +68,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
                 rippleVisualiser.CursorScale = newScale;
                 cursorTrail.CursorScale = newScale;
+                cursorGhosting.CursorScale = newScale;
             }, true);
         }
 
@@ -84,6 +88,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
             cursorTrail.NewPartScale = ActiveCursor.CurrentExpandedScale;
             cursorTrail.PartRotation = ActiveCursor.CurrentRotation;
+
+            cursorGhosting.NewPartScale = ActiveCursor.CurrentExpandedScale;
+            cursorGhosting.PartRotation = ActiveCursor.CurrentRotation;
         }
 
         public bool OnPressed(KeyBindingPressEvent<OsuAction> e)
@@ -119,12 +126,16 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         protected override void PopIn()
         {
+            cursorGhosting.Reset();
+
             fadeContainer.FadeTo(1, 300, Easing.OutQuint);
             ActiveCursor.ScaleTo(1f, 400, Easing.OutQuint);
         }
 
         protected override void PopOut()
         {
+            cursorGhosting.Reset();
+
             fadeContainer.FadeTo(0.05f, 450, Easing.OutQuint);
             ActiveCursor.ScaleTo(0.8f, 450, Easing.OutQuint);
         }
