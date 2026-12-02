@@ -23,7 +23,7 @@ namespace osu.Game.Rulesets.Osu.Tests
         public void TestOfflineCompilation(CrossCompileTarget target)
         {
             using var framework =
-                new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(osu.Framework.Game).Assembly),
+                new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(Framework.Game).Assembly),
                     "Resources/Shaders");
             using var ruleset = new NamespacedResourceStore<byte[]>(new OsuRuleset().CreateResourceStore(), "Shaders");
 
@@ -42,7 +42,7 @@ namespace osu.Game.Rulesets.Osu.Tests
                 string text = "#version 450\n" + expand("Internal/sh_GlobalUniforms.h") + "\n" + expand(name);
                 var sets = new Regex(@"set\s*=\s*(-?\d+)");
                 int minimum = sets.Matches(text).Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))
-                    .Min();
+                                  .Min();
                 return sets.Replace(text,
                     m => $"set = {int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - minimum}");
             }

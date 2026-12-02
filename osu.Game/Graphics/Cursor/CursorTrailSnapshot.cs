@@ -36,6 +36,7 @@ namespace osu.Game.Graphics.Cursor
         {
             if (visual.Rotation == rotation)
                 return;
+
             visual.Rotation = rotation;
             drawVersion++;
             Invalidate(Invalidation.DrawNode);

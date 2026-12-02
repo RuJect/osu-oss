@@ -510,7 +510,7 @@ namespace osu.Game.Graphics.Cursor
             }
 
             private void addQuad(IRenderer renderer, IVertexBatch<TexturedVertex2D> batch, Vector2 position,
-                Vector2 partSize, RectangleF textureRect, Color4 colour, float sin, float cos)
+                                 Vector2 partSize, RectangleF textureRect, Color4 colour, float sin, float cos)
             {
                 Vector2 halfSize = partSize * newPartScale * cursorScale * 0.5f;
 

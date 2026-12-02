@@ -57,7 +57,9 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
         {
             base.Update();
             bool spinning = spin && SkinRotationEnabled;
-            if (spinning == wasSpinning) return;
+            if (spinning == wasSpinning)
+                return;
+
             wasSpinning = spinning;
             if (spinning)
                 ExpandTarget.Spin(REVOLUTION_DURATION, RotationDirection.Clockwise);
@@ -68,7 +70,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
         public override void Expand()
         {
             ExpandTarget?.ScaleTo(released_scale)
-                .ScaleTo(pressed_scale, 100, Easing.Out);
+                        .ScaleTo(pressed_scale, 100, Easing.Out);
         }
 
         public override void Contract()
