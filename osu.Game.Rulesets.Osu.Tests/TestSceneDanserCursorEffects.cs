@@ -1,0 +1,89 @@
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System;
+using System.Linq;
+using NUnit.Framework;
+using osu.Framework.Allocation;
+using osu.Framework.Graphics;
+using osu.Framework.Testing;
+using osu.Framework.Testing.Input;
+using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
+using osu.Game.Rulesets.Osu.UI.Cursor;
+using osuTK.Input;
+
+namespace osu.Game.Rulesets.Osu.Tests
+{
+    public partial class TestSceneDanserCursorEffects : OsuSkinnableTestScene
+    {
+        [Cached]
+        private readonly SpecialConfigManager specialConfig =
+            new SpecialConfigManager(new TemporaryNativeStorage($"danser-cursor-{Guid.NewGuid():N}"));
+
+        [Resolved] private OsuConfigManager config { get; set; } = null!;
+
+        private OsuCursorContainer cursor = null!;
+        private ManualInputManager inputManager = null!;
+
+        private CursorEffectContainer effects =>
+            cursor.ChildrenOfType<CursorEffectContainer>().Single(e => e.SimulationEnabled);
+
+        private void loadCursor()
+        {
+            Clear();
+            Add(inputManager = new ManualInputManager
+            {
+                RelativeSizeAxes = Axes.Both,
+                Child = new OsuInputManager(new OsuRuleset().RulesetInfo)
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    Child = cursor = new OsuCursorContainer(),
+                },
+            });
+            cursor.Show();
+        }
+
+        [Test]
+        public void TestTwoButtonsAndSnapshots()
+        {
+            AddStep("enable cursor snapshots", () =>
+            {
+                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR);
+                config.SetValue(OsuSetting.CursorGhostingEnabled, true);
+                loadCursor();
+            });
+            AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddUntilStep("expanded", () => effects.ExpandedScale > 1.2f);
+            AddStep("hold X", () => inputManager.PressKey(Key.X));
+            AddStep("release Z", () => inputManager.ReleaseKey(Key.Z));
+            AddAssert("still held", () => effects.Pressed);
+            AddStep("release X", () => inputManager.ReleaseKey(Key.X));
+            AddUntilStep("contracted", () => Math.Abs(effects.ExpandedScale - 1) < 0.001f);
+            AddAssert("only live cursor simulates",
+                () => cursor.ChildrenOfType<CursorEffectContainer>().Count(e => e.SimulationEnabled) == 1);
+        }
+
+        [Test]
+        public void TestLiveDisable()
+        {
+            AddStep("load cursor", loadCursor);
+            AddStep("disable effects", () =>
+            {
+                specialConfig.SetValue(SpecialSetting.CursorScalingMode, CursorScalingMode.Off);
+                specialConfig.SetValue(SpecialSetting.CursorRotationMode, CursorRotationMode.Off);
+                specialConfig.SetValue(SpecialSetting.CursorDeformationEnabled, false);
+            });
+            AddStep("press mouse", () => inputManager.PressButton(MouseButton.Left));
+            AddAssert("unit scale", () => effects.ExpandedScale == 1);
+            AddAssert("no rotation", () => effects.EffectRotation == 0);
+            AddStep("release mouse", () => inputManager.ReleaseButton(MouseButton.Left));
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            specialConfig.Dispose();
+            base.Dispose(isDisposing);
+        }
+    }
+}

@@ -1,7 +1,8 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
@@ -12,6 +13,8 @@ namespace osu.Game.Graphics.Cursor
 {
     public partial class DefaultCursorRipple : CircularContainer
     {
+        private readonly Bindable<float> thickness = new BindableFloat(3);
+
         public DefaultCursorRipple()
         {
             Size = new Vector2(128);
@@ -24,7 +27,8 @@ namespace osu.Game.Graphics.Cursor
         [BackgroundDependencyLoader]
         private void load(SpecialConfigManager? config)
         {
-            config?.GetBindable<float>(SpecialSetting.CursorRippleThickness).BindValueChanged(v => BorderThickness = v.NewValue, true);
+            config?.BindWith(SpecialSetting.CursorRippleThickness, thickness);
+            thickness.BindValueChanged(v => BorderThickness = v.NewValue, true);
         }
     }
 }

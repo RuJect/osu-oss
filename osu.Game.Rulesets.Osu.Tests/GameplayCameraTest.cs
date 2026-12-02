@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using NUnit.Framework;
@@ -43,7 +43,8 @@ namespace osu.Game.Rulesets.Osu.Tests
         {
             Vector2 tilt = new Vector2(x, y);
             Vector2 follow = new Vector2(0.08f, -0.06f);
-            foreach (Vector2 point in new[] { Vector2.Zero, new Vector2(-1, -0.375f), new Vector2(1, 0.375f), new Vector2(1.7f, 0.5f) })
+            foreach (Vector2 point in new[]
+                         { Vector2.Zero, new Vector2(-1, -0.375f), new Vector2(1, 0.375f), new Vector2(1.7f, 0.5f) })
             {
                 Vector2 projected = GameplayCameraProjection.Project(point, follow, tilt);
                 Vector2 restored = GameplayCameraProjection.Unproject(projected, follow, tilt);
@@ -61,7 +62,9 @@ namespace osu.Game.Rulesets.Osu.Tests
             Vector2 follow = new Vector2(0.08f, 0.06f);
             Vector2 projected = GameplayCameraProjection.Project(point, follow, tilt);
             Vector2 distorted = GameplayCameraProjection.Distort(projected, strength);
-            Vector2 restored = GameplayCameraProjection.Unproject(GameplayCameraProjection.Undistort(distorted, strength), follow, tilt);
+            Vector2 restored =
+                GameplayCameraProjection.Unproject(GameplayCameraProjection.Undistort(distorted, strength), follow,
+                    tilt);
             Assert.That(Vector2.Distance(restored, point), Is.LessThan(1e-5));
             Assert.That(GameplayCameraProjection.Undistort(Vector2.Zero, strength), Is.EqualTo(Vector2.Zero));
         }

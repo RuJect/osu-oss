@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Bindables;
@@ -7,11 +7,11 @@ using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Configuration;
 using osu.Game.Rulesets.UI;
-using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Osu.Configuration
 {
-    public class OsuRulesetConfigManager : RulesetConfigManager<OsuRulesetSetting>, ICursorTrailConfig, ICursorEffectsConfig
+    public class OsuRulesetConfigManager : RulesetConfigManager<OsuRulesetSetting>, ICursorTrailConfig,
+        ICursorEffectsConfig
     {
         public OsuRulesetConfigManager(SettingsStore? settings, RulesetInfo ruleset, int? variant = null)
             : base(settings, ruleset, variant)
@@ -35,11 +35,13 @@ namespace osu.Game.Rulesets.Osu.Configuration
             SetDefault(OsuRulesetSetting.ReplayAnalysisDisplayLength, 800);
         }
 
-        public Bindable<bool> ShowCursorRipples => GetBindable<bool>(OsuRulesetSetting.ShowCursorRipples);
+        public Bindable<bool> ShowCursorRipples => GetOriginalBindable<bool>(OsuRulesetSetting.ShowCursorRipples);
 
-        public Drawable CreateCursorRipple() => new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorRipple), _ => new DefaultCursorRipple());
+        public Drawable CreateCursorRipple() =>
+            new SkinnableCursorRipple(new OsuSkinComponentLookup(OsuSkinComponents.CursorRipple));
 
-        IBindable<bool> ICursorTrailConfig.ShowCursorTrail => GetOriginalBindable<bool>(OsuRulesetSetting.ShowCursorTrail);
+        IBindable<bool> ICursorTrailConfig.ShowCursorTrail =>
+            GetOriginalBindable<bool>(OsuRulesetSetting.ShowCursorTrail);
     }
 
     public enum OsuRulesetSetting

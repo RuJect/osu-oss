@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -65,17 +65,15 @@ namespace osu.Game.Graphics.Cursor
         private readonly Bindable<bool> trailEnabled = new Bindable<bool>(true);
         private readonly Bindable<bool> showTrail = new Bindable<bool>();
 
-        [Resolved]
-        private SpecialConfigManager? specialConfig { get; set; }
+        [Resolved] private SpecialConfigManager? specialConfig { get; set; }
 
-        [Resolved]
-        private IRulesetConfigCache? rulesetConfigs { get; set; }
+        [Resolved] private IRulesetConfigCache? rulesetConfigs { get; set; }
 
-        [Resolved]
-        private IRulesetStore? rulesetStore { get; set; }
+        [Resolved] private IRulesetStore? rulesetStore { get; set; }
 
         [BackgroundDependencyLoader]
-        private void load(OsuConfigManager config, CursorTrailSettings trailSettings, ScreenshotManager? screenshotManager, AudioManager audio)
+        private void load(OsuConfigManager config, CursorTrailSettings trailSettings,
+            ScreenshotManager? screenshotManager, AudioManager audio)
         {
             cursorRotate = config.GetBindable<bool>(OsuSetting.CursorRotation);
 
@@ -110,8 +108,7 @@ namespace osu.Game.Graphics.Cursor
             showTrail.BindValueChanged(_ => updateTrailState());
         }
 
-        [Resolved]
-        private OsuGame? game { get; set; }
+        [Resolved] private OsuGame? game { get; set; }
 
         private readonly IBindable<bool> lastInputWasMouse = new BindableBool();
         private readonly IBindable<bool> gameActive = new BindableBool(true);
@@ -185,8 +182,10 @@ namespace osu.Game.Graphics.Cursor
 
         private void updateTrailState()
         {
-            trail.FadeTo(visible && useSkinCursor.Value && trailEnabled.Value && showTrail.Value ? 1 : 0, 200, Easing.OutQuint);
+            trail.FadeTo(visible && useSkinCursor.Value && trailEnabled.Value && showTrail.Value ? 1 : 0, 200,
+                Easing.OutQuint);
             ghosting.Active = visible && useSkinCursor.Value;
+            ripples.Alpha = visible && useSkinCursor.Value ? 1 : 0;
         }
 
         private bool getCursorVisibility()
@@ -220,18 +219,21 @@ namespace osu.Game.Graphics.Cursor
                 ripples.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.NewPartScale = skinCursor.CurrentEffectScale;
-                trail.PartRotation = skinCursor.CurrentRotation;
+                trail.PartRotation = skinCursor.DeformationRotation;
+                trail.PartInnerRotation = skinCursor.InnerRotation;
 
                 ghosting.CursorScale = new Vector2(skinCursor.CursorScale);
                 ghosting.NewPartScale = skinCursor.CurrentEffectScale;
-                ghosting.PartRotation = skinCursor.CurrentRotation;
+                ghosting.PartRotation = skinCursor.DeformationRotation;
+                ghosting.PartInnerRotation = skinCursor.InnerRotation;
             }
 
             if (dragRotationState != DragRotationState.NotDragging
                 && Vector2.Distance(positionMouseDown, lastMovePosition) > 60)
             {
                 // make the rotation centre point floating.
-                positionMouseDown = Interpolation.ValueAt(0.04f, positionMouseDown, lastMovePosition, 0, Clock.ElapsedFrameTime);
+                positionMouseDown = Interpolation.ValueAt(0.04f, positionMouseDown, lastMovePosition, 0,
+                    Clock.ElapsedFrameTime);
             }
         }
 
@@ -287,7 +289,8 @@ namespace osu.Game.Graphics.Cursor
                     activeCursor.AdditiveLayer.FadeInFromZero(800, Easing.OutQuint);
                 }
 
-                if (!activeCursor.UsesSkinCursor && cursorRotate.Value && dragRotationState != DragRotationState.Rotating)
+                if (!activeCursor.UsesSkinCursor && cursorRotate.Value &&
+                    dragRotationState != DragRotationState.Rotating)
                 {
                     // if cursor is already rotating don't reset its rotate origin
                     dragRotationState = DragRotationState.DragStarted;
@@ -316,7 +319,8 @@ namespace osu.Game.Graphics.Cursor
 
                 if (dragRotationState != DragRotationState.NotDragging)
                 {
-                    activeCursor.RotateTo(0, 400 * (0.5f + Math.Abs(activeCursor.Rotation / 960)), Easing.OutElasticQuarter);
+                    activeCursor.RotateTo(0, 400 * (0.5f + Math.Abs(activeCursor.Rotation / 960)),
+                        Easing.OutElasticQuarter);
                     dragRotationState = DragRotationState.NotDragging;
                 }
 
@@ -389,7 +393,8 @@ namespace osu.Game.Graphics.Cursor
             }
 
             [BackgroundDependencyLoader]
-            private void load(OsuConfigManager config, SpecialConfigManager? specialConfig, TextureStore textures, OsuColour colour)
+            private void load(OsuConfigManager config, SpecialConfigManager? specialConfig, TextureStore textures,
+                OsuColour colour)
             {
                 this.textures = textures;
                 this.colour = colour;

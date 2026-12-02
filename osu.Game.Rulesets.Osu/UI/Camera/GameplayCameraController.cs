@@ -1,7 +1,6 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System;
 using osu.Game.Graphics.Cursor;
 using osuTK;
 
@@ -29,11 +28,13 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
 
         public void Update(Vector2 target, double seconds, bool spring, double frequency = 3, double damping = 0.75)
         {
-            if (!float.IsFinite(target.X) || !float.IsFinite(target.Y) || !double.IsFinite(seconds) || seconds < 0 || seconds > 0.25)
+            if (!float.IsFinite(target.X) || !float.IsFinite(target.Y) || !double.IsFinite(seconds) || seconds < 0 ||
+                seconds > 0.25)
             {
                 Reset();
                 return;
             }
+
             target = Vector2.Clamp(target, -Vector2.One, Vector2.One);
             if (spring != wasSpring)
             {
@@ -41,6 +42,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
                 y.Reset(Position.Y);
                 wasSpring = spring;
             }
+
             if (spring)
             {
                 x.Update(target.X, seconds, frequency, damping);
