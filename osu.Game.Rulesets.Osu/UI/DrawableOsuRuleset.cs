@@ -60,7 +60,7 @@ namespace osu.Game.Rulesets.Osu.UI
 
             camera.Centre = Playfield.ToScreenSpace(Playfield.DrawSize / 2);
             camera.FieldWidth = Math.Max(1, Playfield.ScreenSpaceDrawQuad.Width);
-            camera.Enabled = specialConfig.Get<bool>(SpecialSetting.CameraFollowEnabled) || specialConfig.Get<bool>(SpecialSetting.CameraTiltEnabled);
+            camera.Enabled = specialConfig.Get<bool>(SpecialSetting.CameraFollowEnabled) || specialConfig.Get<bool>(SpecialSetting.CameraTiltEnabled) || specialConfig.Get<bool>(SpecialSetting.CameraFisheyeEnabled);
             double now = gameplayClock?.CurrentTime ?? Time.Current;
             double seconds = previousCameraTime.HasValue ? (now - previousCameraTime.Value) / 1000 : 0;
             previousCameraTime = now;
@@ -75,6 +75,7 @@ namespace osu.Game.Rulesets.Osu.UI
             else if (!camera.Enabled)
                 camera.Reset();
 
+            camera.Fisheye = specialConfig.Get<bool>(SpecialSetting.CameraFisheyeEnabled) ? specialConfig.Get<float>(SpecialSetting.CameraFisheyeStrength) : 0;
             camera.Tilt = specialConfig.Get<bool>(SpecialSetting.CameraTiltEnabled)
                 ? new Vector2(camera.Position.Y, -camera.Position.X) * (specialConfig.Get<float>(SpecialSetting.CameraTiltLimit) * MathF.PI / 180) : Vector2.Zero;
             camera.Follow = specialConfig.Get<bool>(SpecialSetting.CameraFollowEnabled) ? camera.Position * new Vector2(1, 0.75f) * specialConfig.Get<float>(SpecialSetting.CameraFollowStrength) : Vector2.Zero;

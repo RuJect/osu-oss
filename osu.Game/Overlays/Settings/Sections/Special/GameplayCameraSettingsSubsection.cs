@@ -17,6 +17,8 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             AddRange(new Drawable[]
             {
+                new SettingsCheckbox { LabelText = "Fisheye distortion", Current = config.GetBindable<bool>(SpecialSetting.CameraFisheyeEnabled) },
+                new SettingsSlider<float> { LabelText = "Fisheye strength", Current = config.GetBindable<float>(SpecialSetting.CameraFisheyeStrength), KeyboardStep = 0.01f },
                 new SettingsCheckbox { LabelText = "Perspective tilt", Current = config.GetBindable<bool>(SpecialSetting.CameraTiltEnabled) },
                 new SettingsSlider<float> { LabelText = "Maximum tilt (degrees)", Current = config.GetBindable<float>(SpecialSetting.CameraTiltLimit), KeyboardStep = 0.5f },
                 new SettingsCheckbox { LabelText = "Follow cursor", Current = config.GetBindable<bool>(SpecialSetting.CameraFollowEnabled) },

@@ -51,6 +51,8 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.CursorDeformationStrength, 0.35f, 0f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationLimit, 1.35f, 1f, 3f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationSmoothing, 45.0, 0, 500, 1);
+            SetDefault(SpecialSetting.CameraFisheyeEnabled, forkDefaults);
+            SetDefault(SpecialSetting.CameraFisheyeStrength, 0.08f, 0f, 0.5f, 0.01f);
             SetDefault(SpecialSetting.CameraTiltEnabled, forkDefaults);
             SetDefault(SpecialSetting.CameraTiltLimit, 5f, 0f, 15f, 0.5f);
             SetDefault(SpecialSetting.CameraFollowEnabled, forkDefaults);
@@ -159,6 +161,8 @@ namespace osu.Game.Configuration
         CursorDeformationStrength,
         CursorDeformationLimit,
         CursorDeformationSmoothing,
+        CameraFisheyeEnabled,
+        CameraFisheyeStrength,
         CameraTiltEnabled,
         CameraTiltLimit,
         CameraFollowEnabled,

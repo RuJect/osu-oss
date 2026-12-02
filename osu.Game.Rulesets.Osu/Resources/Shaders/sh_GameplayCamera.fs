@@ -16,7 +16,17 @@ void main(void)
 {
     vec2 uv = (v_TexCoord - v_TexRect.xy) / (v_TexRect.zw - v_TexRect.xy);
     vec2 screen = m_Capture.xy + uv * m_Capture.zw;
-    vec2 q = (screen - m_View.xy) / m_View.z - m_Camera.xy;
+    // Both axes are measured in field widths, preserving circles at any viewport aspect ratio.
+    vec2 p = (screen - m_View.xy) / m_View.z;
+    float radius = length(p);
+    if (radius > 0.000001)
+    {
+        float sourceRadius = radius;
+        for (int i = 0; i < 10; i++)
+            sourceRadius -= (sourceRadius * (1.0 + m_View.w * sourceRadius * sourceRadius) - radius) / (1.0 + 3.0 * m_View.w * sourceRadius * sourceRadius);
+        p *= sourceRadius / radius;
+    }
+    vec2 q = p - m_Camera.xy;
     float sx = sin(m_Camera.z);
     float cx = cos(m_Camera.z);
     float sy = sin(m_Camera.w);

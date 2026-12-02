@@ -12,6 +12,19 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
     /// </summary>
     public static class GameplayCameraProjection
     {
+        public static Vector2 Distort(Vector2 point, float strength) => point * (1 + Math.Clamp(strength, 0, 0.5f) * point.LengthSquared);
+
+        public static Vector2 Undistort(Vector2 point, float strength)
+        {
+            strength = Math.Clamp(strength, 0, 0.5f);
+            float radius = point.Length;
+            if (radius < 1e-6f) return Vector2.Zero;
+            float sourceRadius = radius;
+            for (int i = 0; i < 10; i++)
+                sourceRadius -= (sourceRadius * (1 + strength * sourceRadius * sourceRadius) - radius) / (1 + 3 * strength * sourceRadius * sourceRadius);
+            return point * (sourceRadius / radius);
+        }
+
         public static Vector2 Project(Vector2 point, Vector2 follow, Vector2 tilt)
         {
             float sx = MathF.Sin(tilt.X);

@@ -131,7 +131,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
                 parameters = new Parameters
                 {
                     Capture = new Vector4(DrawRectangle.X, DrawRectangle.Y, DrawRectangle.Width, DrawRectangle.Height),
-                    View = new Vector4(source.camera.Centre.X, source.camera.Centre.Y, source.camera.FieldWidth, 0),
+                    View = new Vector4(source.camera.Centre.X, source.camera.Centre.Y, source.camera.FieldWidth, source.camera.Fisheye),
                     Camera = new Vector4(source.camera.Follow.X, source.camera.Follow.Y, source.camera.Tilt.X, source.camera.Tilt.Y),
                 };
             }
