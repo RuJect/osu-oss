@@ -16,7 +16,22 @@ void main(void)
 {
     vec2 uv = (v_TexCoord - v_TexRect.xy) / (v_TexRect.zw - v_TexRect.xy);
     vec2 screen = m_Capture.xy + uv * m_Capture.zw;
-    vec2 source = screen - m_Camera.xy * m_View.z;
+    vec2 q = (screen - m_View.xy) / m_View.z - m_Camera.xy;
+    float sx = sin(m_Camera.z);
+    float cx = cos(m_Camera.z);
+    float sy = sin(m_Camera.w);
+    float cy = cos(m_Camera.w);
+    float a = cy + q.x * sy / 2.0;
+    float b = sy * sx - q.x * cy * sx / 2.0;
+    float c = q.y * sy / 2.0;
+    float d = cx - q.y * cy * sx / 2.0;
+    float det = a * d - b * c;
+    if (abs(det) < 0.00001)
+    {
+        o_Colour = vec4(0.0);
+        return;
+    }
+    vec2 source = m_View.xy + vec2(q.x * d - b * q.y, a * q.y - c * q.x) / det * m_View.z;
     vec2 sourceUV = (source - m_Capture.xy) / m_Capture.zw;
     if (any(lessThan(sourceUV, vec2(0.0))) || any(greaterThan(sourceUV, vec2(1.0))))
         o_Colour = vec4(0.0);

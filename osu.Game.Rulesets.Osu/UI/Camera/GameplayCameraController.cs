@@ -16,6 +16,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
         public Vector2 Centre { get; set; }
         public float FieldWidth { get; set; } = 1;
         public Vector2 Follow { get; set; }
+        public Vector2 Tilt { get; set; }
         public bool Enabled { get; set; }
 
         public void Reset()

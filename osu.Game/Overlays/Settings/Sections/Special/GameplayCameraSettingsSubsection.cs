@@ -17,6 +17,8 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             AddRange(new Drawable[]
             {
+                new SettingsCheckbox { LabelText = "Perspective tilt", Current = config.GetBindable<bool>(SpecialSetting.CameraTiltEnabled) },
+                new SettingsSlider<float> { LabelText = "Maximum tilt (degrees)", Current = config.GetBindable<float>(SpecialSetting.CameraTiltLimit), KeyboardStep = 0.5f },
                 new SettingsCheckbox { LabelText = "Follow cursor", Current = config.GetBindable<bool>(SpecialSetting.CameraFollowEnabled) },
                 new SettingsCheckbox { LabelText = "Spring camera", Current = config.GetBindable<bool>(SpecialSetting.CameraSpringEnabled) },
                 new SettingsSlider<float> { LabelText = "Follow strength", Current = config.GetBindable<float>(SpecialSetting.CameraFollowStrength), KeyboardStep = 0.01f },
