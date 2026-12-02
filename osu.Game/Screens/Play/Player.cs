@@ -196,11 +196,11 @@ namespace osu.Game.Screens.Play
         private IReadOnlyList<BreakPeriod> breakSkipPeriods = Array.Empty<BreakPeriod>();
 
         /// <summary>
-        /// The break which has been requested to be skipped, pending application at the start of the next update.
+        /// The target time which has been requested to be sought to, pending application at the start of the next update.
         /// The seek must be applied before the <see cref="DrawableRuleset"/> updates so the <see cref="FrameStabilityContainer"/>
         /// observes frame-stable playback as disabled on the frame the seek takes effect.
         /// </summary>
-        private BreakPeriod pendingBreakSkip;
+        private double? pendingBreakSkipTarget;
 
         private bool autoSkipBreaks => autoSkip.Value is AutoSkipMode.Breaks or AutoSkipMode.BreaksAndIntroOutro;
 
@@ -351,13 +351,13 @@ namespace osu.Game.Screens.Play
 
             GameplayClockContainer.Add(new GameplayScrollWheelHandling());
 
+            breakSkipPeriods = GameplaySkipTiming.GetBreaks(playableBeatmap);
+
             // needs to exist in frame stable content, but is used by underlay layers so make sure assigned early.
             breakTracker = new BreakTracker(DrawableRuleset.GameplayStartTime, ScoreProcessor)
             {
-                Breaks = Beatmap.Value.Beatmap.Breaks
+                Breaks = breakSkipPeriods
             };
-
-            breakSkipPeriods = playableBeatmap.Breaks.Where(b => b.HasEffect).ToArray();
 
             // load the skinning hierarchy first.
             // this is intentionally done in two stages to ensure things are in a loaded state before exposing the ruleset to skin sources.
@@ -671,8 +671,14 @@ namespace osu.Game.Screens.Play
             {
                 clearBreakSkipOverlay();
 
+                double target = GameplaySkipTiming.GetBreakTarget(GameplayState.Beatmap, current);
+
+                // The break may be too short, may contain an active object, or gameplay may already be past the safe resume point.
+                if (!double.IsFinite(target) || target <= getBreakSkipCurrentTime())
+                    return;
+
                 activeBreak = current;
-                activeBreakSkipOverlay = createBreakSkipOverlay(current);
+                activeBreakSkipOverlay = createBreakSkipOverlay(target);
                 breakSkipOverlayContainer.Add(activeBreakSkipOverlay);
                 activeBreakAutoSkipped = false;
             }
@@ -692,18 +698,19 @@ namespace osu.Game.Screens.Play
             if (GameplayState.HasPassed || GameplayState.HasFailed || GameplayClockContainer.IsPaused.Value)
                 return null;
 
-            double time = GameplayClockContainer.CurrentTime;
+            // Use the same clock as the break tracker and gameplay itself so the overlay does not appear a frame early/late.
+            double time = DrawableRuleset.FrameStableClock.CurrentTime;
 
             return breakSkipPeriods.FirstOrDefault(b => b.Contains(time));
         }
 
-        private SkipOverlay createBreakSkipOverlay(BreakPeriod breakPeriod)
+        private SkipOverlay createBreakSkipOverlay(double target)
         {
             // skip overlays interpret their start time as the moment just after which the button fades out.
             // offsetting by the minimum skip time makes the overlay's skippable period span the entire break.
-            return new SkipOverlay(breakPeriod.EndTime + MasterGameplayClockContainer.MINIMUM_SKIP_TIME)
+            return new SkipOverlay(target + MasterGameplayClockContainer.MINIMUM_SKIP_TIME)
             {
-                RequestSkip = () => performBreakSkip(breakPeriod)
+                RequestSkip = () => performBreakSkip(target)
             };
         }
 
@@ -719,39 +726,76 @@ namespace osu.Game.Screens.Play
         }
 
         /// <summary>
-        /// Skip forward to the end of a break period.
+        /// Skip forward to the safe resume point of the current break.
         /// </summary>
-        private void performBreakSkip(BreakPeriod breakPeriod)
+        private void performBreakSkip(double target)
         {
-            // user requested skip
-            // disable sample playback to stop currently playing samples and perform skip
+            if (!isLocalGameplay || !DrawableRuleset.AllowGameplayOverlays)
+                return;
+
+            // A stale overlay or a repeated automatic skip request may arrive after the clock has already passed the target.
+            if (!double.IsFinite(target) || target <= getBreakSkipCurrentTime())
+                return;
+
+            // stop currently playing samples before the seek; the state is restored once the frame-stable clock has settled.
             samplePlaybackDisabled.Value = true;
-            updateSampleDisabledState();
 
             // the actual seek is deferred to the start of the next update (see processPendingBreakSkip)
             // so that the FrameStabilityContainer updates on the same frame that frame-stable playback is disabled.
-            pendingBreakSkip = breakPeriod;
+            pendingBreakSkipTarget = target;
         }
 
         private void processPendingBreakSkip()
         {
-            if (pendingBreakSkip == null)
+            if (pendingBreakSkipTarget == null)
                 return;
 
-            BreakPeriod breakPeriod = pendingBreakSkip;
-            pendingBreakSkip = null;
+            double target = pendingBreakSkipTarget.Value;
+            pendingBreakSkipTarget = null;
+
+            if (GameplayClockContainer.IsPaused.Value
+                || GameplayState.HasPassed
+                || GameplayState.HasFailed
+                || !double.IsFinite(target)
+                || target <= getBreakSkipCurrentTime())
+            {
+                updateSampleDisabledState();
+                return;
+            }
 
             if (frameStablePlaybackResetDelegate?.Cancelled == false && !frameStablePlaybackResetDelegate.Completed)
                 frameStablePlaybackResetDelegate.RunTask();
 
+            // keep samples disabled until the seek has been consumed.
+            samplePlaybackDisabled.Value = true;
+
             bool wasFrameStable = DrawableRuleset.FrameStablePlayback;
             DrawableRuleset.FrameStablePlayback = false;
 
-            GameplayClockContainer.Seek(breakPeriod.EndTime);
+            GameplayClockContainer.Seek(target);
 
             // delay resetting frame-stable playback for one frame to give the FrameStabilityContainer a chance to seek.
             // without this, the seek is discarded as a likely-invalid time value and gameplay freezes.
-            frameStablePlaybackResetDelegate = ScheduleAfterChildren(() => DrawableRuleset.FrameStablePlayback = wasFrameStable);
+            frameStablePlaybackResetDelegate = ScheduleAfterChildren(() =>
+            {
+                DrawableRuleset.FrameStablePlayback = wasFrameStable;
+                updateSampleDisabledState();
+            });
+        }
+
+        /// <summary>
+        /// The latest time known to either the master or frame-stable gameplay clock.
+        /// Seeking from either clock's perspective must always move forward.
+        /// </summary>
+        private double getBreakSkipCurrentTime() => Math.Max(GameplayClockContainer.CurrentTime, DrawableRuleset.FrameStableClock.CurrentTime);
+
+        private void cancelPendingBreakSkip()
+        {
+            if (pendingBreakSkipTarget == null)
+                return;
+
+            pendingBreakSkipTarget = null;
+            updateSampleDisabledState();
         }
 
         private void updateGameplayState()
@@ -888,6 +932,8 @@ namespace osu.Game.Screens.Play
         /// <returns>Whether this call resulted in a final exit.</returns>
         protected bool PerformExit(bool skipTransition = false)
         {
+            cancelPendingBreakSkip();
+
             // Matching osu!stable behaviour, if the results screen is pending and the user requests an exit,
             // show the results instead.
             if (GameplayState.HasPassed && !isRestarting)
@@ -1310,6 +1356,8 @@ namespace osu.Game.Screens.Play
                 DrawableRuleset.CancelResume();
                 IsResuming = false;
             }
+
+            cancelPendingBreakSkip();
 
             GameplayClockContainer.Stop();
             PauseOverlay.Show();

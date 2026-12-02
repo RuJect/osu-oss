@@ -37,6 +37,7 @@ namespace osu.Game.Rulesets.Mania.Tests.Mods
             AddStep("load player with invert", () => LoadPlayer(new Mod[] { new ManiaModInvert() }));
             AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
             AddUntilStep("passed break start", () => Player.GameplayClockContainer.CurrentTime >= 3500);
+            AddAssert("break tracker uses playable breaks", () => !Player.IsBreakTime.Value);
             AddAssert("break was not skipped", () => Player.GameplayClockContainer.CurrentTime < 6000);
         }
     }

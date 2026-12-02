@@ -17,6 +17,11 @@ namespace osu.Game.Tests.Visual.Gameplay
 {
     public partial class TestScenePlayerBreakSkip : PlayerTestScene
     {
+        /// <summary>
+        /// The break ends at 6000, leaving a 1000ms lead-in before gameplay resumes.
+        /// </summary>
+        private const double break_skip_target = 5000;
+
         protected override bool HasCustomSteps => true;
 
         protected override Ruleset CreatePlayerRuleset() => new OsuRuleset();
@@ -49,8 +54,22 @@ namespace osu.Game.Tests.Visual.Gameplay
 
             AddUntilStep("reached break", () => Player.IsBreakTime.Value);
             AddStep("capture health", () => healthAtBreakStart = Player.HealthProcessor.Health.Value);
-            AddUntilStep("break skipped", () => Player.GameplayClockContainer.CurrentTime >= 6000);
+            AddUntilStep("break skipped", () => Player.GameplayClockContainer.CurrentTime >= break_skip_target);
             AddAssert("health unchanged by skip", () => Precision.AlmostEquals(healthAtBreakStart, Player.HealthProcessor.Health.Value));
+        }
+
+        [Test]
+        public void TestAutoSkipResumesWithLeadIn()
+        {
+            AddStep("enable auto-skip breaks", () => specialConfig.GetBindable<AutoSkipMode>(SpecialSetting.AutoSkip).Value = AutoSkipMode.Breaks);
+            CreateTest();
+
+            AddUntilStep("break skipped", () => Player.GameplayClockContainer.CurrentTime >= break_skip_target);
+            AddAssert("did not skip to the end of the break", () => Player.GameplayClockContainer.CurrentTime < 6000);
+            AddAssert("frame-stable clock synchronised", () => Precision.AlmostEquals(
+                Player.DrawableRuleset.FrameStableClock.CurrentTime,
+                Player.GameplayClockContainer.CurrentTime,
+                100));
         }
 
         [Test]
