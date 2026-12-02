@@ -152,6 +152,13 @@ namespace osu.Game.Configuration
             SetDefault(OsuSetting.CursorGhostingOpacity, 1f, 0f, 1f, 0.01f);
             SetDefault(OsuSetting.CursorGhostingReferenceFps, MotionBlurWeights.DANSER_REFERENCE_FPS, 1, 1000, 1);
 
+            SetDefault(OsuSetting.CursorTrailMotionBlurEnabled, false);
+            SetDefault(OsuSetting.CursorTrailMotionBlurFrames, MotionBlurWeights.DANSER_BLEND_FRAMES, 2, TrailMotionBlurSettings.MAX_FRAMES);
+            SetDefault(OsuSetting.CursorTrailMotionBlurBlendFunction, MotionBlurBlendFunction.GaussSymmetric);
+            SetDefault(OsuSetting.CursorTrailMotionBlurGaussMultiplier, MotionBlurWeights.DANSER_GAUSS_MULTIPLIER, 0f, 10f, 0.01f);
+            SetDefault(OsuSetting.CursorTrailMotionBlurOpacity, 1f, 0f, 1f, 0.01f);
+            SetDefault(OsuSetting.CursorTrailMotionBlurBlendMode, TrailMotionBlurBlendMode.Additive);
+
             SetDefault(OsuSetting.TouchDisableGameplayTaps, false);
 
             // Graphics
@@ -552,5 +559,12 @@ namespace osu.Game.Configuration
         CursorGhostingGaussMultiplier,
         CursorGhostingOpacity,
         CursorGhostingReferenceFps,
+
+        CursorTrailMotionBlurEnabled,
+        CursorTrailMotionBlurFrames,
+        CursorTrailMotionBlurBlendFunction,
+        CursorTrailMotionBlurGaussMultiplier,
+        CursorTrailMotionBlurOpacity,
+        CursorTrailMotionBlurBlendMode,
     }
 }

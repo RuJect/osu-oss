@@ -199,6 +199,11 @@ namespace osu.Game
         /// </summary>
         public CursorGhostingSettings GhostingSettings { get; private set; }
 
+        /// <summary>
+        /// Global cursor trail temporal blur settings.
+        /// </summary>
+        public TrailMotionBlurSettings TrailMotionBlurSettings { get; private set; }
+
         protected SessionStatics SessionStatics { get; private set; }
 
         protected OsuColour Colours { get; private set; }
@@ -534,6 +539,7 @@ namespace osu.Game
             dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
             dependencies.Cache(TrailSettings = new CursorTrailSettings(LocalConfig));
             dependencies.Cache(GhostingSettings = new CursorGhostingSettings(LocalConfig));
+            dependencies.Cache(TrailMotionBlurSettings = new TrailMotionBlurSettings(LocalConfig));
 
             InitialiseFonts();
 

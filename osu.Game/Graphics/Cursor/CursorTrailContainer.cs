@@ -19,6 +19,7 @@ namespace osu.Game.Graphics.Cursor
     {
         private CursorTrail? currentTrail;
         private CursorTrailSnapshot? snapshot;
+        private TrailMotionBlurContainer? trailMotionBlur;
 
         /// <summary>
         /// Creates the unscaled cursor visual used by the Cursor effect.
@@ -28,6 +29,7 @@ namespace osu.Game.Graphics.Cursor
         private CursorTrailSettings settings = null!;
         private CursorTrailEffectRegistry registry = null!;
         private CursorTrailFactory factory = null!;
+        private TrailMotionBlurSettings trailBlurSettings = null!;
         private ISkinSource? skinSource;
 
         private Vector2 cursorScale = Vector2.One;
@@ -77,12 +79,13 @@ namespace osu.Game.Graphics.Cursor
         }
 
         [BackgroundDependencyLoader]
-        private void load(CursorTrailEffectRegistry registry, CursorTrailSettings settings, ISkinSource? skinSource = null)
+        private void load(CursorTrailEffectRegistry registry, CursorTrailSettings settings, TrailMotionBlurSettings trailBlurSettings, ISkinSource? skinSource = null)
         {
             RelativeSizeAxes = Axes.Both;
 
             this.registry = registry;
             this.settings = settings;
+            this.trailBlurSettings = trailBlurSettings;
             this.skinSource = skinSource;
 
             factory = new CursorTrailFactory(registry, settings, skinSource);
@@ -96,6 +99,8 @@ namespace osu.Game.Graphics.Cursor
             settings.Enabled.ValueChanged += onEnabledChanged;
             settings.BlendMode.ValueChanged += onBlendModeChanged;
             settings.AppearanceChanged += applySettings;
+
+            trailBlurSettings.Enabled.ValueChanged += onTrailBlurEnabledChanged;
 
             rebuild();
         }
@@ -116,10 +121,18 @@ namespace osu.Game.Graphics.Cursor
                 settings.AppearanceChanged -= applySettings;
             }
 
+            if (trailBlurSettings != null)
+                trailBlurSettings.Enabled.ValueChanged -= onTrailBlurEnabledChanged;
+
             currentTrail = null;
 
             base.Dispose(isDisposing);
         }
+
+        /// <summary>
+        /// Clears the trail blur history, preventing smears across pauses or screen transitions.
+        /// </summary>
+        public void Reset() => trailMotionBlur?.Reset();
 
         private void onSkinChanged() => Schedule(rebuild);
 
@@ -130,6 +143,8 @@ namespace osu.Game.Graphics.Cursor
         private void onEnabledChanged(ValueChangedEvent<bool> _) => rebuild();
 
         private void onBlendModeChanged(ValueChangedEvent<CursorTrailBlendMode> _) => rebuild();
+
+        private void onTrailBlurEnabledChanged(ValueChangedEvent<bool> _) => rebuild();
 
         private void rebuild()
         {
@@ -145,8 +160,15 @@ namespace osu.Game.Graphics.Cursor
             if (settings.Enabled.Value)
                 settings.ApplyTo(trail);
 
-            if (currentTrail != null)
+            if (trailMotionBlur != null)
+            {
+                Remove(trailMotionBlur, true);
+                trailMotionBlur = null;
+            }
+            else if (currentTrail != null)
+            {
                 Remove(currentTrail, true);
+            }
 
             if (snapshot != null)
             {
@@ -161,7 +183,11 @@ namespace osu.Game.Graphics.Cursor
             }
 
             currentTrail = trail;
-            Add(trail);
+
+            if (trailBlurSettings.Enabled.Value)
+                Add(trailMotionBlur = new TrailMotionBlurContainer { Child = trail });
+            else
+                Add(trail);
         }
 
         private void applySettings()

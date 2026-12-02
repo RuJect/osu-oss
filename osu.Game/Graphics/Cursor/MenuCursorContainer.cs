@@ -316,6 +316,7 @@ namespace osu.Game.Graphics.Cursor
         protected override void PopIn()
         {
             ghosting.Reset();
+            trail.Reset();
 
             activeCursor.FadeTo(1, 250, Easing.OutQuint);
             activeCursor.ScaleTo(1, 400, Easing.OutQuint);
@@ -327,6 +328,7 @@ namespace osu.Game.Graphics.Cursor
         protected override void PopOut()
         {
             ghosting.Reset();
+            trail.Reset();
 
             activeCursor.FadeTo(0, 250, Easing.OutQuint);
             activeCursor.ScaleTo(0.6f, 250, Easing.In);

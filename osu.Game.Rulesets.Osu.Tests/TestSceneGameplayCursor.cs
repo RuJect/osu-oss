@@ -50,7 +50,11 @@ namespace osu.Game.Rulesets.Osu.Tests
         private readonly Bindable<bool> ripples = new Bindable<bool>();
 
         [SetUp]
-        public void SetUp() => Schedule(() => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
+        public void SetUp() => Schedule(() =>
+        {
+            config.SetValue(OsuSetting.CursorGhostingEnabled, false);
+            config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false);
+        });
 
         public TestSceneGameplayCursor()
         {
@@ -153,6 +157,82 @@ namespace osu.Game.Rulesets.Osu.Tests
 
             AddStep("disable ghosting", () => config.SetValue(OsuSetting.CursorGhostingEnabled, false));
             AddStep("restore stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
+        }
+
+        [Test]
+        public void TestTrailMotionBlur()
+        {
+            CursorTrailContainer trailContainer = null!;
+
+            AddStep("load content", () => loadContent(false));
+
+            AddUntilStep("trail container loaded", () =>
+            {
+                trailContainer = lastContainer.ChildrenOfType<CursorTrailContainer>().SingleOrDefault();
+                return trailContainer != null;
+            });
+
+            AddStep("enable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, true));
+
+            AddUntilStep("blur container loaded", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Any());
+            AddAssert("trail wrapped by blur", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Single().ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Any());
+            AddAssert("blur loaded", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Single().IsLoaded);
+            AddAssert("blur present", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Single().IsPresent);
+            AddAssert("blur sized", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Single().DrawSize.X > 0);
+            AddAssert("blur not cached", () => !trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Single().UsingCachedFrameBuffer);
+
+            AddStep("disable stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, false));
+            AddAssert("blur unaffected by stock trail", () => trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Any());
+
+            AddStep("disable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false));
+
+            AddUntilStep("blur container removed", () => !trailContainer.ChildrenOfType<TrailMotionBlurContainer>().Any());
+            AddAssert("trail still present", () => trailContainer.ChildrenOfType<osu.Game.Graphics.Cursor.CursorTrail>().Any());
+
+            AddStep("restore stock cursor trail", () => rulesetConfig.SetValue(OsuRulesetSetting.ShowCursorTrail, true));
+        }
+
+        [Test]
+        public void TestTrailMotionBlurCoversWholeScreen()
+        {
+            TrailMotionBlurContainer blur = null!;
+
+            AddStep("load content in scaled container", () => SetContents(_ =>
+            {
+                var inputManager = new OsuInputManager(new OsuRuleset().RulesetInfo);
+                var skinContainer = new SkinProvidingContainer(null);
+
+                lastContainer = new OsuCursorContainer();
+
+                return inputManager.WithChild(skinContainer.WithChild(new Container
+                {
+                    Anchor = Anchor.Centre,
+                    Origin = Anchor.Centre,
+                    Size = new Vector2(0.5f),
+                    Child = lastContainer,
+                }));
+            }));
+
+            AddStep("enable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, true));
+
+            AddUntilStep("blur loaded", () =>
+            {
+                blur = lastContainer.ChildrenOfType<TrailMotionBlurContainer>().SingleOrDefault();
+                return blur != null;
+            });
+
+            AddAssert("blur layout is smaller than screen", () => blur.Parent!.ScreenSpaceDrawQuad.AABBFloat.Width < getRoot(blur).ScreenSpaceDrawQuad.AABBFloat.Width);
+            AddAssert("blur buffer covers whole screen", () => blur.ScreenSpaceDrawQuad.AABBFloat == getRoot(blur).ScreenSpaceDrawQuad.AABBFloat);
+
+            AddStep("disable trail motion blur", () => config.SetValue(OsuSetting.CursorTrailMotionBlurEnabled, false));
+
+            static Drawable getRoot(Drawable drawable)
+            {
+                while (drawable.Parent != null)
+                    drawable = drawable.Parent;
+
+                return drawable;
+            }
         }
 
         [Test]
