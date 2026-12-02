@@ -1,4 +1,4 @@
-﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -8,6 +8,11 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Input;
+using osu.Framework.Graphics.Shaders;
+using osu.Framework.Platform;
+using osu.Game.Configuration;
+using osu.Game.Rulesets.Osu.UI.Camera;
+using osu.Game.Rulesets.Osu.UI.Cursor;
 using osu.Game.Beatmaps;
 using osu.Game.Input.Handlers;
 using osu.Game.Replays;
@@ -27,6 +32,51 @@ namespace osu.Game.Rulesets.Osu.UI
     public partial class DrawableOsuRuleset : DrawableRuleset<OsuHitObject>
     {
         private Bindable<bool>? cursorHideEnabled;
+        private readonly GameplayCameraController camera = new GameplayCameraController();
+        private IShader cameraShader = null!;
+        private bool cameraAttached;
+        private double? previousCameraTime;
+
+        [Resolved]
+        private SpecialConfigManager? specialConfig { get; set; }
+
+        [Resolved]
+        private GameHost host { get; set; } = null!;
+
+        [Resolved]
+        private IGameplayClock? gameplayClock { get; set; }
+
+        public override Drawable CreateGameplayCursorProxy()
+        {
+            cameraAttached = true;
+            Overlays.Add(new GameplayCameraPass(camera, cameraShader, Playfield.CreateProxy()) { Depth = float.MaxValue });
+            return new GameplayCameraPass(camera, cameraShader, Cursor.CreateProxy());
+        }
+
+        protected override void UpdateAfterChildren()
+        {
+            base.UpdateAfterChildren();
+            if (!cameraAttached || specialConfig == null) return;
+
+            camera.Centre = Playfield.ToScreenSpace(Playfield.DrawSize / 2);
+            camera.FieldWidth = Math.Max(1, Playfield.ScreenSpaceDrawQuad.Width);
+            camera.Enabled = specialConfig.Get<bool>(SpecialSetting.CameraFollowEnabled);
+            double now = gameplayClock?.CurrentTime ?? Time.Current;
+            double seconds = previousCameraTime.HasValue ? (now - previousCameraTime.Value) / 1000 : 0;
+            previousCameraTime = now;
+            if (!host.IsActive.Value || seconds < 0 || seconds > 0.25 || gameplayClock?.IsRewinding == true)
+                camera.Reset();
+            else if (!IsPaused.Value && gameplayClock?.IsPaused.Value != true && camera.Enabled)
+            {
+                Vector2 logical = ((OsuCursorContainer)Cursor).ActiveCursor.Position * new Vector2(2 / OsuPlayfield.BASE_SIZE.X, 2 / OsuPlayfield.BASE_SIZE.Y) - Vector2.One;
+                camera.Update(logical, seconds, specialConfig.Get<bool>(SpecialSetting.CameraSpringEnabled),
+                    specialConfig.Get<double>(SpecialSetting.CameraSpringFrequency), specialConfig.Get<double>(SpecialSetting.CameraSpringDamping));
+            }
+            else if (!camera.Enabled)
+                camera.Reset();
+
+            camera.Follow = camera.Enabled ? camera.Position * new Vector2(1, 0.75f) * specialConfig.Get<float>(SpecialSetting.CameraFollowStrength) : Vector2.Zero;
+        }
 
         public new OsuInputManager KeyBindingInputManager => (OsuInputManager)base.KeyBindingInputManager;
 
@@ -40,8 +90,10 @@ namespace osu.Game.Rulesets.Osu.UI
         }
 
         [BackgroundDependencyLoader]
-        private void load(ReplayPlayer? replayPlayer)
+        private void load(ReplayPlayer? replayPlayer, ShaderManager shaders)
         {
+            cameraShader = shaders.Load(VertexShaderDescriptor.TEXTURE_2, @"GameplayCamera");
+
             if (replayPlayer != null)
             {
                 ReplayAnalysisOverlay analysisOverlay;

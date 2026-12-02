@@ -512,6 +512,8 @@ namespace osu.Game.Rulesets.UI
         [CanBeNull]
         public abstract GameplayCursorContainer Cursor { get; }
 
+        public virtual Drawable CreateGameplayCursorProxy() => Cursor?.CreateProxy() ?? new Container();
+
         /// <summary>
         /// An optional overlay used when resuming gameplay from a paused state.
         /// </summary>
