@@ -44,7 +44,20 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
             RectangleF bounds = root == this ? base.ComputeScreenSpaceDrawQuad().AABBFloat : root.ScreenSpaceDrawQuad.AABBFloat;
             // Capture off-screen sprites too: follow can reveal pixels beyond the original viewport.
             float padding = camera.FieldWidth * 0.25f;
-            return bounds.Inflate(new Vector2(padding));
+            RectangleF capture = bounds.Inflate(new Vector2(padding));
+            foreach (Vector2 corner in new[] { bounds.TopLeft, bounds.TopRight, bounds.BottomLeft, bounds.BottomRight })
+            {
+                Vector2 source = camera.Centre + GameplayCameraProjection.Unproject((corner - camera.Centre) / camera.FieldWidth, camera.Follow, camera.Tilt) * camera.FieldWidth;
+                if (float.IsFinite(source.X) && float.IsFinite(source.Y))
+                {
+                    float left = System.Math.Min(capture.Left, source.X - 2);
+                    float top = System.Math.Min(capture.Top, source.Y - 2);
+                    float right = System.Math.Max(capture.Right, source.X + 2);
+                    float bottom = System.Math.Max(capture.Bottom, source.Y + 2);
+                    capture = new RectangleF(left, top, right - left, bottom - top);
+                }
+            }
+            return capture;
         }
 
         protected override void Update()
@@ -119,7 +132,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
                 {
                     Capture = new Vector4(DrawRectangle.X, DrawRectangle.Y, DrawRectangle.Width, DrawRectangle.Height),
                     View = new Vector4(source.camera.Centre.X, source.camera.Centre.Y, source.camera.FieldWidth, 0),
-                    Camera = new Vector4(source.camera.Follow.X, source.camera.Follow.Y, 0, 0),
+                    Camera = new Vector4(source.camera.Follow.X, source.camera.Follow.Y, source.camera.Tilt.X, source.camera.Tilt.Y),
                 };
             }
 
