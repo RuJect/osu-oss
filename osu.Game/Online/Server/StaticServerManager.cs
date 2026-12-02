@@ -52,6 +52,7 @@ namespace osu.Game.Online.Server
                     APIClientSecret = endpoints.APIClientSecret,
                     WebsiteUrl = endpoints.WebsiteUrl,
                     APIUrl = endpoints.APIUrl,
+                    APIRequestRoute = endpoints.APIRequestRoute,
                     BeatmapSubmissionServiceUrl = endpoints.BeatmapSubmissionServiceUrl,
                     SpectatorUrl = endpoints.SpectatorUrl,
                     MultiplayerUrl = endpoints.MultiplayerUrl,
@@ -63,6 +64,10 @@ namespace osu.Game.Online.Server
             public string Id => "static";
             public string Name => "Static";
             public ServerConfiguration Endpoints => configuration;
+
+            public ServerCapabilities Capabilities => configuration.Capabilities;
+
+            public IServerRulesetProvider? RulesetProvider => null;
 
             public bool HandleRequest(APIRequest request, IAPIProvider api) => false;
         }

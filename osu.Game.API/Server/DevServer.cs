@@ -21,7 +21,12 @@ namespace osu.Game.API.Server
             Id = "dev",
             Name = "Development (dev.ppy.sh)",
             Description = "The official osu! development server.",
+            Capabilities = ServerCapabilities.Default,
         };
+
+        public ServerCapabilities Capabilities => Endpoints.Capabilities;
+
+        public IServerRulesetProvider? RulesetProvider => null;
 
         public bool HandleRequest(APIRequest request, IAPIProvider api) => false;
 

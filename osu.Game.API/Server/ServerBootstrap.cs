@@ -1,0 +1,57 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System;
+using osu.Framework.Logging;
+using osu.Framework.Platform;
+using osu.Game.Configuration;
+using osu.Game.Online.Server;
+
+namespace osu.Game.API.Server
+{
+    /// <summary>
+    /// Startup helpers used before the game component is created (e.g. to decide whether the
+    /// proprietary auth module should be preloaded).
+    /// </summary>
+    public static class ServerBootstrap
+    {
+        private static readonly Logger logger = Logger.GetLogger("servers");
+
+        /// <summary>
+        /// Resolves the server the user selected, using the same configuration and profile store
+        /// as the running game.
+        /// </summary>
+        public static IServer ResolveSelectedServer(Storage specialStorage)
+        {
+            ArgumentNullException.ThrowIfNull(specialStorage);
+
+            using (var config = new SpecialConfigManager(specialStorage))
+            {
+                var registry = ServerRegistry.CreateDefault(specialStorage);
+                string selectedId = config.Get<string>(SpecialSetting.SelectedServerId);
+
+                return registry.GetServer(selectedId)
+                       ?? registry.GetServer("bancho")
+                       ?? throw new InvalidOperationException("The default 'bancho' server is not registered.");
+            }
+        }
+
+        /// <summary>
+        /// Whether the currently selected server requires the proprietary osu! auth module.
+        /// Falls back to <c>true</c> if the selection cannot be resolved, preserving the previous
+        /// behaviour for unknown configurations.
+        /// </summary>
+        public static bool RequiresOfficialAuth(Storage specialStorage)
+        {
+            try
+            {
+                return ResolveSelectedServer(specialStorage).Capabilities.RequiresOfficialAuth;
+            }
+            catch (Exception e)
+            {
+                logger.Add($"Could not resolve the selected server ({e.Message}); assuming official auth.", LogLevel.Important);
+                return true;
+            }
+        }
+    }
+}

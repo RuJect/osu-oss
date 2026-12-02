@@ -48,7 +48,7 @@ namespace osu.Game.Screens.Play
             if (!Ruleset.Value.IsLegacyRuleset())
                 return null;
 
-            return new CreateSoloScoreRequest(Beatmap.Value.BeatmapInfo, rulesetId, Game.VersionHash);
+            return new CreateSoloScoreRequest(Beatmap.Value.BeatmapInfo, rulesetId, Game.VersionHash, Game.RulesetHashCache?.GetHash(Ruleset.Value));
         }
 
         protected override bool ShouldExitOnTokenRetrievalFailure(Exception exception) => false;

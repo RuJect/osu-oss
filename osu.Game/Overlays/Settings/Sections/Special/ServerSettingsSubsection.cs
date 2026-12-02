@@ -35,7 +35,9 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 .OrderBy(s => s.Name)
                 .ToList();
 
-            selectedServer.Value = serverManager.ActiveServer.Value;
+            IServer initialServer = serverManager.ActiveServer.Value;
+
+            selectedServer.Value = initialServer;
 
             dropdown = new FormDropdown<IServer>
             {
@@ -52,12 +54,18 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     selectedServer.Value = server;
             };
 
+            var item = new SettingsItemV2(dropdown)
+            {
+                ShowRevertToDefaultButton = false,
+            };
+
+            // Online clients capture their endpoints at construction time and proprietary auth
+            // cannot be unloaded, so a switch only takes full effect after a restart.
+            item.ShowRestartRequiredNoteWhenChanged(selectedServer, server => server != null && server.Id == initialServer.Id, OnlineSettingsStrings.RestartRequiredTooltip);
+
             Children = new Drawable[]
             {
-                new SettingsItemV2(dropdown)
-                {
-                    ShowRevertToDefaultButton = false,
-                },
+                item,
             };
         }
     }

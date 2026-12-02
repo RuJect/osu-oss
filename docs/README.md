@@ -4,6 +4,7 @@
 
 - [Getting started](getting-started.md) covers downloads, first launch, updates, and common problems.
 - [Settings](settings.md) explains the options in Special, including cursor trails and background effects.
+- [Servers](servers.md) covers choosing a server, per-server accounts, self-hosted profiles, and g0v0 custom builds.
 - [Themes](themes.md) shows how to install and edit a theme.
 - [Command palette](commands.md) covers keyboard shortcuts, arguments, and examples.
 

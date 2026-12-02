@@ -1,0 +1,132 @@
+# Servers
+
+osu!oss can connect to several online servers. **Bancho**, **Development (dev.ppy.sh)**, and the official **g0v0** instance are built in. Additional g0v0-compatible or custom servers can be added with a JSON profile.
+
+Log in from the usual account overlay. Each server keeps its own account, so switching servers does not reuse another server's username, token, or password.
+
+## Choosing a server
+
+Open **Settings → Special → Server** and pick a server from **Active server**. The setting is stored in `osu-oss/config.ini` as `SelectedServerId`.
+
+Changing the server takes effect immediately for API requests, but online clients (spectator, multiplayer, metadata) and proprietary auth are fixed when the process starts. **Restart the game after switching servers.** The setting shows a restart note while the selected server differs from the one used at launch.
+
+## Authentication
+
+| Server | Authentication |
+| --- | --- |
+| Bancho (`bancho`) | Standard OAuth **and** the proprietary osu! request signing module. |
+| Development (`dev`) | Standard OAuth. |
+| Official g0v0 (`g0v0`) | Standard OAuth. |
+| Self-hosted g0v0 / custom | Standard OAuth. |
+
+The proprietary signing module is only loaded when the selected server advertises that it requires official auth. Servers that only use OAuth never load it, so a custom or self-hosted server works without the official auth machinery.
+
+The startup decision is recorded in `osu-oss/config.ini`. If the selection cannot be read, the game falls back to loading the signing module (the historical behaviour).
+
+## `servers.json`
+
+User-defined servers live in `osu-oss/servers/servers.json`, inside the platform's local application data directory:
+
+- Windows: `%LOCALAPPDATA%\osu-oss\servers\servers.json`
+- Linux (and .NET's XDG mapping on macOS): `~/.local/share/osu-oss/servers/servers.json`
+
+If the file does not exist, only the built-in servers are available. The file can be either a top-level object with a `servers` array or a bare array:
+
+```json
+{
+  "servers": [
+    {
+      "id": "my-g0v0",
+      "name": "My g0v0",
+      "description": "Self-hosted g0v0 instance",
+      "apiUrl": "https://g0v0.example.com",
+      "supportsPrivateApi": true,
+      "supportsCustomRulesetMetadata": true
+    }
+  ]
+}
+```
+
+Only `id` and one of `apiUrl` / `websiteUrl` are required. Missing endpoints are derived from the base URL:
+
+| Derived endpoint | Value |
+| --- | --- |
+| Website / API | the supplied base URL |
+| Spectator | `{base}/signalr/spectator` |
+| Multiplayer | `{base}/signalr/multiplayer` |
+| Metadata | `{base}/signalr/metadata` |
+| Beatmap submission | `{base}/beatmap-submission` |
+
+### Profile fields
+
+| Field | Description |
+| --- | --- |
+| `id` | Unique, stable identifier. Must not be `bancho`, `dev`, or `g0v0`. |
+| `name` | Display name. Defaults to `id`. |
+| `description` | Optional description. |
+| `websiteUrl` | Website root. Used when `apiUrl` is omitted. |
+| `apiUrl` | API root. Used as the base for derived endpoints. |
+| `apiRequestRoute` | API route segment. Defaults to `v2`. |
+| `clientId` | OAuth client ID. Defaults to the g0v0 client ID. |
+| `clientSecret` | OAuth client secret. Defaults to the g0v0 client secret. |
+| `spectatorUrl`, `multiplayerUrl`, `metadataUrl`, `beatmapSubmissionServiceUrl` | Override individual derived endpoints. |
+| `livenessProbeUrl` | Optional liveness probe. |
+| `requiresOfficialAuth` | Set to `true` only for servers that need proprietary signing. Defaults to `false`. |
+| `supportsPrivateApi` | Advertises the `/api/private` route. |
+| `supportsCustomRulesetMetadata` | Lets the client describe the server's custom rulesets. |
+
+Entries with a reserved ID, an invalid base URL, or a missing ID are logged and skipped. The game must be restarted after editing the file.
+
+## `accounts.json`
+
+Per-server credentials are stored in `osu-oss/servers/accounts.json`:
+
+```json
+{
+  "version": 1,
+  "accounts": [
+    {
+      "serverId": "my-g0v0",
+      "username": "player",
+      "password": "",
+      "token": "...",
+      "userId": 1234
+    }
+  ]
+}
+```
+
+- Accounts are keyed by the server's `id`.
+- The OAuth token is preferred. The password is only used to sign in again when the token can no longer be refreshed, and only while **Remember password** (`SavePassword`) is enabled.
+- On Linux and macOS the file is written with mode `600` (user read/write only). On Windows the file inherits the user profile's access control.
+- **The password is currently stored as plain text.** Encryption is planned but not implemented. Keep the file private.
+- Logging out clears the stored password for the active server, so the next start does not silently sign back in. The username and token are kept.
+
+Disabling **Remember password** stops the token and password from being loaded or persisted for any server. Disabling **Remember username** clears the legacy Bancho username setting.
+
+## Official g0v0 and custom builds
+
+The **official** g0v0 instance verifies the client by hashing `osu.Game.dll` and comparing it with a list of accepted builds. A fork such as osu!oss is not on that list, so the official instance rejects the handshake with `422 invalid_client_hash`.
+
+Options:
+
+- Use **Bancho** or a self-hosted g0v0 for gameplay.
+- Ask the g0v0 maintainers to add the build's hash.
+
+A **self-hosted** g0v0 instance can accept custom builds by configuring the server:
+
+- `CHECK_CLIENT_VERSION=false` disables the client hash check entirely.
+- `CLIENT_VERSION_URLS` points at a list of accepted client versions, if the server supports loading one.
+- `CHECK_RULESET_VERSION=false` disables custom ruleset hash verification.
+- The ruleset hash whitelist (or `CLIENT_VERSION_URLS`-style configuration) can alternatively be populated with the hashes the client reports.
+
+Configuration key names can vary between g0v0 versions; check the instance's own documentation.
+
+### Custom rulesets
+
+g0v0-compatible servers can advertise custom rulesets through the private API:
+
+- `GET /api/private/gamemodes` lists the available rulesets and whether Relax/Autopilot are enabled.
+- `GET /api/private/gamemodes/versions` adds version and assembly-hash information.
+
+Set `supportsPrivateApi` and `supportsCustomRulesetMetadata` in the profile to let the client query them. The client only describes these rulesets for now; it does not download or load ruleset assemblies from the server.
