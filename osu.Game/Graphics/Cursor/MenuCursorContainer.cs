@@ -1,4 +1,4 @@
-﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -58,6 +58,8 @@ namespace osu.Game.Graphics.Cursor
         private MenuCursorTrail trail = null!;
 
         private CursorGhosting ghosting = null!;
+        private CursorRippleLayer ripples = null!;
+        private readonly Bindable<bool> showRipples = new BindableBool();
 
         private readonly Bindable<bool> useSkinCursor = new Bindable<bool>();
         private readonly Bindable<bool> trailEnabled = new Bindable<bool>(true);
@@ -83,6 +85,7 @@ namespace osu.Game.Graphics.Cursor
             tapSample = audio.Samples.Get(@"UI/cursor-tap");
 
             Add(mouseInputDetector = new MouseInputDetector());
+            Add(ripples = new CursorRippleLayer());
 
             Add(trail = new MenuCursorTrail
             {
@@ -170,6 +173,13 @@ namespace osu.Game.Graphics.Cursor
             if (config is ICursorTrailConfig cursorTrailConfig)
                 ((IBindable<bool>)showTrail).BindTo(cursorTrailConfig.ShowCursorTrail);
 
+            showRipples.UnbindBindings();
+            if (config is ICursorEffectsConfig cursorEffects)
+            {
+                showRipples.BindTo(cursorEffects.ShowCursorRipples);
+                ripples.CreateVisual = cursorEffects.CreateCursorRipple;
+            }
+
             updateTrailState();
         }
 
@@ -206,6 +216,7 @@ namespace osu.Game.Graphics.Cursor
 
             if (activeCursor.SkinCursor is { } skinCursor)
             {
+                ripples.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
                 trail.PartRotation = skinCursor.CurrentRotation;
@@ -263,6 +274,8 @@ namespace osu.Game.Graphics.Cursor
                 if (activeCursor.UsesSkinCursor)
                 {
                     activeCursor.Expand();
+                    if (showRipples.Value)
+                        ripples.Emit(e.MousePosition);
                 }
                 else
                 {

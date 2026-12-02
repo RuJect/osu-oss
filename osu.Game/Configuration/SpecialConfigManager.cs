@@ -1,4 +1,4 @@
-﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -46,6 +46,10 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.BackgroundFlashDuration, 300.0, 80, 1000, 10);
             SetDefault(SpecialSetting.BackgroundFlashSharpness, 0.65f, 0f, 1f, 0.01f);
             SetDefault(SpecialSetting.BackgroundFlashTrigger, BackgroundFlashTrigger.EverySecondBeat);
+            SetDefault(SpecialSetting.CursorRippleDuration, 700.0, 100, 2000, 10);
+            SetDefault(SpecialSetting.CursorRippleSize, 1f, 0.1f, 5f, 0.05f);
+            SetDefault(SpecialSetting.CursorRippleThickness, 3f, 0.5f, 20f, 0.5f);
+            SetDefault(SpecialSetting.CursorRippleOpacity, 0.3f, 0f, 1f, 0.01f);
             SetDefault(SpecialSetting.UseSkinCursor, forkDefaults);
             SetDefault(SpecialSetting.ToolbarPosition, ToolbarPosition.Top);
             SetDefault(SpecialSetting.InvertToolbar, false);
@@ -132,6 +136,11 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether the menu cursor should use the active skin's cursor instead of the default menu cursor.</summary>
         UseSkinCursor,
+
+        CursorRippleDuration,
+        CursorRippleSize,
+        CursorRippleThickness,
+        CursorRippleOpacity,
 
         /// <summary>The screen edge the toolbar is docked to.</summary>
         ToolbarPosition,
