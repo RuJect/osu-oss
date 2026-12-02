@@ -50,5 +50,20 @@ namespace osu.Game.Rulesets.Osu.Tests
                 Assert.That(Vector2.Distance(restored, point), Is.LessThan(1e-5));
             }
         }
+
+        [TestCase(0)]
+        [TestCase(0.08f)]
+        [TestCase(0.5f)]
+        public void TestFisheyeAfterPerspective(float strength)
+        {
+            Vector2 point = new Vector2(1.7f, 0.375f);
+            Vector2 tilt = new Vector2(0.08f, -0.08f);
+            Vector2 follow = new Vector2(0.08f, 0.06f);
+            Vector2 projected = GameplayCameraProjection.Project(point, follow, tilt);
+            Vector2 distorted = GameplayCameraProjection.Distort(projected, strength);
+            Vector2 restored = GameplayCameraProjection.Unproject(GameplayCameraProjection.Undistort(distorted, strength), follow, tilt);
+            Assert.That(Vector2.Distance(restored, point), Is.LessThan(1e-5));
+            Assert.That(GameplayCameraProjection.Undistort(Vector2.Zero, strength), Is.EqualTo(Vector2.Zero));
+        }
     }
 }
