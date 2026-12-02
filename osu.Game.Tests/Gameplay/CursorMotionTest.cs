@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using NUnit.Framework;
@@ -42,7 +42,8 @@ namespace osu.Game.Tests.Gameplay
         [TestCase(-179, 179, -180)]
         public void TestShortestAngle(float current, float target, float expected)
         {
-            Assert.That(CursorMotion.SmoothAngle(current, target, 0.06 * System.Math.Log(2), 60), Is.EqualTo(expected).Within(1e-4));
+            Assert.That(CursorMotion.SmoothAngle(current, target, 0.06 * System.Math.Log(2), 60),
+                Is.EqualTo(expected).Within(1e-4));
         }
 
         [Test]

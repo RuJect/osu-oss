@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 #nullable disable
@@ -37,12 +37,16 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         /// <summary>
         /// The current expanded scale of the cursor.
         /// </summary>
-        public Vector2 CurrentExpandedScale => effects.EffectScale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
+        public Vector2 CurrentExpandedScale =>
+            effects.EffectScale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
 
         /// <summary>
         /// The current rotation of the cursor.
         /// </summary>
         public float CurrentRotation => effects.EffectRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
+
+        public float DeformationRotation => effects.DeformationRotation;
+        public float InnerRotation => effects.InnerRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
 
         public IBindable<float> CursorScale => cursorScale;
 
@@ -56,11 +60,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         private Bindable<float> userCursorScale = null!;
         private Bindable<bool> autoCursorScale = null!;
 
-        [Resolved(canBeNull: true)]
-        private GameplayState state { get; set; }
+        [Resolved(canBeNull: true)] private GameplayState state { get; set; }
 
-        [Resolved]
-        private OsuConfigManager config { get; set; }
+        [Resolved] private OsuConfigManager config { get; set; }
 
         public OsuCursor()
         {
@@ -118,7 +120,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             private readonly bool snapshot;
 
             public CursorDrawable(bool snapshot)
-                : base(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(), confineMode: ConfineMode.NoScaling)
+                : base(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(),
+                    confineMode: ConfineMode.NoScaling)
             {
                 this.snapshot = snapshot;
             }
@@ -146,8 +149,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         protected override void SkinChanged(ISkinSource skin)
         {
+            effects?.Reset();
             cursorExpand = skin.GetConfig<OsuSkinConfiguration, bool>(OsuSkinConfiguration.CursorExpand)?.Value ?? true;
         }
+
+        public void ResetEffects() => effects.Reset();
 
         public void Expand()
         {
@@ -177,7 +183,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         /// <summary>
         /// Get the scale applicable to the ActiveCursor based on a beatmap's circle size.
         /// </summary>
-        public static float GetScaleForCircleSize(float circleSize) => 1.8f * LegacyRulesetExtensions.CalculateScaleFromCircleSize(circleSize);
+        public static float GetScaleForCircleSize(float circleSize) =>
+            1.8f * LegacyRulesetExtensions.CalculateScaleFromCircleSize(circleSize);
 
         private partial class DefaultCursor : SkinnableCursor
         {

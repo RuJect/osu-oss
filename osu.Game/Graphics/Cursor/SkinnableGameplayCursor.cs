@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Linq;
@@ -35,15 +35,22 @@ namespace osu.Game.Graphics.Cursor
         /// <summary>
         /// The current animated expansion factor of the cursor.
         /// </summary>
-        public Vector2 CurrentEffectScale => effects.EffectScale * currentExpandFactor;
+        public Vector2 CurrentEffectScale => effects.EffectScale * skinExpansion;
+
         public Vector2 LogicalPosition { get; set; }
 
-        public float CurrentExpandedScale => effects.ExpandedScale * currentExpandFactor;
+        public float CurrentExpandedScale => effects.ExpandedScale * skinExpansion;
+
+        private float skinExpansion =>
+            gameplayCursorSize.Value > 0 ? scaleContainer.Scale.X / gameplayCursorSize.Value : 1;
 
         /// <summary>
         /// The current rotation of the cursor in degrees.
         /// </summary>
         public float CurrentRotation => effects.EffectRotation + (rotationTarget?.Rotation ?? 0);
+
+        public float DeformationRotation => effects.DeformationRotation;
+        public float InnerRotation => effects.InnerRotation + (rotationTarget?.Rotation ?? 0);
 
         private const float pressed_scale = 1.2f;
         private const float released_scale = 1f;
@@ -59,11 +66,9 @@ namespace osu.Game.Graphics.Cursor
         private bool expandOnClick;
         private float currentExpandFactor = released_scale;
 
-        [Resolved(canBeNull: true)]
-        private ISkinSource? skinSource { get; set; }
+        [Resolved(canBeNull: true)] private ISkinSource? skinSource { get; set; }
 
-        [Resolved(canBeNull: true)]
-        private SkinManager? skinManager { get; set; }
+        [Resolved(canBeNull: true)] private SkinManager? skinManager { get; set; }
 
         private readonly bool snapshot;
 
@@ -143,11 +148,12 @@ namespace osu.Game.Graphics.Cursor
                 else
                     rotationTarget.RotateTo(0);
             }
+
             if (snapshot)
             {
-                effects.Reset();
                 return;
             }
+
             if (effects.ScalingMode != CursorScalingMode.Skin)
             {
                 currentExpandFactor = 1;
@@ -159,9 +165,12 @@ namespace osu.Game.Graphics.Cursor
 
         private void buildCursor()
         {
-            expandOnClick = skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorExpand)?.Value ?? true;
+            expandOnClick =
+                skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorExpand)
+                    ?.Value ?? true;
 
-            scaleContainer.Child = effects = new CursorEffectContainer { SimulationEnabled = !snapshot, Child = rotationTarget = createCursorSprites() };
+            scaleContainer.Child = effects = new CursorEffectContainer
+            { SimulationEnabled = !snapshot, Child = rotationTarget = createCursorSprites() };
 
             spinning = false;
         }
@@ -171,7 +180,8 @@ namespace osu.Game.Graphics.Cursor
         private Vector2 targetScale(float expandFactor) => new Vector2(gameplayCursorSize.Value * expandFactor);
 
         private bool shouldRotate()
-            => skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorRotate)?.Value ?? true;
+            => skinSource?.GetConfig<LegacyCursorSkinConfiguration, bool>(LegacyCursorSkinConfiguration.CursorRotate)
+                ?.Value ?? true;
 
         private Drawable createCursorSprites()
         {
@@ -237,7 +247,8 @@ namespace osu.Game.Graphics.Cursor
                         RelativeSizeAxes = Axes.Both,
                         Masking = true,
                         BorderThickness = 6,
-                        BorderColour = ColourInfo.GradientVertical(Colour4.FromHex("FC618F"), Colour4.FromHex("BB1A41")),
+                        BorderColour =
+                            ColourInfo.GradientVertical(Colour4.FromHex("FC618F"), Colour4.FromHex("BB1A41")),
                         Children = new Drawable[]
                         {
                             new Box

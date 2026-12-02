@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Allocation;
@@ -53,11 +53,6 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
             };
         }
 
-        protected override void LoadComplete()
-        {
-            base.LoadComplete();
-        }
-
         protected override void Update()
         {
             base.Update();
@@ -73,7 +68,7 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
         public override void Expand()
         {
             ExpandTarget?.ScaleTo(released_scale)
-                        .ScaleTo(pressed_scale, 100, Easing.Out);
+                .ScaleTo(pressed_scale, 100, Easing.Out);
         }
 
         public override void Contract()

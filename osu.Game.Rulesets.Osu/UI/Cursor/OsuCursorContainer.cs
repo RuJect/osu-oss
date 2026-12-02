@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 #nullable disable
@@ -43,9 +43,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                 Children = new Drawable[]
                 {
                     cursorGhosting = new CursorGhosting(OsuCursor.CreateTrailVisual) { Depth = 2 },
-                    cursorTrail = new CursorTrailContainer { Depth = 1, CreateCursorVisual = OsuCursor.CreateTrailVisual },
+                    cursorTrail = new CursorTrailContainer
+                        { Depth = 1, CreateCursorVisual = OsuCursor.CreateTrailVisual },
                     rippleVisualiser = new CursorRippleVisualiser(),
-                    new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorParticles), confineMode: ConfineMode.NoScaling),
+                    new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.CursorParticles),
+                        confineMode: ConfineMode.NoScaling),
                 }
             };
         }
@@ -74,6 +76,15 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private readonly HashSet<OsuAction> pressed = new HashSet<OsuAction>();
 
+        public void ResetEffects()
+        {
+            pressed.Clear();
+            ActiveCursor.ResetEffects();
+            rippleVisualiser.Reset();
+            cursorGhosting.Reset();
+            cursorTrail.Reset();
+        }
+
         private void updateExpandedState()
         {
             if (pressed.Count > 0)
@@ -87,10 +98,12 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             base.Update();
 
             cursorTrail.NewPartScale = ActiveCursor.CurrentExpandedScale;
-            cursorTrail.PartRotation = ActiveCursor.CurrentRotation;
+            cursorTrail.PartRotation = ActiveCursor.DeformationRotation;
+            cursorTrail.PartInnerRotation = ActiveCursor.InnerRotation;
 
             cursorGhosting.NewPartScale = ActiveCursor.CurrentExpandedScale;
-            cursorGhosting.PartRotation = ActiveCursor.CurrentRotation;
+            cursorGhosting.PartRotation = ActiveCursor.DeformationRotation;
+            cursorGhosting.PartInnerRotation = ActiveCursor.InnerRotation;
         }
 
         public bool OnPressed(KeyBindingPressEvent<OsuAction> e)
@@ -113,7 +126,6 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             {
                 case OsuAction.LeftButton:
                 case OsuAction.RightButton:
-                    // Todo: Math.Max() is required as a temporary measure to address https://github.com/ppy/osu-framework/issues/2576
                     pressed.Remove(e.Action);
 
                     if (pressed.Count == 0)
@@ -122,7 +134,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             }
         }
 
-        public override bool HandlePositionalInput => true; // OverlayContainer will set this false when we go hidden, but we always want to receive input.
+        public override bool HandlePositionalInput =>
+            true; // OverlayContainer will set this false when we go hidden, but we always want to receive input.
 
         protected override void PopIn()
         {
@@ -135,12 +148,10 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         protected override void PopOut()
         {
-            cursorGhosting.Reset();
-            cursorTrail.Reset();
+            ResetEffects();
 
             fadeContainer.FadeTo(0.05f, 450, Easing.OutQuint);
             ActiveCursor.ScaleTo(0.8f, 450, Easing.OutQuint);
         }
-
     }
 }

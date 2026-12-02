@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
@@ -41,13 +41,17 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
             Drawable root = this;
             while (root.Parent != null)
                 root = root.Parent;
-            RectangleF bounds = root == this ? base.ComputeScreenSpaceDrawQuad().AABBFloat : root.ScreenSpaceDrawQuad.AABBFloat;
+            RectangleF bounds = root == this
+                ? base.ComputeScreenSpaceDrawQuad().AABBFloat
+                : root.ScreenSpaceDrawQuad.AABBFloat;
             // Capture off-screen sprites too: follow can reveal pixels beyond the original viewport.
             float padding = camera.FieldWidth * 0.25f;
             RectangleF capture = bounds.Inflate(new Vector2(padding));
             foreach (Vector2 corner in new[] { bounds.TopLeft, bounds.TopRight, bounds.BottomLeft, bounds.BottomRight })
             {
-                Vector2 source = camera.Centre + GameplayCameraProjection.Unproject((corner - camera.Centre) / camera.FieldWidth, camera.Follow, camera.Tilt) * camera.FieldWidth;
+                Vector2 source = camera.Centre +
+                                 GameplayCameraProjection.Unproject((corner - camera.Centre) / camera.FieldWidth,
+                                     camera.Follow, camera.Tilt) * camera.FieldWidth;
                 if (float.IsFinite(source.X) && float.IsFinite(source.Y))
                 {
                     float left = System.Math.Min(capture.Left, source.X - 2);
@@ -57,6 +61,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
                     capture = new RectangleF(left, top, right - left, bottom - top);
                 }
             }
+
             return capture;
         }
 
@@ -131,8 +136,10 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
                 parameters = new Parameters
                 {
                     Capture = new Vector4(DrawRectangle.X, DrawRectangle.Y, DrawRectangle.Width, DrawRectangle.Height),
-                    View = new Vector4(source.camera.Centre.X, source.camera.Centre.Y, source.camera.FieldWidth, source.camera.Fisheye),
-                    Camera = new Vector4(source.camera.Follow.X, source.camera.Follow.Y, source.camera.Tilt.X, source.camera.Tilt.Y),
+                    View = new Vector4(source.camera.Centre.X, source.camera.Centre.Y, source.camera.FieldWidth,
+                        source.camera.Fisheye),
+                    Camera = new Vector4(source.camera.Follow.X, source.camera.Follow.Y, source.camera.Tilt.X,
+                        source.camera.Tilt.Y),
                 };
             }
 

@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -12,7 +12,8 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
     /// </summary>
     public static class GameplayCameraProjection
     {
-        public static Vector2 Distort(Vector2 point, float strength) => point * (1 + Math.Clamp(strength, 0, 0.5f) * point.LengthSquared);
+        public static Vector2 Distort(Vector2 point, float strength) =>
+            point * (1 + Math.Clamp(strength, 0, 0.5f) * point.LengthSquared);
 
         public static Vector2 Undistort(Vector2 point, float strength)
         {
@@ -21,7 +22,8 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
             if (radius < 1e-6f) return Vector2.Zero;
             float sourceRadius = radius;
             for (int i = 0; i < 10; i++)
-                sourceRadius -= (sourceRadius * (1 + strength * sourceRadius * sourceRadius) - radius) / (1 + 3 * strength * sourceRadius * sourceRadius);
+                sourceRadius -= (sourceRadius * (1 + strength * sourceRadius * sourceRadius) - radius) /
+                                (1 + 3 * strength * sourceRadius * sourceRadius);
             return point * (sourceRadius / radius);
         }
 

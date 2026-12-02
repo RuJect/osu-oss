@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -20,7 +20,8 @@ namespace osu.Game.Graphics.Cursor
 
         public void Update(Vector2 position, double seconds, double smoothingMs)
         {
-            if (!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !double.IsFinite(seconds) || seconds <= 0 || seconds > 0.25)
+            if (!float.IsFinite(position.X) || !float.IsFinite(position.Y) || !double.IsFinite(seconds) ||
+                seconds <= 0 || seconds > 0.25)
             {
                 Reset();
                 return;
@@ -41,7 +42,8 @@ namespace osu.Game.Graphics.Cursor
 
         public Vector2 Deformation(float strength, float limit)
         {
-            float stretch = Math.Clamp(1 + Velocity.Length / 2000 * Math.Clamp(strength, 0, 2), 1, Math.Clamp(limit, 1, 3));
+            float stretch = Math.Clamp(1 + Velocity.Length / 2000 * Math.Clamp(strength, 0, 2), 1,
+                Math.Clamp(limit, 1, 3));
             return new Vector2(stretch, 1 / stretch);
         }
 
