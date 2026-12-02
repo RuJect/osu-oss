@@ -33,6 +33,8 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         private Container cursorScaleContainer = null!;
 
         private SkinnableCursor skinnableCursor => (SkinnableCursor)cursorSprite.Drawable;
+        private SkinnableCursor previousSkinCursor;
+        private CursorScalingMode? previousScalingMode;
 
         /// <summary>
         /// The current expanded scale of the cursor.
@@ -60,9 +62,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         private Bindable<float> userCursorScale = null!;
         private Bindable<bool> autoCursorScale = null!;
 
-        [Resolved(canBeNull: true)] private GameplayState state { get; set; }
+        [Resolved(canBeNull: true)]
+        private GameplayState state { get; set; }
 
-        [Resolved] private OsuConfigManager config { get; set; }
+        [Resolved]
+        private OsuConfigManager config { get; set; }
 
         public OsuCursor()
         {
@@ -149,7 +153,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         protected override void SkinChanged(ISkinSource skin)
         {
-            effects?.Reset();
+            effects?.Reset(releaseButtons: false);
             cursorExpand = skin.GetConfig<OsuSkinConfiguration, bool>(OsuSkinConfiguration.CursorExpand)?.Value ?? true;
         }
 
@@ -174,6 +178,21 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         {
             base.Update();
             effects.LogicalPosition = Position;
+
+            if (previousSkinCursor != skinnableCursor || previousScalingMode != effects.ScalingMode)
+            {
+                previousSkinCursor = skinnableCursor;
+                previousScalingMode = effects.ScalingMode;
+
+                if (effects.ScalingMode == CursorScalingMode.Skin)
+                {
+                    if (effects.Pressed && cursorExpand)
+                        skinnableCursor.Expand();
+                    else
+                        skinnableCursor.Contract();
+                }
+            }
+
             if (skinnableCursor is LegacyCursor legacy)
                 legacy.SkinRotationEnabled = effects.RotationMode == CursorRotationMode.Skin;
             if (effects.ScalingMode != CursorScalingMode.Skin)

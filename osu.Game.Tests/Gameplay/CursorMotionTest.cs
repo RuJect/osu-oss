@@ -1,6 +1,7 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using NUnit.Framework;
 using osu.Game.Graphics.Cursor;
 using osuTK;
@@ -42,7 +43,7 @@ namespace osu.Game.Tests.Gameplay
         [TestCase(-179, 179, -180)]
         public void TestShortestAngle(float current, float target, float expected)
         {
-            Assert.That(CursorMotion.SmoothAngle(current, target, 0.06 * System.Math.Log(2), 60),
+            Assert.That(CursorMotion.SmoothAngle(current, target, 0.06 * Math.Log(2), 60),
                 Is.EqualTo(expected).Within(1e-4));
         }
 
@@ -54,6 +55,42 @@ namespace osu.Game.Tests.Gameplay
             motion.Update(new Vector2(0, 10), 0.01, 0);
             motion.Update(new Vector2(0, 10), 0.01, 0);
             Assert.That(motion.Direction, Is.EqualTo(90));
+        }
+
+        [TestCase(480)]
+        [TestCase(768)]
+        [TestCase(1440)]
+        public void TestMenuSpeedUsesGameplayUnits(float viewportHeight)
+        {
+            var motion = new CursorMotion();
+            const double seconds = 1.0 / 60;
+            float menuSpeed = 2000 * viewportHeight / 480;
+
+            for (int i = 0; i <= 60; i++)
+                motion.Update(CursorMotion.MenuPosition(new Vector2(menuSpeed * (float)seconds * i, 0), viewportHeight), seconds, 45);
+
+            Assert.That(motion.Velocity.X, Is.EqualTo(2000).Within(0.01));
+            Assert.That(motion.Deformation(0.35f, 1.35f).X, Is.EqualTo(1.35f).Within(1e-5));
+        }
+
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(double.NegativeInfinity)]
+        public void TestNonFiniteTimeDoesNotCorruptAngle(double seconds)
+        {
+            Assert.That(CursorMotion.Smoothing(seconds, 60), Is.Zero);
+            Assert.That(CursorMotion.SmoothAngle(90, 180, seconds, 60), Is.EqualTo(90));
+        }
+
+        [Test]
+        public void TestNonFiniteParametersRemainFinite()
+        {
+            var motion = new CursorMotion();
+            motion.Update(Vector2.Zero, 0.01, double.NaN);
+            motion.Update(new Vector2(10), 0.01, double.NaN);
+            Assert.That(motion.Deformation(float.NaN, float.NaN), Is.EqualTo(Vector2.One));
+            Assert.That(float.IsFinite(CursorMotion.SmoothAngle(float.MaxValue, -float.MaxValue, 0.01, 60)), Is.True);
+            Assert.That(CursorMotion.MenuPosition(Vector2.One, float.NaN), Is.EqualTo(Vector2.Zero));
         }
     }
 }
