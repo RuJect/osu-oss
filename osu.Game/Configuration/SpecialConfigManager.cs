@@ -51,6 +51,11 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.CursorDeformationStrength, 0.35f, 0f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationLimit, 1.35f, 1f, 3f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationSmoothing, 45.0, 0, 500, 1);
+            SetDefault(SpecialSetting.CameraFollowEnabled, forkDefaults);
+            SetDefault(SpecialSetting.CameraSpringEnabled, true);
+            SetDefault(SpecialSetting.CameraFollowStrength, 0.08f, 0f, 0.25f, 0.01f);
+            SetDefault(SpecialSetting.CameraSpringFrequency, 3.0, 0.1, 15, 0.1);
+            SetDefault(SpecialSetting.CameraSpringDamping, 0.75, 0.05, 0.99, 0.01);
             SetDefault(SpecialSetting.CursorRotationMode, CursorRotationMode.Movement);
             SetDefault(SpecialSetting.CursorRotationSmoothing, 60.0, 0, 500, 1);
             SetDefault(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
@@ -152,6 +157,11 @@ namespace osu.Game.Configuration
         CursorDeformationStrength,
         CursorDeformationLimit,
         CursorDeformationSmoothing,
+        CameraFollowEnabled,
+        CameraSpringEnabled,
+        CameraFollowStrength,
+        CameraSpringFrequency,
+        CameraSpringDamping,
         CursorRotationMode,
         CursorRotationSmoothing,
         CursorScalingMode,

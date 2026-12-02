@@ -589,7 +589,7 @@ namespace osu.Game.Screens.Play
                         BreakTracker = breakTracker,
                     },
                     // display the cursor above some HUD elements.
-                    DrawableRuleset.Cursor?.CreateProxy() ?? new Container(),
+                    DrawableRuleset.CreateGameplayCursorProxy(),
                     SkipIntroOverlay = CreateSkipOverlay(DrawableRuleset.GameplayStartTime).With(o =>
                     {
                         o.RequestSkip = RequestIntroSkip;
