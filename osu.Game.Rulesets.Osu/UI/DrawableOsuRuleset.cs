@@ -35,7 +35,7 @@ namespace osu.Game.Rulesets.Osu.UI
     {
         private Bindable<bool>? cursorHideEnabled;
         private readonly GameplayCameraController camera = new GameplayCameraController();
-        private IShader cameraShader = null!;
+        private IShader? cameraShader;
         private GameplayCameraShaderManager? cameraShaders;
         private bool cameraAttached;
         private double previousCameraTime = double.NaN;
@@ -64,10 +64,22 @@ namespace osu.Game.Rulesets.Osu.UI
         public override Drawable CreateGameplayCursorProxy()
         {
             cameraAttached = true;
+
+            if (cameraShader == null)
+                return gameplayCursor.CreateProxy();
+
             var fieldPass = new GameplayCameraPass(camera, cameraShader, Playfield.CreateProxy());
             fieldPass.Depth = float.MaxValue;
             Overlays.Add(fieldPass);
             return new GameplayCameraPass(camera, cameraShader, gameplayCursor.CreateProxy());
+        }
+
+        public override Drawable? CreateGameplayCameraView(Drawable content)
+        {
+            if (cameraShader == null)
+                return null;
+
+            return new GameplayCameraPass(camera, cameraShader, content.CreateProxy());
         }
 
         protected override void LoadComplete()
@@ -128,7 +140,9 @@ namespace osu.Game.Rulesets.Osu.UI
                 camera.Reset();
                 gameplayCursor.ResetEffects();
             }
-            else if (!IsPaused.Value && gameplayClock?.IsPaused.Value != true && camera.Enabled)
+            else if (IsPaused.Value || gameplayClock?.IsPaused.Value == true || !camera.Enabled)
+                camera.Reset();
+            else
             {
                 Vector2 logical =
                     gameplayCursor.ActiveCursor.Position * new Vector2(2 / OsuPlayfield.BASE_SIZE.X,
@@ -137,8 +151,6 @@ namespace osu.Game.Rulesets.Osu.UI
                     cameraSpringFrequency.Value,
                     cameraSpringDamping.Value);
             }
-            else if (!camera.Enabled)
-                camera.Reset();
 
             camera.Fisheye = cameraFisheyeEnabled.Value ? cameraFisheyeStrength.Value : 0;
             camera.Tilt = cameraTiltEnabled.Value
