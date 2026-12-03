@@ -113,6 +113,26 @@ namespace osu.Game.Overlays.Toolbar
             RelativeSizeAxes = Axes.X;
             Size = new Vector2(1, HEIGHT);
             AlwaysPresent = true;
+
+            registerBuiltIn("settings", "Settings", ToolbarGroup.Start, () => new ToolbarSettingsButton());
+            registerBuiltIn("home", "Home", ToolbarGroup.Start, () => new ToolbarHomeButton { Action = () => OnHome?.Invoke() });
+            registerBuiltIn("rulesets", "Rulesets", ToolbarGroup.Center, () =>
+            {
+                var rulesetSelector = new ToolbarRulesetSelector();
+                rulesetSelector.Current.BindTo(ruleset);
+                return rulesetSelector;
+            });
+            registerBuiltIn("news", "News", ToolbarGroup.End, () => new ToolbarNewsButton());
+            registerBuiltIn("changelog", "Changelog", ToolbarGroup.End, () => new ToolbarChangelogButton());
+            registerBuiltIn("wiki", "Wiki", ToolbarGroup.End, () => new ToolbarWikiButton());
+            registerBuiltIn("rankings", "Rankings", ToolbarGroup.End, () => new ToolbarRankingsButton());
+            registerBuiltIn("beatmaps", "Beatmaps", ToolbarGroup.End, () => new ToolbarBeatmapListingButton());
+            registerBuiltIn("chat", "Chat", ToolbarGroup.End, () => new ToolbarChatButton());
+            registerBuiltIn("social", "Social", ToolbarGroup.End, () => new ToolbarSocialButton());
+            registerBuiltIn("music", "Music", ToolbarGroup.End, () => new ToolbarMusicButton());
+            registerBuiltIn("user", "User", ToolbarGroup.End, () => userButton = new ToolbarUserButton());
+            registerBuiltIn("clock", "Clock", ToolbarGroup.End, () => new ToolbarClock());
+            registerBuiltIn("notifications", "Notifications", ToolbarGroup.End, () => new ToolbarNotificationButton());
         }
 
         protected override void UpdateAfterChildren()
@@ -153,26 +173,6 @@ namespace osu.Game.Overlays.Toolbar
             rightButtons = createEdgeGroup(out rightFlow);
             rulesetContainer = new Container { Name = "Toolbar centre" };
             centerFlow = new FillFlowContainer();
-            registerBuiltIn("settings", "Settings", ToolbarGroup.Start, () => new ToolbarSettingsButton());
-            registerBuiltIn("home", "Home", ToolbarGroup.Start, () => new ToolbarHomeButton { Action = () => OnHome?.Invoke() });
-            registerBuiltIn("rulesets", "Rulesets", ToolbarGroup.Center, () =>
-            {
-                var rulesetSelector = new ToolbarRulesetSelector();
-                rulesetSelector.Current.BindTo(ruleset);
-                return rulesetSelector;
-            });
-            registerBuiltIn("news", "News", ToolbarGroup.End, () => new ToolbarNewsButton());
-            registerBuiltIn("changelog", "Changelog", ToolbarGroup.End, () => new ToolbarChangelogButton());
-            registerBuiltIn("wiki", "Wiki", ToolbarGroup.End, () => new ToolbarWikiButton());
-            registerBuiltIn("rankings", "Rankings", ToolbarGroup.End, () => new ToolbarRankingsButton());
-            registerBuiltIn("beatmaps", "Beatmaps", ToolbarGroup.End, () => new ToolbarBeatmapListingButton());
-            registerBuiltIn("chat", "Chat", ToolbarGroup.End, () => new ToolbarChatButton());
-            registerBuiltIn("social", "Social", ToolbarGroup.End, () => new ToolbarSocialButton());
-            registerBuiltIn("music", "Music", ToolbarGroup.End, () => new ToolbarMusicButton());
-            registerBuiltIn("user", "User", ToolbarGroup.End, () => userButton = new ToolbarUserButton());
-            registerBuiltIn("clock", "Clock", ToolbarGroup.End, () => new ToolbarClock());
-            registerBuiltIn("notifications", "Notifications", ToolbarGroup.End, () => new ToolbarNotificationButton());
-
             layout.Children = new Drawable[]
             {
                 leftButtons,
@@ -433,7 +433,21 @@ namespace osu.Game.Overlays.Toolbar
             alignFlow(centerFlow, ToolbarGroup.Center, centerLength);
             alignFlow(rightFlow, ToolbarGroup.End, endLength);
 
-            leftScroll.Masking = rightScroll.Masking = scale < 1;
+            updateEdgeOverflow(leftScroll, ToolbarGroup.Start, scale < 1);
+            updateEdgeOverflow(rightScroll, ToolbarGroup.End, scale < 1);
+        }
+
+        private void updateEdgeOverflow(OsuScrollContainer scroll, ToolbarGroup group, bool overflowing)
+        {
+            if (scroll.Masking == overflowing)
+                return;
+
+            scroll.Masking = overflowing;
+            var alignment = WidgetLayout.GetAlignment(group);
+            if (overflowing && alignment == ToolbarGroupAlignment.End)
+                scroll.ScrollToEnd(animated: false);
+            else
+                scroll.ScrollToStart(animated: false);
         }
 
         private void alignFlow(FillFlowContainer flow, ToolbarGroup group, float length)
