@@ -123,6 +123,31 @@ namespace osu.Game.Tests.Online.Server
         }
 
         [Test]
+        public void TestClientVersionHashComesFromProfile()
+        {
+            IServer server = ServerFactory.Create(new ServerProfile
+            {
+                Id = "hashed",
+                APIUrl = "https://example.com",
+                ClientVersionHash = "0123456789abcdef0123456789abcdef",
+            });
+
+            Assert.That(server.Endpoints.ClientVersionHash, Is.EqualTo("0123456789abcdef0123456789abcdef"));
+        }
+
+        [Test]
+        public void TestClientVersionHashDefaultsToEmpty()
+        {
+            IServer server = ServerFactory.Create(new ServerProfile
+            {
+                Id = "local-hash",
+                APIUrl = "https://example.com",
+            });
+
+            Assert.That(server.Endpoints.ClientVersionHash, Is.Empty);
+        }
+
+        [Test]
         public void TestMissingIdThrows()
         {
             Assert.Throws<ArgumentException>(() => ServerFactory.Create(new ServerProfile { APIUrl = "https://example.com" }));
