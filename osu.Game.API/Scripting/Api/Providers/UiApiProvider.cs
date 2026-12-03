@@ -168,7 +168,10 @@ namespace osu.Game.API.Scripting.Api.Providers
                 };
                 text.BindValueChanged(change => button.Text = change.NewValue);
                 return button;
-            }, (drawable, layout) => drawable.Size = buttonSize(layout)) { DefaultIndex = defaultIndex });
+            }, (drawable, layout) => drawable.Size = buttonSize(layout))
+            {
+                DefaultIndex = defaultIndex,
+            });
 
             instance.ToolbarButtonCount++;
 
