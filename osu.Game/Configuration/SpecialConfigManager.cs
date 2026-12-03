@@ -62,7 +62,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.CameraFisheyeStrength, 0.08f, 0f, 0.5f, 0.01f);
             SetDefault(SpecialSetting.CameraTiltEnabled, forkDefaults);
             SetDefault(SpecialSetting.CameraTiltLimit, 5f, 0f, 15f, 0.5f);
-            SetDefault(SpecialSetting.CameraFollowEnabled, forkDefaults);
+            SetDefault(SpecialSetting.CameraFollowEnabled, false);
             SetDefault(SpecialSetting.CameraSpringEnabled, forkDefaults);
             SetDefault(SpecialSetting.CameraFollowStrength, 0.08f, 0f, 0.25f, 0.01f);
             SetDefault(SpecialSetting.CameraSpringFrequency, 3.0, 0.1, 15, 0.1);

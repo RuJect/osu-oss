@@ -20,6 +20,7 @@ namespace osu.Game.Tests.Gameplay
 
             Assert.That(config.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.True);
             Assert.That(config.Get<bool>(SpecialSetting.CameraSpringEnabled), Is.True);
+            Assert.That(config.Get<bool>(SpecialSetting.CameraFollowEnabled), Is.False);
             Assert.That(config.Get<CursorScalingMode>(SpecialSetting.CursorScalingMode),
                 Is.EqualTo(CursorScalingMode.Elastic));
             Assert.That(config.Get<CursorRotationMode>(SpecialSetting.CursorRotationMode),
