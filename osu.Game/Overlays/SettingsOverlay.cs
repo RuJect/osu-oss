@@ -154,6 +154,7 @@ namespace osu.Game.Overlays
                 },
                 new SpecialSection(@"Gameplay", OsuIcon.Play,
                     new GameplaySettings(),
+                    new GameplayCameraSettingsSubsection(),
                     new AudioOffsetSettings())
                 {
                     UseSmallerSidebarButton = true,
@@ -161,6 +162,7 @@ namespace osu.Game.Overlays
                 new SpecialSection(@"Cursor", OsuIcon.GameplayA,
                     new CursorTrailSettingsSubsection(),
                     new GhostingSettingsSubsection(),
+                    new CursorEffectsSettingsSubsection(),
                     new TrailMotionBlurSettingsSubsection())
                 {
                     UseSmallerSidebarButton = true,

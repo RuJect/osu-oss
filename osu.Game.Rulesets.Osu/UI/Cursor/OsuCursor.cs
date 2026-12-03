@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 #nullable disable
@@ -11,8 +11,10 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Graphics.Shapes;
 using osu.Game.Configuration;
+using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Objects.Legacy;
 using osu.Game.Rulesets.Osu.Skinning;
+using osu.Game.Rulesets.Osu.Skinning.Legacy;
 using osu.Game.Screens.Play;
 using osu.Game.Skinning;
 using osuTK;
@@ -25,21 +27,28 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         public const float SIZE = 28;
 
         private bool cursorExpand;
+        private CursorEffectContainer effects = null!;
 
         private SkinnableDrawable cursorSprite;
         private Container cursorScaleContainer = null!;
 
         private SkinnableCursor skinnableCursor => (SkinnableCursor)cursorSprite.Drawable;
+        private SkinnableCursor previousSkinCursor;
+        private CursorScalingMode? previousScalingMode;
 
         /// <summary>
         /// The current expanded scale of the cursor.
         /// </summary>
-        public Vector2 CurrentExpandedScale => skinnableCursor.ExpandTarget?.Scale ?? Vector2.One;
+        public Vector2 CurrentExpandedScale =>
+            effects.EffectScale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
 
         /// <summary>
         /// The current rotation of the cursor.
         /// </summary>
-        public float CurrentRotation => skinnableCursor.ExpandTarget?.Rotation ?? 0;
+        public float CurrentRotation => effects.EffectRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
+
+        public float DeformationRotation => effects.DeformationRotation;
+        public float InnerRotation => effects.InnerRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
 
         public IBindable<float> CursorScale => cursorScale;
 
@@ -93,7 +102,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             RelativeSizeAxes = Axes.Both,
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
-            Child = cursorSprite = createSkinCursor(),
+            Child = effects = new CursorEffectContainer { Child = cursorSprite = createSkinCursor() },
         };
 
         internal static Drawable CreateTrailVisual() => new Container
@@ -101,14 +110,33 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             Size = new Vector2(SIZE),
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
-            Child = createSkinCursor(),
+            Child = createSkinCursor(snapshot: true),
         };
 
-        private static SkinnableDrawable createSkinCursor() => new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(), confineMode: ConfineMode.NoScaling)
+        private static SkinnableDrawable createSkinCursor(bool snapshot = false) => new CursorDrawable(snapshot)
         {
             Origin = Anchor.Centre,
             Anchor = Anchor.Centre,
         };
+
+        private partial class CursorDrawable : SkinnableDrawable
+        {
+            private readonly bool snapshot;
+
+            public CursorDrawable(bool snapshot)
+                : base(new OsuSkinComponentLookup(OsuSkinComponents.Cursor), _ => new DefaultCursor(),
+                    confineMode: ConfineMode.NoScaling)
+            {
+                this.snapshot = snapshot;
+            }
+
+            protected override void SkinChanged(ISkinSource skin)
+            {
+                base.SkinChanged(skin);
+                if (Drawable is LegacyCursor legacy)
+                    legacy.SkinRotationEnabled = !snapshot;
+            }
+        }
 
         protected virtual float CalculateCursorScale()
         {
@@ -125,22 +153,57 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         protected override void SkinChanged(ISkinSource skin)
         {
+            effects?.Reset(releaseButtons: false);
             cursorExpand = skin.GetConfig<OsuSkinConfiguration, bool>(OsuSkinConfiguration.CursorExpand)?.Value ?? true;
         }
 
+        public void ResetEffects() => effects.Reset();
+
         public void Expand()
         {
-            if (!cursorExpand) return;
+            effects.Pressed = true;
+            if (!cursorExpand || effects.ScalingMode != CursorScalingMode.Skin) return;
 
             skinnableCursor.Expand();
         }
 
-        public void Contract() => skinnableCursor.Contract();
+        public void Contract()
+        {
+            effects.Pressed = false;
+            if (effects.ScalingMode == CursorScalingMode.Skin)
+                skinnableCursor.Contract();
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            effects.LogicalPosition = Position;
+
+            if (previousSkinCursor != skinnableCursor || previousScalingMode != effects.ScalingMode)
+            {
+                previousSkinCursor = skinnableCursor;
+                previousScalingMode = effects.ScalingMode;
+
+                if (effects.ScalingMode == CursorScalingMode.Skin)
+                {
+                    if (effects.Pressed && cursorExpand)
+                        skinnableCursor.Expand();
+                    else
+                        skinnableCursor.Contract();
+                }
+            }
+
+            if (skinnableCursor is LegacyCursor legacy)
+                legacy.SkinRotationEnabled = effects.RotationMode == CursorRotationMode.Skin;
+            if (effects.ScalingMode != CursorScalingMode.Skin)
+                skinnableCursor.ExpandTarget?.ScaleTo(1);
+        }
 
         /// <summary>
         /// Get the scale applicable to the ActiveCursor based on a beatmap's circle size.
         /// </summary>
-        public static float GetScaleForCircleSize(float circleSize) => 1.8f * LegacyRulesetExtensions.CalculateScaleFromCircleSize(circleSize);
+        public static float GetScaleForCircleSize(float circleSize) =>
+            1.8f * LegacyRulesetExtensions.CalculateScaleFromCircleSize(circleSize);
 
         private partial class DefaultCursor : SkinnableCursor
         {

@@ -58,6 +58,8 @@ namespace osu.Game.Graphics.Cursor
         private MenuCursorTrail trail = null!;
 
         private CursorGhosting ghosting = null!;
+        private CursorRippleLayer ripples = null!;
+        private readonly Bindable<bool> showRipples = new BindableBool();
 
         private readonly Bindable<bool> useSkinCursor = new Bindable<bool>();
         private readonly Bindable<bool> trailEnabled = new Bindable<bool>(true);
@@ -73,7 +75,8 @@ namespace osu.Game.Graphics.Cursor
         private IRulesetStore? rulesetStore { get; set; }
 
         [BackgroundDependencyLoader]
-        private void load(OsuConfigManager config, CursorTrailSettings trailSettings, ScreenshotManager? screenshotManager, AudioManager audio)
+        private void load(OsuConfigManager config, CursorTrailSettings trailSettings,
+                          ScreenshotManager? screenshotManager, AudioManager audio)
         {
             cursorRotate = config.GetBindable<bool>(OsuSetting.CursorRotation);
 
@@ -83,6 +86,7 @@ namespace osu.Game.Graphics.Cursor
             tapSample = audio.Samples.Get(@"UI/cursor-tap");
 
             Add(mouseInputDetector = new MouseInputDetector());
+            Add(ripples = new CursorRippleLayer());
 
             Add(trail = new MenuCursorTrail
             {
@@ -170,13 +174,23 @@ namespace osu.Game.Graphics.Cursor
             if (config is ICursorTrailConfig cursorTrailConfig)
                 ((IBindable<bool>)showTrail).BindTo(cursorTrailConfig.ShowCursorTrail);
 
+            showRipples.UnbindBindings();
+
+            if (config is ICursorEffectsConfig cursorEffects)
+            {
+                showRipples.BindTo(cursorEffects.ShowCursorRipples);
+                ripples.CreateVisual = cursorEffects.CreateCursorRipple;
+            }
+
             updateTrailState();
         }
 
         private void updateTrailState()
         {
-            trail.FadeTo(visible && useSkinCursor.Value && trailEnabled.Value && showTrail.Value ? 1 : 0, 200, Easing.OutQuint);
+            trail.FadeTo(visible && useSkinCursor.Value && trailEnabled.Value && showTrail.Value ? 1 : 0, 200,
+                Easing.OutQuint);
             ghosting.Active = visible && useSkinCursor.Value;
+            ripples.Alpha = visible && useSkinCursor.Value ? 1 : 0;
         }
 
         private bool getCursorVisibility()
@@ -206,20 +220,25 @@ namespace osu.Game.Graphics.Cursor
 
             if (activeCursor.SkinCursor is { } skinCursor)
             {
+                skinCursor.LogicalPosition = CursorMotion.MenuPosition(activeCursor.Position, DrawHeight);
+                ripples.CursorScale = new Vector2(skinCursor.CursorScale);
                 trail.CursorScale = new Vector2(skinCursor.CursorScale);
-                trail.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
-                trail.PartRotation = skinCursor.CurrentRotation;
+                trail.NewPartScale = skinCursor.CurrentEffectScale;
+                trail.PartRotation = skinCursor.DeformationRotation;
+                trail.PartInnerRotation = skinCursor.InnerRotation;
 
                 ghosting.CursorScale = new Vector2(skinCursor.CursorScale);
-                ghosting.NewPartScale = new Vector2(skinCursor.CurrentExpandedScale);
-                ghosting.PartRotation = skinCursor.CurrentRotation;
+                ghosting.NewPartScale = skinCursor.CurrentEffectScale;
+                ghosting.PartRotation = skinCursor.DeformationRotation;
+                ghosting.PartInnerRotation = skinCursor.InnerRotation;
             }
 
             if (dragRotationState != DragRotationState.NotDragging
                 && Vector2.Distance(positionMouseDown, lastMovePosition) > 60)
             {
                 // make the rotation centre point floating.
-                positionMouseDown = Interpolation.ValueAt(0.04f, positionMouseDown, lastMovePosition, 0, Clock.ElapsedFrameTime);
+                positionMouseDown = Interpolation.ValueAt(0.04f, positionMouseDown, lastMovePosition, 0,
+                    Clock.ElapsedFrameTime);
             }
         }
 
@@ -263,6 +282,8 @@ namespace osu.Game.Graphics.Cursor
                 if (activeCursor.UsesSkinCursor)
                 {
                     activeCursor.Expand();
+                    if (showRipples.Value)
+                        ripples.Emit(e.MousePosition);
                 }
                 else
                 {
@@ -273,7 +294,8 @@ namespace osu.Game.Graphics.Cursor
                     activeCursor.AdditiveLayer.FadeInFromZero(800, Easing.OutQuint);
                 }
 
-                if (cursorRotate.Value && dragRotationState != DragRotationState.Rotating)
+                if (!activeCursor.UsesSkinCursor && cursorRotate.Value &&
+                    dragRotationState != DragRotationState.Rotating)
                 {
                     // if cursor is already rotating don't reset its rotate origin
                     dragRotationState = DragRotationState.DragStarted;
@@ -302,7 +324,8 @@ namespace osu.Game.Graphics.Cursor
 
                 if (dragRotationState != DragRotationState.NotDragging)
                 {
-                    activeCursor.RotateTo(0, 400 * (0.5f + Math.Abs(activeCursor.Rotation / 960)), Easing.OutElasticQuarter);
+                    activeCursor.RotateTo(0, 400 * (0.5f + Math.Abs(activeCursor.Rotation / 960)),
+                        Easing.OutElasticQuarter);
                     dragRotationState = DragRotationState.NotDragging;
                 }
 
@@ -343,8 +366,8 @@ namespace osu.Game.Graphics.Cursor
             SampleChannel channel = tapSample.GetChannel();
 
             // Scale to [-0.75, 0.75] so that the sample isn't fully panned left or right (sounds weird)
-            channel.Balance.Value = ((activeCursor.X / DrawWidth) * 2 - 1) * OsuGameBase.SFX_STEREO_STRENGTH;
-            channel.Frequency.Value = baseFrequency - (random_range / 2f) + RNG.NextDouble(random_range);
+            channel.Balance.Value = (activeCursor.X / DrawWidth * 2 - 1) * OsuGameBase.SFX_STEREO_STRENGTH;
+            channel.Frequency.Value = baseFrequency - random_range / 2f + RNG.NextDouble(random_range);
             channel.Volume.Value = baseFrequency;
 
             channel.Play();
@@ -375,7 +398,8 @@ namespace osu.Game.Graphics.Cursor
             }
 
             [BackgroundDependencyLoader]
-            private void load(OsuConfigManager config, SpecialConfigManager? specialConfig, TextureStore textures, OsuColour colour)
+            private void load(OsuConfigManager config, SpecialConfigManager? specialConfig, TextureStore textures,
+                              OsuColour colour)
             {
                 this.textures = textures;
                 this.colour = colour;
