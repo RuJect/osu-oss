@@ -58,6 +58,27 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestToolbarButtonKeepsScriptRunningAndUnregistersOnStop()
+        {
+            using var toolbar = new osu.Game.Overlays.Toolbar.Toolbar();
+            using var widgets = new ToolbarWidgetService(toolbar, PluginManifest.SYSTEM_ID);
+            using var context = createSystemContext(eventBus, new StorageService(new FileStore(dataStorage)), inputProvider, toolbar: widgets);
+            var scriptManager = new ScriptManager(context);
+            scriptManager.AttachStorage(new ScriptStorage(scriptStorage));
+
+            var instance = scriptManager.Runner.Run(new ScriptDefinition("toolbar", "toolbar.js",
+                "const button = osu.ui.toolbarButton('status', 'Status', () => {}, { group: 'Start', index: 0 }); "
+                + "button.move('Center', 0); button.setVisible(false);"));
+
+            Assert.That(instance.State, Is.EqualTo(ScriptExecutionState.Running));
+            Assert.That(toolbar.WidgetLayout.Items.Single(), Is.EqualTo(new osu.Game.Overlays.Toolbar.ToolbarWidgetLayout(
+                $"plugin:{PluginManifest.SYSTEM_ID}:script:toolbar.js:status", osu.Game.Overlays.Toolbar.ToolbarGroup.Center, 0, false)));
+
+            scriptManager.Runner.Stop(instance);
+            Assert.That(toolbar.WidgetLayout.Items, Is.Empty);
+        }
+
+        [Test]
         public void TestEveryReturnsIdAndCancel()
         {
             ScriptInstance instance = run("let id = osu.every(100, () => osu.log('tick')); osu.log('id=' + id); osu.cancel(id);");
@@ -588,7 +609,8 @@ namespace osu.Game.Tests.API.Scripting
 
         private bool logged(string text) => manager.Output.History.Any(o => o.Text == text);
 
-        private void useServices(ConfigService? config = null, NotificationService? notifications = null)
+        private void useServices(ConfigService? config = null, NotificationService? notifications = null,
+                                                         ToolbarWidgetService? toolbar = null)
         {
             manager.Runner.StopAll();
 
@@ -618,7 +640,8 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         private static PluginContext createSystemContext(OsuEventBus bus, StorageService storage, InputManagerProvider input,
-                                                         ConfigService? config = null, NotificationService? notifications = null)
+                                                         ConfigService? config = null, NotificationService? notifications = null,
+                                                         ToolbarWidgetService? toolbar = null)
         {
             var manifest = new PluginManifest
             {
@@ -634,7 +657,7 @@ namespace osu.Game.Tests.API.Scripting
                 new PluginEventService(bus, manifest),
                 new SchedulerService(),
                 new PluginLogger(PluginManifest.SYSTEM_ID),
-                manifest);
+                manifest, toolbar: toolbar);
         }
     }
 }

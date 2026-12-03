@@ -410,9 +410,27 @@ namespace osu.Game.Overlays.Toolbar
 
             setGroupBounds(leftButtons, inverted ? length - startLength : 0, startLength);
             setGroupBounds(rightButtons, inverted ? 0 : length - endLength, endLength);
-            setGroupBounds(rulesetContainer, inverted ? endLength : startLength, Math.Max(0, length - startLength - endLength));
+            float centerLength = Math.Max(0, length - startLength - endLength);
+            setGroupBounds(rulesetContainer, inverted ? endLength : startLength, centerLength);
+
+            alignFlow(leftFlow, ToolbarGroup.Start, startLength);
+            alignFlow(centerFlow, ToolbarGroup.Center, centerLength);
+            alignFlow(rightFlow, ToolbarGroup.End, endLength);
 
             leftScroll.Masking = rightScroll.Masking = scale < 1;
+        }
+
+        private void alignFlow(FillFlowContainer flow, ToolbarGroup group, float length)
+        {
+            float spare = Math.Max(0, length - (isVertical ? flow.DrawHeight : flow.DrawWidth));
+            float offset = WidgetLayout.GetAlignment(group) switch
+            {
+                ToolbarGroupAlignment.Center => spare / 2,
+                ToolbarGroupAlignment.End => spare,
+                _ => 0
+            };
+
+            flow.Position = isVertical ? new Vector2(0, offset) : new Vector2(offset, 0);
         }
 
         private void setGroupBounds(Container group, float offset, float length)
@@ -714,6 +732,18 @@ namespace osu.Game.Overlays.Toolbar
             }
 
             return false;
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            if (isDisposing)
+            {
+                WidgetLayout.Changed -= rebuildWidgets;
+                foreach (var widget in widgets.Values.Where(widget => widget.Parent == null))
+                    widget.Dispose();
+            }
+
+            base.Dispose(isDisposing);
         }
 
         public void OnReleased(KeyBindingReleaseEvent<GlobalAction> e)

@@ -16,6 +16,13 @@ namespace osu.Game.Overlays.Toolbar
         End
     }
 
+    public enum ToolbarGroupAlignment
+    {
+        Start,
+        Center,
+        End
+    }
+
     public enum ToolbarOrientation
     {
         Horizontal,
@@ -34,11 +41,29 @@ namespace osu.Game.Overlays.Toolbar
         private readonly Dictionary<string, ToolbarWidgetDefinition> definitions = new Dictionary<string, ToolbarWidgetDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, ToolbarWidgetLayout> overrides = new Dictionary<string, ToolbarWidgetLayout>(StringComparer.Ordinal);
 
+        private readonly List<ToolbarWidgetDefinition> registrationOrder = new List<ToolbarWidgetDefinition>();
+
+        private readonly Dictionary<ToolbarGroup, ToolbarGroupAlignment> alignments = new Dictionary<ToolbarGroup, ToolbarGroupAlignment>();
+
         public event Action? Changed;
+
+        public ToolbarGroupAlignment GetAlignment(ToolbarGroup group) =>
+            alignments.GetValueOrDefault(group, group == ToolbarGroup.End ? ToolbarGroupAlignment.End : ToolbarGroupAlignment.Start);
+
+        public void SetAlignment(ToolbarGroup group, ToolbarGroupAlignment alignment)
+        {
+            if (!Enum.IsDefined(group))
+                throw new ArgumentOutOfRangeException(nameof(group));
+            if (!Enum.IsDefined(alignment))
+                throw new ArgumentOutOfRangeException(nameof(alignment));
+
+            alignments[group] = alignment;
+            Changed?.Invoke();
+        }
 
         public IReadOnlyCollection<ToolbarWidgetDefinition> Definitions => definitions.Values;
 
-        public IReadOnlyList<ToolbarWidgetLayout> Items => definitions.Values
+        public IReadOnlyList<ToolbarWidgetLayout> Items => registrationOrder
                                                                      .Select(definition => overrides.GetValueOrDefault(definition.Id)
                                                                                                     ?? new ToolbarWidgetLayout(definition.Id, definition.Group, int.MaxValue, true))
                                                                      .OrderBy(item => item.Group)
@@ -54,13 +79,26 @@ namespace osu.Game.Overlays.Toolbar
                 throw new ArgumentOutOfRangeException(nameof(definition));
 
             definitions.Add(definition.Id, definition);
-            Changed?.Invoke();
+            registrationOrder.Add(definition);
+
+            try
+            {
+                Changed?.Invoke();
+            }
+            catch
+            {
+                Remove(definition.Id);
+                throw;
+            }
         }
 
         internal void Remove(string id)
         {
-            if (definitions.Remove(id))
+            if (definitions.Remove(id, out var definition))
+            {
+                registrationOrder.Remove(definition);
                 Changed?.Invoke();
+            }
         }
 
         public void SetVisible(string id, bool visible)
@@ -91,6 +129,7 @@ namespace osu.Game.Overlays.Toolbar
         internal void Reset(IEnumerable<ToolbarWidgetLayout> items)
         {
             overrides.Clear();
+            alignments.Clear();
             Apply(items);
         }
     }

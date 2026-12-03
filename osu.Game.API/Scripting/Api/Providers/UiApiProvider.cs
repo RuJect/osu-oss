@@ -131,7 +131,7 @@ namespace osu.Game.API.Scripting.Api.Providers
         public JsValue ToolbarButton(string id, string label, JsValue callback, JsValue? options = null)
         {
             var toolbar = Context.Plugin.Toolbar;
-            if (toolbar == null || !callback.IsCallable())
+            if (toolbar == null || string.IsNullOrWhiteSpace(id) || !callback.IsCallable())
                 return JsValue.Undefined;
 
             var instance = Context.Instance;
