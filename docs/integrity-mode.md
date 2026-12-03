@@ -15,6 +15,11 @@ The decision is made once at startup. Changing the toggle or switching to a serv
 requirement takes effect only after restarting the game. A server requirement cannot be overridden by
 the user toggle.
 
+A live server switch to a server that requires Integrity Mode is refused, even when the current
+session already started in Integrity Mode. The selection is remembered for the next launch, but the
+active connection stays on the current server. Switching between servers that do not require
+Integrity Mode remains immediate.
+
 If the client cannot read the configuration or the selected server profile at startup, it assumes
 Integrity Mode is required rather than silently enabling plugins.
 
