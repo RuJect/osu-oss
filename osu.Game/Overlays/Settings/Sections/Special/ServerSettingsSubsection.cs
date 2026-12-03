@@ -71,7 +71,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             };
 
             selectedServer.BindValueChanged(e => integrityNote.Current.Value = e.NewValue?.Capabilities.RequiresIntegrityMode == true
-                ? new SettingsNote.Data("This server requires Integrity Mode, which disables plugins and JavaScript for the session.", SettingsNote.Type.Informational)
+                ? new SettingsNote.Data("This server requires Integrity Mode. Restart the game in Integrity Mode to connect to it.", SettingsNote.Type.Informational)
                 : null, true);
 
             Children = new Drawable[]

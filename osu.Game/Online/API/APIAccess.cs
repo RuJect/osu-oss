@@ -96,6 +96,12 @@ namespace osu.Game.Online.API
 
         protected bool HasLogin => authentication.Token.Value != null || (!string.IsNullOrEmpty(ProvidedUsername) && !string.IsNullOrEmpty(password));
 
+        /// <summary>
+        /// Whether the active server requires Integrity Mode but this session was started without it.
+        /// This should be prevented at startup; the check is a defensive fallback.
+        /// </summary>
+        private bool integrityModeMismatch => activeServer.Capabilities.RequiresIntegrityMode && !game.IntegrityModeActive;
+
         private readonly CancellationTokenSource cancellationToken = new CancellationTokenSource();
         private readonly Logger log;
 
@@ -184,10 +190,18 @@ namespace osu.Game.Online.API
         /// </summary>
         /// <remarks>
         /// Switching between servers with different auth requirements still requires a restart,
-        /// because the proprietary auth isolation cannot be unloaded once installed.
+        /// because the proprietary auth isolation cannot be unloaded once installed. Servers
+        /// which require Integrity Mode must also be selected at startup, so they are never
+        /// accepted as a live switch.
         /// </remarks>
         private void onActiveServerChanged(IServer server)
         {
+            if (server.Capabilities.RequiresIntegrityMode)
+            {
+                log.Add($@"Refusing to switch to server {server.Name} ({server.Id}) at runtime because it requires Integrity Mode.", LogLevel.Important);
+                return;
+            }
+
             activeServer = server;
             activeServerConfiguration = server.Endpoints;
             endpoints.Value = activeServerConfiguration;
@@ -668,6 +682,13 @@ namespace osu.Game.Online.API
                 return;
             }
 
+            if (integrityModeMismatch)
+            {
+                request.AttachAPI(this);
+                request.Fail(new WebException(@"The active server requires Integrity Mode; restart the game in Integrity Mode."));
+                return;
+            }
+
             try
             {
                 request.AttachAPI(this);
@@ -884,6 +905,12 @@ namespace osu.Game.Online.API
             lock (queue)
             {
                 request.AttachAPI(this);
+
+                if (integrityModeMismatch)
+                {
+                    request.Fail(new WebException(@"The active server requires Integrity Mode; restart the game in Integrity Mode."));
+                    return;
+                }
 
                 if (state.Value == APIState.Offline)
                 {
