@@ -66,6 +66,15 @@ namespace osu.Game.Online.Server
         public string[]? TrustedHosts { get; set; }
 
         /// <summary>
+        /// The client version hash reported to the server. Leave unset to report the hash of the
+        /// running game assembly. g0v0-compatible servers use this value to accept score
+        /// submissions, and self-hosted instances may require the hash of a specific official
+        /// build.
+        /// </summary>
+        [JsonProperty("clientVersionHash")]
+        public string? ClientVersionHash { get; set; }
+
+        /// <summary>
         /// Whether this server requires the official osu! Bancho auth signing.
         /// Defaults to <c>false</c>.
         /// </summary>

@@ -72,6 +72,7 @@ Only `id` and one of `apiUrl` / `websiteUrl` are required. Missing endpoints are
 | `spectatorUrl`, `multiplayerUrl`, `metadataUrl`, `beatmapSubmissionServiceUrl` | Override individual derived endpoints. |
 | `livenessProbeUrl` | Optional liveness probe. |
 | `trustedHosts` | Extra host names (and their subdomains) allowed to serve online assets. The profile's website, API and beatmap submission hosts are always trusted. |
+| `clientVersionHash` | Client version hash reported to the server. Defaults to the hash of the running game assembly. |
 | `requiresOfficialAuth` | Set to `true` only for servers that need proprietary signing. Defaults to `false`. |
 | `supportsPrivateApi` | Advertises the `/api/private` route. |
 | `supportsCustomRulesetMetadata` | Lets the client describe the server's custom rulesets. |
@@ -119,16 +120,29 @@ Per-server credentials are stored in `osu-oss/servers/accounts.json`:
 
 Disabling **Remember password** stops the token and password from being loaded or persisted for any server. Disabling **Remember username** clears the legacy Bancho username setting.
 
-## Official g0v0 and custom builds
+## Official g0v0 and client hashes
 
-The **official** g0v0 instance verifies the client by hashing `osu.Game.dll` and comparing it with a list of accepted builds. A fork such as osu!oss is not on that list, so the official instance rejects the handshake with `422 invalid_client_hash`.
+g0v0-compatible servers verify score submissions against a whitelist of accepted client hashes. The client reports the hash in the `X-Osu-Version-Hash` hub header and in the `version_hash` field of score-token requests. A fork cannot produce a matching hash from its own assembly.
 
-Options:
+The built-in **official g0v0** profile therefore reports the hash of the official [`v2026.1111.1-g0v0`](https://github.com/g0v0-team/g0v0/releases/tag/v2026.1111.1-g0v0) Linux build:
 
-- Use **Bancho** or a self-hosted g0v0 for gameplay.
-- Ask the g0v0 maintainers to add the build's hash.
+```
+e29c6f4c71bae15d0f946c95bc1089eb
+```
 
-A **self-hosted** g0v0 instance can accept custom builds by configuring the server:
+This is only a value sent to the server. No official binaries or proprietary modules are used.
+
+A custom or self-hosted profile can report its own accepted hash with `clientVersionHash`:
+
+```json
+{
+  "id": "my-g0v0",
+  "apiUrl": "https://g0v0.example.com",
+  "clientVersionHash": "0123456789abcdef0123456789abcdef"
+}
+```
+
+A **self-hosted** g0v0 instance can also accept custom builds by configuring the server:
 
 - `CHECK_CLIENT_VERSION=false` disables the client hash check entirely.
 - `CLIENT_VERSION_URLS` points at a list of accepted client versions, if the server supports loading one.

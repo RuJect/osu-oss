@@ -64,5 +64,17 @@ namespace osu.Game.Online.Server
         /// from <c>lazer-data.g0v0.top</c>, so <c>g0v0.top</c> is trusted.
         /// </summary>
         public IReadOnlyList<string> TrustedAssetHosts { get; set; } = System.Array.Empty<string>();
+
+        /// <summary>
+        /// The client version hash reported to this server. When empty, the hash of the running
+        /// game assembly is used.
+        /// </summary>
+        /// <remarks>
+        /// g0v0-compatible servers verify this value when accepting score submissions. The
+        /// official instance only accepts the hashes of official builds, so its profile reports
+        /// the hash of the corresponding official client instead of the local assembly hash.
+        /// The same value is sent in the <c>X-Osu-Version-Hash</c> hub header.
+        /// </remarks>
+        public string ClientVersionHash { get; set; } = string.Empty;
     }
 }
