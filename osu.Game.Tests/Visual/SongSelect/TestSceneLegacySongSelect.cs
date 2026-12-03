@@ -381,8 +381,22 @@ namespace osu.Game.Tests.Visual.SongSelect
 
             LoadSongSelect();
             AddUntilStep("a difficulty is selected", () => Carousel.CurrentBeatmap != null);
+            AddStep("select a difficulty in the first group", () =>
+            {
+                var ranked = Beatmaps.GetAllUsableBeatmapSets().Single(set => set.Status == BeatmapOnlineStatus.Ranked);
+                Beatmap.Value = Beatmaps.GetWorkingBeatmap(ranked.Beatmaps.First());
+            });
+            AddUntilStep("three groups and an expanded difficulty are visible", () =>
+                !SongSelect.IsFiltering && Carousel.GetCarouselItems()!.Count(i => i.IsVisible && i.Model is GroupDefinition) == 3
+                                        && Carousel.GetCarouselItems()!.Any(i => i.IsVisible && i.Model is GroupedBeatmap beatmap
+                                                                                            && beatmap.Beatmap.BeatmapSet!.Status == BeatmapOnlineStatus.Ranked));
+            AddUntilStep("first group separates its header from the next", () =>
+            {
+                var groups = Carousel.GetCarouselItems()!.Where(i => i.IsVisible && i.Model is GroupDefinition).ToArray();
+                return groups[1].CarouselYPosition - groups[0].CarouselYPosition >= PanelGroup.HEIGHT;
+            });
             AddStep("collapse all groups", () => Carousel.CollapseAllGroups());
-            AddWaitStep("let group panels settle", 15);
+            AddAssert("only group headers remain visible", () => Carousel.GetCarouselItems()!.Where(i => i.IsVisible).All(i => i.Model is GroupDefinition));
 
             AddUntilStep("group headers overlap in legacy mode", () =>
             {

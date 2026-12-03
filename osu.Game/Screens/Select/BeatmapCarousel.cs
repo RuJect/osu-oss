@@ -692,6 +692,7 @@ namespace osu.Game.Screens.Select
 
             ExpandedGroup = null;
             ExpandedBeatmapSet = null;
+            InvalidateItemLayout();
         }
 
         private void setExpandedGroup(GroupDefinition? group)
