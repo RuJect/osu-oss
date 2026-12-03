@@ -1895,7 +1895,8 @@ namespace osu.Game.Screens.Select
                 return;
             }
 
-            (game as OsuGame)?.NotifyModSelectionOpening();
+            if (this is SoloSongSelect && game is OsuGame osuGame)
+                osuGame.NotifyModSelectionOpening();
 
             if (useLegacyModSelect)
             {

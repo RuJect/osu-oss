@@ -599,7 +599,7 @@ namespace osu.Game
 
         internal void NotifyModSelectionOpening()
         {
-            if (modSelectionOpened)
+            if (modSelectionOpened || SelectedMods.Disabled)
                 return;
 
             modSelectionOpened = true;
