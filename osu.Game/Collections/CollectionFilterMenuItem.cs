@@ -64,6 +64,18 @@ namespace osu.Game.Collections
         public override int GetHashCode() => 1;
     }
 
+    public class FavouritesCollectionFilterMenuItem : CollectionFilterMenuItem
+    {
+        public FavouritesCollectionFilterMenuItem()
+            : base(SongSelectStrings.Favourites)
+        {
+        }
+
+        public override bool Equals(CollectionFilterMenuItem? other) => other is FavouritesCollectionFilterMenuItem;
+
+        public override int GetHashCode() => 3;
+    }
+
     public class ManageCollectionsFilterMenuItem : CollectionFilterMenuItem
     {
         public ManageCollectionsFilterMenuItem()

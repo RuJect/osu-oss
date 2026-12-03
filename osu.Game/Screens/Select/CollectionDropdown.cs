@@ -38,6 +38,9 @@ namespace osu.Game.Screens.Select
 
         private readonly BindableList<CollectionFilterMenuItem> filters = new BindableList<CollectionFilterMenuItem>();
         private readonly Bindable<string> configCollectionFilter = new Bindable<string>();
+        private readonly Bindable<bool> showFavourites = new Bindable<bool>();
+        private readonly Bindable<bool> favouritesSelected = new Bindable<bool>();
+        private readonly CollectionFilterMenuItem favouritesItem = new FavouritesCollectionFilterMenuItem();
 
         [Resolved]
         private ManageCollectionsDialog? manageCollectionsDialog { get; set; }
@@ -59,9 +62,11 @@ namespace osu.Game.Screens.Select
         }
 
         [BackgroundDependencyLoader]
-        private void load(OsuConfigManager configManager)
+        private void load(OsuConfigManager configManager, SpecialConfigManager? specialConfig)
         {
             configManager.BindWith(OsuSetting.SongSelectCollectionFilter, configCollectionFilter);
+            specialConfig?.BindWith(SpecialSetting.ShowFavouritesCollection, showFavourites);
+            specialConfig?.BindWith(SpecialSetting.FavouritesCollectionSelected, favouritesSelected);
         }
 
         protected override void LoadComplete()
@@ -71,6 +76,27 @@ namespace osu.Game.Screens.Select
             realmSubscription = realm.RegisterForNotifications(r => r.All<BeatmapCollection>().OrderBy(c => c.Name), collectionsChanged);
 
             Current.BindValueChanged(selectionChanged);
+            showFavourites.BindValueChanged(_ => updateFavouritesItem(), true);
+        }
+
+        private void updateFavouritesItem()
+        {
+            if (showFavourites.Value)
+            {
+                if (!filters.Contains(favouritesItem))
+                    filters.Insert(Math.Max(0, filters.Count - (ShowManageCollectionsItem ? 1 : 0)), favouritesItem);
+
+                if (favouritesSelected.Value)
+                    Current.Value = favouritesItem;
+            }
+            else
+            {
+                if (Current.Value is FavouritesCollectionFilterMenuItem)
+                    Current.Value = allBeatmapsItem;
+
+                filters.Remove(favouritesItem);
+                favouritesSelected.Value = false;
+            }
         }
 
         private void collectionsChanged(IRealmCollection<BeatmapCollection> collections, ChangeSet? changes)
@@ -80,10 +106,14 @@ namespace osu.Game.Screens.Select
                 filters.Clear();
                 filters.Add(allBeatmapsItem);
                 filters.AddRange(collections.Select(c => new CollectionFilterMenuItem(c.ToLive(realm))));
+                if (showFavourites.Value)
+                    filters.Add(favouritesItem);
                 if (ShowManageCollectionsItem)
                     filters.Add(new ManageCollectionsFilterMenuItem());
 
-                Current.Value = filters.SingleOrDefault(item => item.Collection?.PerformRead(c => c.ID.ToString()) == configCollectionFilter.Value) ?? allBeatmapsItem;
+                Current.Value = showFavourites.Value && favouritesSelected.Value
+                    ? favouritesItem
+                    : filters.SingleOrDefault(item => item.Collection?.PerformRead(c => c.ID.ToString()) == configCollectionFilter.Value) ?? allBeatmapsItem;
             }
             else
             {
@@ -141,10 +171,17 @@ namespace osu.Game.Screens.Select
                     break;
 
                 case CollectionFilterMenuItem collectionMenuItem when collectionMenuItem.Collection != null:
+                    favouritesSelected.Value = false;
                     configCollectionFilter.Value = collectionMenuItem.Collection.PerformRead(c => c.ID.ToString());
                     break;
 
+                case FavouritesCollectionFilterMenuItem:
+                    favouritesSelected.Value = true;
+                    configCollectionFilter.Value = string.Empty;
+                    break;
+
                 case AllBeatmapsCollectionFilterMenuItem:
+                    favouritesSelected.Value = false;
                     configCollectionFilter.Value = string.Empty;
                     break;
             }

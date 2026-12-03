@@ -49,6 +49,8 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.DefaultModPresets, "{}");
             SetDefault(SpecialSetting.RulesetSkins, "{}");
             SetDefault(SpecialSetting.ShowFavouriteBeatmapsDownloadButton, false);
+            SetDefault(SpecialSetting.ShowFavouritesCollection, false);
+            SetDefault(SpecialSetting.FavouritesCollectionSelected, false);
             SetDefault(SpecialSetting.AllowBreakSkip, false);
             SetDefault(SpecialSetting.AutoSkip, AutoSkipMode.None);
             SetDefault(SpecialSetting.GameplayParallax, true);
@@ -216,6 +218,12 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether the "Download all favourites" button is displayed in the favourite beatmaps section of user profiles.</summary>
         ShowFavouriteBeatmapsDownloadButton,
+
+        /// <summary>Whether to offer a virtual favourites collection in song select.</summary>
+        ShowFavouritesCollection,
+
+        /// <summary>Whether the virtual favourites collection is selected.</summary>
+        FavouritesCollectionSelected,
 
         /// <summary>Whether break times can be skipped during gameplay (via the skip button or skip hotkey).</summary>
         AllowBreakSkip,

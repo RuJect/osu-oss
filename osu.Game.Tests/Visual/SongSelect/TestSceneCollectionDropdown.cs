@@ -17,6 +17,7 @@ using osu.Framework.Platform;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Collections;
+using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Localisation;
 using osu.Game.Overlays;
@@ -38,6 +39,9 @@ namespace osu.Game.Tests.Visual.SongSelect
         private CollectionDropdown dropdown = null!;
 
         [Cached]
+        private readonly SpecialConfigManager specialConfig = new SpecialConfigManager(new TemporaryNativeStorage("collection-dropdown-specials"));
+
+        [Cached]
         private readonly OverlayColourProvider colourProvider = new OverlayColourProvider(OverlayColourScheme.Aquamarine);
 
         [BackgroundDependencyLoader]
@@ -54,6 +58,8 @@ namespace osu.Game.Tests.Visual.SongSelect
         public void SetUp() => Schedule(() =>
         {
             writeAndRefresh(r => r.RemoveAll<BeatmapCollection>());
+            specialConfig.SetValue(SpecialSetting.ShowFavouritesCollection, false);
+            specialConfig.SetValue(SpecialSetting.FavouritesCollectionSelected, false);
 
             Child = new Container
             {
@@ -68,6 +74,26 @@ namespace osu.Game.Tests.Visual.SongSelect
                 },
             };
         });
+
+        [Test]
+        public void TestFavouritesCanBeToggledLive()
+        {
+            assertCollectionDropdownContains(SongSelectStrings.Favourites, false);
+            AddStep("enable favourites", () => specialConfig.SetValue(SpecialSetting.ShowFavouritesCollection, true));
+            assertCollectionDropdownContains(SongSelectStrings.Favourites);
+            AddStep("select favourites", () => dropdown.Current.Value = dropdown.ItemSource.OfType<FavouritesCollectionFilterMenuItem>().Single());
+            AddAssert("favourites selected in special config", () => specialConfig.Get<bool>(SpecialSetting.FavouritesCollectionSelected));
+            AddStep("add real collection", () => writeAndRefresh(r => r.Add(new BeatmapCollection(name: "Real collection"))));
+            assertCollectionDropdownContains("Real collection");
+            assertCollectionHeaderDisplays(SongSelectStrings.Favourites);
+            AddStep("disable favourites", () => specialConfig.SetValue(SpecialSetting.ShowFavouritesCollection, false));
+            assertCollectionDropdownContains(SongSelectStrings.Favourites, false);
+            assertCollectionHeaderDisplays(CollectionsStrings.AllBeatmaps);
+            AddAssert("favourites selection cleared", () => !specialConfig.Get<bool>(SpecialSetting.FavouritesCollectionSelected));
+            AddStep("enable favourites again", () => specialConfig.SetValue(SpecialSetting.ShowFavouritesCollection, true));
+            assertCollectionDropdownContains(SongSelectStrings.Favourites);
+            assertCollectionHeaderDisplays(CollectionsStrings.AllBeatmaps);
+        }
 
         [Test]
         public void TestEmptyCollectionFilterContainsAllBeatmaps()
@@ -272,6 +298,8 @@ namespace osu.Game.Tests.Visual.SongSelect
 
             if (rulesets.IsNotNull())
                 rulesets.Dispose();
+
+            specialConfig.Dispose();
         }
     }
 }
