@@ -405,16 +405,17 @@ namespace osu.Game.Screens.Select
                 : string.Join(' ', existingQuery.Trim(), query);
         }
 
+        // Refreshing the filter opacity must not cancel its entrance movement.
         protected override void PopIn()
         {
-            this.MoveToX(0, SongSelect.ENTER_DURATION, Easing.OutQuint)
-                .FadeIn(SongSelect.ENTER_DURATION / 3, Easing.In);
+            this.MoveToX(0, SongSelect.ENTER_DURATION, Easing.OutQuint);
+            this.FadeIn(SongSelect.ENTER_DURATION / 3, Easing.In);
         }
 
         protected override void PopOut()
         {
-            this.MoveToX(150, SongSelect.ENTER_DURATION, Easing.OutQuint)
-                .FadeOut(SongSelect.ENTER_DURATION / 3, Easing.In);
+            this.MoveToX(150, SongSelect.ENTER_DURATION, Easing.OutQuint);
+            this.FadeOut(SongSelect.ENTER_DURATION / 3, Easing.In);
         }
 
         internal partial class SongSelectSearchTextBox : ShearedFilterTextBox
