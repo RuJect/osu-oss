@@ -96,6 +96,25 @@ namespace osu.Game.Tests.Visual.SongSelect
         }
 
         [Test]
+        public void TestFavouritesSelectionSyncsBetweenDropdowns()
+        {
+            var otherDropdown = new CollectionDropdown { Width = 300 };
+            AddStep("add second dropdown", () => ((Container)Child).Add(otherDropdown));
+            AddStep("enable favourites", () => specialConfig.SetValue(SpecialSetting.ShowFavouritesCollection, true));
+            AddUntilStep("both dropdowns show favourites", () => otherDropdown.ItemSource.OfType<FavouritesCollectionFilterMenuItem>().Any());
+            AddStep("select favourites", () => dropdown.Current.Value = dropdown.ItemSource.OfType<FavouritesCollectionFilterMenuItem>().Single());
+            AddAssert("second dropdown selects favourites", () => otherDropdown.Current.Value is FavouritesCollectionFilterMenuItem);
+            AddStep("clear favourites selection from second dropdown", () => otherDropdown.Current.Value = otherDropdown.ItemSource.OfType<AllBeatmapsCollectionFilterMenuItem>().Single());
+            AddAssert("first dropdown selects all beatmaps", () => dropdown.Current.Value is AllBeatmapsCollectionFilterMenuItem);
+
+            AddStep("add real collection", () => writeAndRefresh(r => r.Add(new BeatmapCollection(name: "Real collection"))));
+            AddStep("select favourites again", () => dropdown.Current.Value = dropdown.ItemSource.OfType<FavouritesCollectionFilterMenuItem>().Single());
+            AddStep("select real collection from second dropdown", () => otherDropdown.Current.Value = otherDropdown.ItemSource.Single(item => item.Collection != null));
+            AddAssert("first dropdown selects the same collection", () => dropdown.Current.Value.Collection?.ID == otherDropdown.Current.Value.Collection?.ID
+                                                                           && dropdown.Current.Value.Collection != null);
+        }
+
+        [Test]
         public void TestEmptyCollectionFilterContainsAllBeatmaps()
         {
             assertCollectionDropdownContains(CollectionsStrings.AllBeatmaps);
