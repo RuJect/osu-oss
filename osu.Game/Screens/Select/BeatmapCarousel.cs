@@ -172,7 +172,7 @@ namespace osu.Game.Screens.Select
 
             config.BindWith(OsuSetting.RandomSelectAlgorithm, randomAlgorithm);
 
-            legacySongSelect = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
+            legacySongSelect = specialConfig?.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin) ?? new Bindable<bool>();
             legacySongSelect.BindValueChanged(legacy =>
             {
                 Scroll.DisallowPanelRightClickScroll = legacy.NewValue;

@@ -10,12 +10,12 @@ namespace osu.Game.API.Server
 {
     /// <summary>
     /// Manages the currently active server, bridging the runtime <see cref="IServerRegistry"/>
-    /// with the user's persisted <see cref="OsuSetting.SelectedServerId"/> preference.
+    /// with the user's persisted <see cref="SpecialSetting.SelectedServerId"/> preference.
     /// </summary>
     public class ServerManager : IServerManager
     {
         private readonly IServerRegistry registry;
-        private readonly OsuConfigManager config;
+        private readonly SpecialConfigManager config;
 
         /// <summary>
         /// The currently active server. When this changes, the game's online clients
@@ -38,12 +38,12 @@ namespace osu.Game.API.Server
         /// </summary>
         public event Action<IServer>? ActiveServerChanged;
 
-        public ServerManager(IServerRegistry registry, OsuConfigManager config)
+        public ServerManager(IServerRegistry registry, SpecialConfigManager config)
         {
             this.registry = registry;
             this.config = config;
 
-            selectedServerId = config.GetBindable<string>(OsuSetting.SelectedServerId);
+            selectedServerId = config.GetBindable<string>(SpecialSetting.SelectedServerId);
             selectedServerId.ValueChanged += onSelectedServerIdChanged;
 
             activeServer = new Bindable<IServer>(resolveActiveServer());
@@ -60,7 +60,7 @@ namespace osu.Game.API.Server
             if (string.IsNullOrEmpty(serverId))
                 throw new ArgumentNullException(nameof(serverId));
 
-            config.SetValue(OsuSetting.SelectedServerId, serverId);
+            config.SetValue(SpecialSetting.SelectedServerId, serverId);
         }
 
         /// <summary>
@@ -94,7 +94,7 @@ namespace osu.Game.API.Server
         {
             // If the selected server was removed from the registry, fall back to the default.
             if (registry.GetServer(selectedServerId.Value) == null)
-                config.SetValue(OsuSetting.SelectedServerId, "bancho");
+                config.SetValue(SpecialSetting.SelectedServerId, "bancho");
             else
                 RefreshActiveServer();
         }

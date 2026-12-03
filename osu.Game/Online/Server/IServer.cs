@@ -14,7 +14,7 @@ namespace osu.Game.Online.Server
     public interface IServer
     {
         /// <summary>
-        /// The unique identifier used to select this server from <see cref="OsuSetting.SelectedServerId"/>.
+        /// The unique identifier used to select this server from <see cref="SpecialSetting.SelectedServerId"/>.
         /// </summary>
         string Id { get; }
 

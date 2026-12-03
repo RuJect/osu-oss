@@ -75,7 +75,7 @@ namespace osu.Desktop
         protected override IServerRegistry? CreateServerRegistry() => ServerRegistry.CreateDefault();
 
         protected override IServerManager? CreateServerManager(IServerRegistry? registry)
-            => registry == null ? null : new ServerManager(registry, LocalConfig);
+            => registry == null ? null : new ServerManager(registry, SpecialConfig);
 
         private string? getStableInstallPath()
         {

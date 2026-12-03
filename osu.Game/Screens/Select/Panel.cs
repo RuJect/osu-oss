@@ -195,7 +195,7 @@ namespace osu.Game.Screens.Select
                 }
             };
 
-            legacySongSelect = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
+            legacySongSelect = specialConfig.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
         }
 
         public partial class PulsatingBox : BeatSyncedContainer

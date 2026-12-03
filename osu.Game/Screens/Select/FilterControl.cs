@@ -70,6 +70,9 @@ namespace osu.Game.Screens.Select
         private OsuConfigManager config { get; set; } = null!;
 
         [Resolved]
+        private SpecialConfigManager specialConfig { get; set; } = null!;
+
+        [Resolved]
         private RealmAccess realm { get; set; } = null!;
 
         private IBindable<APIUser> localUser = null!;
@@ -230,7 +233,7 @@ namespace osu.Game.Screens.Select
             config.BindWith(OsuSetting.ShowConvertedBeatmaps, showConvertedBeatmapsButton.Active);
             config.BindWith(OsuSetting.SongSelectSortingMode, sortDropdown.Current);
             config.BindWith(OsuSetting.SongSelectCollectionFilter, configCollectionFilter);
-            legacySongSelect = config.GetBindable<bool>(OsuSetting.LegacyFooterUseSkin);
+            legacySongSelect = specialConfig.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
             searchTextBox.HoldFocus = !legacySongSelect.Value;
             legacySongSelect.BindValueChanged(legacy =>
             {

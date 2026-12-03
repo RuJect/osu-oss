@@ -54,15 +54,15 @@ namespace osu.Game.Graphics.Cursor
         /// </summary>
         public event Action? SettingsChanged;
 
-        public CursorGhostingSettings(OsuConfigManager config)
+        public CursorGhostingSettings(SpecialConfigManager config)
         {
-            config.BindWith(OsuSetting.CursorGhostingEnabled, Enabled);
-            config.BindWith(OsuSetting.CursorGhostingOversample, Oversample);
-            config.BindWith(OsuSetting.CursorGhostingBlendFrames, BlendFrames);
-            config.BindWith(OsuSetting.CursorGhostingBlendFunction, BlendFunction);
-            config.BindWith(OsuSetting.CursorGhostingGaussMultiplier, GaussMultiplier);
-            config.BindWith(OsuSetting.CursorGhostingOpacity, Opacity);
-            config.BindWith(OsuSetting.CursorGhostingReferenceFps, ReferenceFps);
+            config.BindWith(SpecialSetting.CursorGhostingEnabled, Enabled);
+            config.BindWith(SpecialSetting.CursorGhostingOversample, Oversample);
+            config.BindWith(SpecialSetting.CursorGhostingBlendFrames, BlendFrames);
+            config.BindWith(SpecialSetting.CursorGhostingBlendFunction, BlendFunction);
+            config.BindWith(SpecialSetting.CursorGhostingGaussMultiplier, GaussMultiplier);
+            config.BindWith(SpecialSetting.CursorGhostingOpacity, Opacity);
+            config.BindWith(SpecialSetting.CursorGhostingReferenceFps, ReferenceFps);
 
             Enabled.BindValueChanged(_ => SettingsChanged?.Invoke());
             Oversample.BindValueChanged(_ => SettingsChanged?.Invoke());

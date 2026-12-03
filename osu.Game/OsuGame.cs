@@ -240,7 +240,6 @@ namespace osu.Game
 
         private readonly BindableBool legacySongSelectEnabled = new BindableBool();
         private readonly Bindable<LegacySongSelectAspectRatio> legacySongSelectAspectRatio = new Bindable<LegacySongSelectAspectRatio>();
-        private readonly Bindable<LegacySongSelectAspectRatio> gameplayAspectRatio = new Bindable<LegacySongSelectAspectRatio>();
 
         private bool logoInFront;
 
@@ -1320,16 +1319,14 @@ namespace osu.Game
 
             // the skin can decide presentation independently of the settings; re-evaluate the fixed canvas.
             SkinManager.SourceChanged += () => Scheduler.AddOnce(updateLegacySongSelectAspectRatio);
-            LocalConfig.BindWith(OsuSetting.LegacyFooterUseSkin, legacySongSelectEnabled);
-            LocalConfig.BindWith(OsuSetting.LegacySongSelectAspectRatio, legacySongSelectAspectRatio);
-            LocalConfig.BindWith(OsuSetting.GameplayAspectRatio, gameplayAspectRatio);
+            SpecialConfig.BindWith(SpecialSetting.LegacyFooterUseSkin, legacySongSelectEnabled);
+            SpecialConfig.BindWith(SpecialSetting.LegacySongSelectAspectRatio, legacySongSelectAspectRatio);
             legacySongSelectEnabled.BindValueChanged(_ =>
             {
                 updateLegacySongSelectAspectRatio();
                 updateToolbarSuppression();
             });
             legacySongSelectAspectRatio.BindValueChanged(_ => updateLegacySongSelectAspectRatio());
-            gameplayAspectRatio.BindValueChanged(_ => updateLegacySongSelectAspectRatio());
 
             ScreenStack.ScreenPushed += screenPushed;
             ScreenStack.ScreenExited += screenExited;
@@ -2057,15 +2054,8 @@ namespace osu.Game
 
             switch (ScreenStack.CurrentScreen)
             {
-                case SongSelect when legacySongSelectEnabled.Value:
+                case SongSelect or PlayerLoader or Player when legacySongSelectEnabled.Value:
                     setting = legacySongSelectAspectRatio.Value;
-                    break;
-
-                case PlayerLoader or Player:
-                    if (gameplayAspectRatio.Value != LegacySongSelectAspectRatio.FollowWindow)
-                        setting = gameplayAspectRatio.Value;
-                    else if (legacySongSelectEnabled.Value)
-                        setting = legacySongSelectAspectRatio.Value;
                     break;
             }
 

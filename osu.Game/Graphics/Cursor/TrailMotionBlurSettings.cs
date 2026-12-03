@@ -54,14 +54,14 @@ namespace osu.Game.Graphics.Cursor
         /// </summary>
         public event Action? SettingsChanged;
 
-        public TrailMotionBlurSettings(OsuConfigManager config)
+        public TrailMotionBlurSettings(SpecialConfigManager config)
         {
-            config.BindWith(OsuSetting.CursorTrailMotionBlurEnabled, Enabled);
-            config.BindWith(OsuSetting.CursorTrailMotionBlurFrames, Frames);
-            config.BindWith(OsuSetting.CursorTrailMotionBlurBlendFunction, BlendFunction);
-            config.BindWith(OsuSetting.CursorTrailMotionBlurGaussMultiplier, GaussMultiplier);
-            config.BindWith(OsuSetting.CursorTrailMotionBlurOpacity, Opacity);
-            config.BindWith(OsuSetting.CursorTrailMotionBlurBlendMode, BlendMode);
+            config.BindWith(SpecialSetting.CursorTrailMotionBlurEnabled, Enabled);
+            config.BindWith(SpecialSetting.CursorTrailMotionBlurFrames, Frames);
+            config.BindWith(SpecialSetting.CursorTrailMotionBlurBlendFunction, BlendFunction);
+            config.BindWith(SpecialSetting.CursorTrailMotionBlurGaussMultiplier, GaussMultiplier);
+            config.BindWith(SpecialSetting.CursorTrailMotionBlurOpacity, Opacity);
+            config.BindWith(SpecialSetting.CursorTrailMotionBlurBlendMode, BlendMode);
 
             Enabled.BindValueChanged(_ => SettingsChanged?.Invoke());
             Frames.BindValueChanged(_ => SettingsChanged?.Invoke());
