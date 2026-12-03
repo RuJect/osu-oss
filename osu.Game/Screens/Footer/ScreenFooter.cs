@@ -49,9 +49,44 @@ namespace osu.Game.Screens.Footer
         // The height being set as it is is required for transition purposes.
         public override bool UpdateSubTreeMasking() => false;
 
+        public override bool PropagatePositionalInputSubTree => base.PropagatePositionalInputSubTree && (DefaultChromeVisible || HasActiveOverlay);
+
+        public override bool ReceivePositionalInputAt(Vector2 screenSpacePos)
+        {
+            if (!DefaultChromeVisible && !HasActiveOverlay)
+                return false;
+
+            return base.ReceivePositionalInputAt(screenSpacePos);
+        }
+
+        protected override bool OnHover(HoverEvent e) => (DefaultChromeVisible || HasActiveOverlay) && base.OnHover(e);
+
+        protected override bool OnMouseDown(MouseDownEvent e) => (DefaultChromeVisible || HasActiveOverlay) && base.OnMouseDown(e);
+
+        protected override bool OnClick(ClickEvent e) => (DefaultChromeVisible || HasActiveOverlay) && base.OnClick(e);
+
+        protected override bool OnScroll(ScrollEvent e) => (DefaultChromeVisible || HasActiveOverlay) && base.OnScroll(e);
+
+        protected override bool OnDragStart(DragStartEvent e) => (DefaultChromeVisible || HasActiveOverlay) && base.OnDragStart(e);
+
         private readonly List<OverlayContainer> overlays = new List<OverlayContainer>();
 
         private Box background = null!;
+        private GridContainer buttonsGrid = null!;
+
+        public bool HasActiveOverlay => ActiveOverlay != null;
+        public event Action? OverlayStateChanged;
+        public bool DefaultChromeVisible { get; private set; } = true;
+
+        public void SetDefaultChromeVisible(bool visible)
+        {
+            DefaultChromeVisible = visible;
+            background.FadeTo(visible ? 1 : 0, 120, Easing.OutQuint);
+            buttonsGrid.FadeTo(visible ? 1 : 0, 120, Easing.OutQuint);
+            BackButton.FadeTo(visible ? 1 : 0, 120, Easing.OutQuint);
+        }
+
+        public void TriggerFooterButton(int index) => leftButtonsFlow.ElementAtOrDefault(index)?.TriggerClick();
         private FillFlowContainer<ScreenFooterButton> leftButtonsFlow = null!;
         private FillFlowContainer<ShearedButton> rightButtonsFlow = null!;
         private Container overlayContentContainer = null!;
@@ -92,7 +127,7 @@ namespace osu.Game.Screens.Footer
                     RelativeSizeAxes = Axes.Both,
                     Colour = colourProvider.Background5
                 },
-                new GridContainer
+                buttonsGrid = new GridContainer
                 {
                     RelativeSizeAxes = Axes.Both,
                     Padding = new MarginPadding
@@ -242,7 +277,7 @@ namespace osu.Game.Screens.Footer
 
                 if (newButton.Overlay != null)
                 {
-                    newButton.Action = () => showOverlay(newButton.Overlay);
+                    newButton.Action = () => showOverlay(newButton.Overlay, newButton.ToggleOverlay);
                     overlays.Add(newButton.Overlay);
                 }
 
@@ -311,6 +346,7 @@ namespace osu.Game.Screens.Footer
             }
 
             ActiveOverlay = overlay;
+            OverlayStateChanged?.Invoke();
 
             Debug.Assert(temporarilyHiddenLeftButtons.Count == 0);
 
@@ -350,7 +386,13 @@ namespace osu.Game.Screens.Footer
             else
                 content?.Show();
 
-            return new InvokeOnDisposal(clearActiveOverlayContainer);
+            return new InvokeOnDisposal(() =>
+            {
+                // A screen change can clear this registration before its owner finishes hiding.
+                // Its late disposal must not clear a newer screen's overlay registration.
+                if (ReferenceEquals(activeOverlayContent, content) && ReferenceEquals(ActiveOverlay, overlay))
+                    clearActiveOverlayContainer();
+            });
         }
 
         private void clearActiveOverlayContainer()
@@ -399,6 +441,7 @@ namespace osu.Game.Screens.Footer
 
             activeOverlayContent = null;
             ActiveOverlay = null;
+            OverlayStateChanged?.Invoke();
         }
 
         private void updateColourScheme(int hue)
@@ -423,14 +466,17 @@ namespace osu.Game.Screens.Footer
         private void makeButtonDisappearToBottom(IScreenFooterButton button, int index, int count, bool expire)
             => button.DisappearToBottom((count - index) * delay_per_button, expire);
 
-        private void showOverlay(OverlayContainer overlay)
+        private void showOverlay(OverlayContainer overlay, Action? toggle = null)
         {
             this.HidePopover();
 
             foreach (var o in overlays.Where(o => o != overlay))
                 o.Hide();
 
-            overlay.ToggleVisibility();
+            if (toggle != null)
+                toggle();
+            else
+                overlay.ToggleVisibility();
         }
 
         private void onBackPressed()

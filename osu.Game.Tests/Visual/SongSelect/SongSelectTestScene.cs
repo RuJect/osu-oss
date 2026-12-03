@@ -34,6 +34,7 @@ namespace osu.Game.Tests.Visual.SongSelect
         protected BeatmapManager Beatmaps { get; private set; } = null!;
         protected RealmRulesetStore Rulesets { get; private set; } = null!;
         protected OsuConfigManager Config { get; private set; } = null!;
+        protected SpecialConfigManager SpecialConfig { get; private set; } = null!;
         protected ScoreManager ScoreManager { get; private set; } = null!;
 
         private RealmDetachedBeatmapStore beatmapStore = null!;
@@ -89,6 +90,7 @@ namespace osu.Game.Tests.Visual.SongSelect
             dependencies.Cache(Realm);
             dependencies.Cache(Beatmaps = new BeatmapManager(LocalStorage, Realm, null, Dependencies.Get<AudioManager>(), Resources, Dependencies.Get<GameHost>(), Beatmap.Default));
             dependencies.Cache(Config = new OsuConfigManager(LocalStorage));
+            dependencies.Cache(SpecialConfig = new SpecialConfigManager(LocalStorage));
             dependencies.Cache(ScoreManager = new ScoreManager(Rulesets, () => Beatmaps, LocalStorage, Realm, API, Config));
 
             dependencies.CacheAs<BeatmapStore>(beatmapStore = new RealmDetachedBeatmapStore());

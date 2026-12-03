@@ -23,9 +23,6 @@ namespace osu.Game.Rulesets.Osu.Tests
         private readonly SpecialConfigManager specialConfig =
             new SpecialConfigManager(new TemporaryNativeStorage($"danser-cursor-{Guid.NewGuid():N}"));
 
-        [Resolved]
-        private OsuConfigManager config { get; set; } = null!;
-
         private OsuCursorContainer cursor = null!;
         private ManualInputManager inputManager = null!;
         private ReloadableSkinProvider skinProvider = null!;
@@ -73,8 +70,8 @@ namespace osu.Game.Rulesets.Osu.Tests
         {
             AddStep("enable cursor snapshots", () =>
             {
-                config.SetValue(OsuSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR);
-                config.SetValue(OsuSetting.CursorGhostingEnabled, true);
+                specialConfig.SetValue(SpecialSetting.CursorTrailEffect, CursorTrailEffectRegistry.CURSOR);
+                specialConfig.SetValue(SpecialSetting.CursorGhostingEnabled, true);
                 loadCursor();
             });
             AddStep("hold Z", () => inputManager.PressKey(Key.Z));

@@ -5,36 +5,37 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
     public partial class SkinningSettings : SettingsSubsection
     {
-        protected override LocalisableString Header => @"Skinning";
+        protected override LocalisableString Header => @"Skins";
 
         [BackgroundDependencyLoader]
         private void load(SpecialConfigManager config)
         {
             AddRange(new Drawable[]
             {
-                new SettingsCheckbox
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Use skin cursor",
-                    TooltipText = "Replaces the menu cursor with the cursor from your skin.",
+                    Caption = "Use skin cursor",
+                    HintText = "Replaces the menu cursor with the cursor from your skin.",
                     Current = config.GetBindable<bool>(SpecialSetting.UseSkinCursor),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Use skin mod icons",
-                    TooltipText = "Use mod icons from the current skin when available.",
+                    Caption = "Use skin mod icons",
+                    HintText = "Use mod icons from the current skin when available.",
                     Current = config.GetBindable<bool>(SpecialSetting.UseSkinModIcons),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Show beatmap skin download button",
-                    TooltipText = "Show a download button for beatmaps that include a custom skin.",
+                    Caption = "Show beatmap skin download button",
+                    HintText = "Show a download button for beatmaps that include a custom skin.",
                     Current = config.GetBindable<bool>(SpecialSetting.ShowBeatmapSkinDownloadButton),
-                },
+                }),
             });
         }
     }

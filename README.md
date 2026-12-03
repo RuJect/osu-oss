@@ -6,17 +6,19 @@
 
 osu!oss is an unofficial fork of osu!lazer with more control over the interface, gameplay presentation, and client scripting. It connects to the official osu! servers and is independent of ppy.
 
+> [!WARNING]
+> osu!oss modifies the official client and bypasses its integrity checks so it can connect to the official osu! servers. This violates the osu! terms of service and may result in account restrictions, including a permanent ban. Use it at your own risk.
+
 ## Download
 
 Desktop builds are published on [GitHub Releases](https://github.com/RuJect/osu-oss/releases). Choose the Windows installer, Linux AppImage, or macOS archive for your machine. Builds marked **Pre-release** are nightlies. Available platforms can vary by release.
 
 On first launch, the client downloads the matching authentication files. Restart the client after the download finishes.
 
-Using a modified client on the official servers carries a risk of account restrictions.
-
 ## Features
 
 - Custom themes, glass effects, and adjustable toolbar, notification, and settings panel positions.
+- Custom interface fonts loaded from BMFont files, assignable per interface role, with live previews.
 - Menu skin cursors, configurable cursor trails, and gameplay presentation options.
 - JavaScript scripting with an in-game editor and console (`Ctrl+F4`), a command palette (`Ctrl+Space`), and C# plugins.
 
@@ -25,6 +27,13 @@ See the [documentation](docs/README.md) for setup, settings, themes, scripting, 
 ## Contributing
 
 The [RuJect Forgejo repository](https://git.ruject.fun/RuJect/osu-oss) is the main repository. GitHub is a mirror and hosts release downloads. Please send [issues](https://git.ruject.fun/RuJect/osu-oss/issues) and [pull requests](https://git.ruject.fun/RuJect/osu-oss/pulls) to Forgejo when possible. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+- [ppy/osu](https://github.com/ppy/osu) — the original osu!lazer client, framework, and rulesets this fork is built on.
+- [torii](https://github.com/ShikkesoraSIM/torii) — the theming system and glass surfaces behind the built-in themes, and the idea for skipping breaks.
+- [g0v0](https://github.com/GooGuTeam/g0v0) — legacy skinning, including the stable-style song select interface.
+- [mosu](https://github.com/morasooma/mosu) — the custom interface font system.
 
 ## Licence
 

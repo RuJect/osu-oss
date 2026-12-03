@@ -37,6 +37,8 @@ namespace osu.Game.Overlays.Toolbar
         /// </summary>
         private bool hiddenByUser;
 
+        private bool suppressedByScreen;
+
         public Action OnHome;
 
         private ToolbarUserButton userButton;
@@ -581,9 +583,29 @@ namespace osu.Game.Overlays.Toolbar
             }
         }
 
+        /// <summary>
+        /// Whether the current screen hides the toolbar (the legacy song select does).
+        /// </summary>
+        public bool SuppressedByScreen
+        {
+            get => suppressedByScreen;
+            set
+            {
+                if (suppressedByScreen == value)
+                    return;
+
+                suppressedByScreen = value;
+
+                if (value)
+                    Hide();
+                else
+                    Show();
+            }
+        }
+
         protected override void UpdateState(ValueChangedEvent<Visibility> state)
         {
-            bool blockShow = hiddenByUser || OverlayActivationMode.Value == OverlayActivation.Disabled;
+            bool blockShow = hiddenByUser || suppressedByScreen || OverlayActivationMode.Value == OverlayActivation.Disabled;
 
             if (state.NewValue == Visibility.Visible && blockShow)
             {
@@ -645,7 +667,7 @@ namespace osu.Game.Overlays.Toolbar
 
             switch (e.Action)
             {
-                case GlobalAction.ToggleToolbar:
+                case GlobalAction.ToggleToolbar when !suppressedByScreen:
                     hiddenByUser = State.Value == Visibility.Visible; // set before toggling to allow the operation to always succeed.
                     ToggleVisibility();
                     return true;

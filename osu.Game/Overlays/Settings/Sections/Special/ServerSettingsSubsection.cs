@@ -9,6 +9,7 @@ using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
 using osu.Game.Online.Server;
 
@@ -18,7 +19,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
     {
         protected override LocalisableString Header => OnlineSettingsStrings.ServerHeader;
 
-        private SettingsDropdown<IServer> dropdown;
+        private FormDropdown<IServer> dropdown;
         private readonly Bindable<IServer> selectedServer = new Bindable<IServer>();
 
         [BackgroundDependencyLoader(true)]
@@ -36,10 +37,10 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             selectedServer.Value = serverManager.ActiveServer.Value;
 
-            dropdown = new SettingsDropdown<IServer>
+            dropdown = new FormDropdown<IServer>
             {
-                LabelText = OnlineSettingsStrings.ActiveServerLabel,
-                TooltipText = OnlineSettingsStrings.ActiveServerTooltip,
+                Caption = OnlineSettingsStrings.ActiveServerLabel,
+                HintText = OnlineSettingsStrings.ActiveServerTooltip,
                 Items = availableServers,
                 Current = selectedServer,
             };
@@ -53,7 +54,10 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             Children = new Drawable[]
             {
-                dropdown,
+                new SettingsItemV2(dropdown)
+                {
+                    ShowRevertToDefaultButton = false,
+                },
             };
         }
     }

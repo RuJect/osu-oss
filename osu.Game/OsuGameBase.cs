@@ -44,6 +44,7 @@ using osu.Game.Events;
 using osu.Game.Extensions;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Cursor;
+using osu.Game.Graphics.Fonts;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Input;
 using osu.Game.Input.Bindings;
@@ -183,6 +184,11 @@ namespace osu.Game
         /// Config manager for osu!oss-specific settings, persisted to <c>osu-oss/config.ini</c>.
         /// </summary>
         protected SpecialConfigManager SpecialConfig { get; private set; }
+
+        /// <summary>
+        /// Manages user-provided custom interface fonts.
+        /// </summary>
+        public SpecialFontManager SpecialFonts { get; private set; }
 
         /// <summary>
         /// Every cursor trail effect available at runtime.
@@ -532,14 +538,15 @@ namespace osu.Game
             dependencies.Cache(onlineAssetStore = new OnlineAssetCachingStore(Host, realm, CreateOnlineStore()));
 
             dependencies.CacheAs(LocalConfig);
+            SpecialConfig.GetBindable<bool>(SpecialSetting.LegacyFont).BindValueChanged(e => Screens.Select.LegacyFonts.UseInterFont = e.NewValue, true);
             dependencies.CacheAs<IGameplaySettings>(LocalConfig);
 
             dependencies.CacheAs(SpecialConfig);
 
             dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
-            dependencies.Cache(TrailSettings = new CursorTrailSettings(LocalConfig));
-            dependencies.Cache(GhostingSettings = new CursorGhostingSettings(LocalConfig));
-            dependencies.Cache(TrailMotionBlurSettings = new TrailMotionBlurSettings(LocalConfig));
+            dependencies.Cache(TrailSettings = new CursorTrailSettings(SpecialConfig));
+            dependencies.Cache(GhostingSettings = new CursorGhostingSettings(SpecialConfig));
+            dependencies.Cache(TrailMotionBlurSettings = new TrailMotionBlurSettings(SpecialConfig));
 
             InitialiseFonts();
 
@@ -813,6 +820,16 @@ namespace osu.Game
             AddFont(Resources, @"Fonts/Venera/Venera-Black");
 
             Fonts.AddStore(new OsuIcon.OsuIconStore(Textures));
+
+            Storage fontsStorage = SpecialStorage.GetFonts(Storage);
+
+            var customFonts = new SpecialFontManager(fontsStorage, Fonts);
+            SpecialFonts = customFonts;
+
+            dependencies.CacheAs(customFonts);
+            RegisterImportHandler(new SpecialFontImporter(fontsStorage, customFonts, Scheduler));
+
+            customFonts.Refresh();
         }
 
         protected override void LoadComplete()

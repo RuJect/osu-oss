@@ -5,6 +5,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
@@ -17,24 +18,29 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             AddRange(new Drawable[]
             {
-                new SettingsCheckbox
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Re-sort difficulties by adjusted star rating",
-                    TooltipText = "Orders difficulties within an expanded beatmap set using star rating for the current ruleset and mods. Useful for converted beatmaps and difficulty-changing mods.",
+                    Caption = "Re-sort difficulties by adjusted star rating",
+                    HintText = "Orders difficulties within an expanded beatmap set using star rating for the current ruleset and mods. Useful for converted beatmaps and difficulty-changing mods.",
                     Current = config.GetBindable<bool>(SpecialSetting.UseAdjustedStarRatingForSorting),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Highlight favourite beatmapsets",
-                    TooltipText = "Show a pink border and particles around beatmapsets you have favourited.",
+                    Caption = "Highlight favourite beatmapsets",
+                    HintText = "Show a pink border and particles around beatmapsets you have favourited.",
                     Current = config.GetBindable<bool>(SpecialSetting.HighlightFavouriteBeatmapSets),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Storyboard and video background",
-                    TooltipText = "Show the selected beatmap's storyboard and video behind song select.",
+                    Caption = "Show \"Download all favourites\" button",
+                    Current = config.GetBindable<bool>(SpecialSetting.ShowFavouriteBeatmapsDownloadButton),
+                }),
+                new SettingsItemV2(new FormCheckBox
+                {
+                    Caption = "Storyboard and video background",
+                    HintText = "Show the selected beatmap's storyboard and video behind song select.",
                     Current = config.GetBindable<bool>(SpecialSetting.SongSelectStoryboardBackground),
-                },
+                }),
             });
         }
     }

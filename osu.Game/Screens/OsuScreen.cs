@@ -39,6 +39,8 @@ namespace osu.Game.Screens
 
         public virtual bool AllowUserExit => true;
 
+        public virtual bool AllowLegacyFooterSkinning => false;
+
         public virtual bool AllowExternalScreenChange => false;
 
         public virtual bool HideOverlaysOnEnter => false;
