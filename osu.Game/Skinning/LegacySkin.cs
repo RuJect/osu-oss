@@ -38,6 +38,8 @@ namespace osu.Game.Skinning
         /// </summary>
         public const float STABLE_MAGIC_SCALE_FACTOR = 1.6f;
 
+        public const float POSITION_SCALE_FACTOR = STABLE_MAGIC_SCALE_FACTOR;
+
         protected virtual bool AllowManiaConfigLookups => true;
 
         /// <summary>

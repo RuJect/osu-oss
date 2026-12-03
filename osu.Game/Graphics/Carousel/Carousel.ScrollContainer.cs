@@ -1,5 +1,5 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
 
 using System;
 using System.Diagnostics;
@@ -60,6 +60,11 @@ namespace osu.Game.Graphics.Carousel
                     RelativeSizeAxes = Axes.X,
                 });
             }
+
+            /// <summary>
+            /// Scrolls from a drag forwarded by another input area without compensating panel layout positions.
+            /// </summary>
+            public void ScrollFromUserDrag(float delta) => OnUserScroll(Target - delta, animated: false);
 
             public override void OffsetScrollPosition(double offset)
             {
@@ -131,7 +136,17 @@ namespace osu.Game.Graphics.Carousel
             /// </summary>
             public bool AbsoluteScrolling { get; private set; }
 
+            /// <summary>
+            /// Whether right-clicking while hovering an <see cref="ICarouselPanel"/> should be prevented from starting absolute scrolling.
+            /// </summary>
+            public bool DisallowPanelRightClickScroll { get; set; }
+
             protected override bool IsDragging => base.IsDragging || AbsoluteScrolling;
+
+            /// <summary>
+            /// Whether the user is dragging or absolute scrolling the panels.
+            /// </summary>
+            public bool IsDraggingPanels => IsDragging;
 
             protected override bool OnKeyDown(KeyDownEvent e)
             {
@@ -194,8 +209,11 @@ namespace osu.Game.Graphics.Carousel
             {
                 if (e.Button == MouseButton.Right)
                 {
-                    // To avoid conflicts with context menus, disallow absolute scroll if it looks like things will fall over.
-                    if (GetContainingInputManager()!.HoveredDrawables.OfType<IHasContextMenu>().Any())
+                    var hoveredDrawables = GetContainingInputManager()!.HoveredDrawables;
+
+                    // To avoid conflicts with context menus (or legacy panel right-click selection), disallow absolute scroll if it looks like things will fall over.
+                    if (hoveredDrawables.OfType<IHasContextMenu>().Any(c => c.ContextMenuItems?.Length > 0)
+                        || (DisallowPanelRightClickScroll && hoveredDrawables.OfType<ICarouselPanel>().Any()))
                         return false;
 
                     beginAbsoluteScrolling(e);

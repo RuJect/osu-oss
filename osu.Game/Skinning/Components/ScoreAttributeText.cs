@@ -226,7 +226,7 @@ namespace osu.Game.Skinning.Components
             return LocalisableString.Concat(parts.ToArray());
         }
 
-        protected override void SetFont(FontUsage font) => text.Font = font.With(size: DEFAULT_TEXT_SIZE);
+        protected override void SetFont(FontUsage font) => text.SetBaseFont(font.With(size: DEFAULT_TEXT_SIZE));
 
         protected override void SetTextColour(Colour4 textColour) => text.Colour = textColour;
     }

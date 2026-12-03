@@ -1,5 +1,5 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
-// See the LICENCE file in the repository root for full licence text.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh> & GooGuTeam. Licensed under the MIT Licence.
+// See the LICENCE & LICENCE-OSU file in the repository root for full licence text.
 
 using System;
 using System.Collections.Generic;
@@ -302,6 +302,17 @@ namespace osu.Game.Screens.Select
             }
             else
                 variantText.Alpha = 0;
+        }
+
+        protected override void OnLegacyRightClick()
+        {
+            if (Item == null)
+                return;
+
+            if (!Selected.Value && (Item.Model is not GroupedBeatmap gb || Carousel?.CurrentGroupedBeatmap?.Equals(gb) != true))
+                Carousel?.Activate(Item);
+
+            (songSelect as SongSelect)?.OpenLegacyBeatmapOptions(Carousel?.CurrentBeatmap ?? beatmap);
         }
 
         public override MenuItem[] ContextMenuItems

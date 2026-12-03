@@ -7,6 +7,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
+using osu.Game.Graphics.UserInterfaceV2;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
@@ -21,11 +22,11 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         private Bindable<string> configEffect = null!;
 
         [BackgroundDependencyLoader]
-        private void load(OsuConfigManager config, CursorTrailEffectRegistry registry)
+        private void load(SpecialConfigManager config, CursorTrailEffectRegistry registry)
         {
             this.registry = registry;
 
-            configEffect = config.GetBindable<string>(OsuSetting.CursorTrailEffect);
+            configEffect = config.GetBindable<string>(SpecialSetting.CursorTrailEffect);
             selectedEffect.Default = registry.GetOrDefault(configEffect.Default);
 
             if (string.IsNullOrWhiteSpace(configEffect.Value))
@@ -42,114 +43,115 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             AddRange(new Drawable[]
             {
-                new SettingsCheckbox
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Use custom settings",
-                    TooltipText = "Apply the effect and appearance settings below. When disabled, gameplay uses the stock osu! cursor trail and the menu trail is hidden.",
-                    Current = config.GetBindable<bool>(OsuSetting.CursorTrailEnabled),
-                },
-                new SettingsDropdown<CursorTrailEffect>
+                    Caption = "Use custom settings",
+                    HintText = "Apply the effect and appearance settings below. When disabled, gameplay uses the stock osu! cursor trail and the menu trail is hidden.",
+                    Current = config.GetBindable<bool>(SpecialSetting.CursorTrailEnabled),
+                }),
+                new SettingsItemV2(new FormDropdown<CursorTrailEffect>
                 {
-                    LabelText = "Effect",
-                    TooltipText = "The style of the cursor trail.",
+                    Caption = "Effect",
+                    HintText = "The style of the cursor trail.",
                     Current = selectedEffect,
                     ItemSource = availableEffects,
-                },
-                new SettingsEnumDropdown<CursorTrailColourMode>
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailColourMode>
                 {
-                    LabelText = "Colour mode",
-                    TooltipText = "Leave the trail's colours untouched, use a single colour, or use a gradient.",
-                    Current = config.GetBindable<CursorTrailColourMode>(OsuSetting.CursorTrailColourMode),
-                },
-                new SettingsColour
+                    Caption = "Colour mode",
+                    HintText = "Leave the trail's colours untouched, use a single colour, or use a gradient.",
+                    Current = config.GetBindable<CursorTrailColourMode>(SpecialSetting.CursorTrailColourMode),
+                }),
+                new SettingsItemV2(new FormColour
                 {
-                    LabelText = "Primary colour",
-                    TooltipText = "The main trail colour.",
-                    Current = config.GetBindable<Colour4>(OsuSetting.CursorTrailPrimaryColour),
-                },
-                new SettingsColour
+                    Caption = "Primary colour",
+                    HintText = "The main trail colour.",
+                    Current = config.GetBindable<Colour4>(SpecialSetting.CursorTrailPrimaryColour),
+                }),
+                new SettingsItemV2(new FormColour
                 {
-                    LabelText = "Secondary colour",
-                    TooltipText = "The second colour used by gradients.",
-                    Current = config.GetBindable<Colour4>(OsuSetting.CursorTrailSecondaryColour),
-                },
-                new SettingsEnumDropdown<CursorTrailGradientMode>
+                    Caption = "Secondary colour",
+                    HintText = "The second colour used by gradients.",
+                    Current = config.GetBindable<Colour4>(SpecialSetting.CursorTrailSecondaryColour),
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailGradientMode>
                 {
-                    LabelText = "Gradient mode",
-                    TooltipText = "Apply the gradient within each trail part, or along the whole trail.",
-                    Current = config.GetBindable<CursorTrailGradientMode>(OsuSetting.CursorTrailGradientMode),
-                },
-                new SettingsEnumDropdown<CursorTrailGradientDirection>
+                    Caption = "Gradient mode",
+                    HintText = "Apply the gradient within each trail part, or along the whole trail.",
+                    Current = config.GetBindable<CursorTrailGradientMode>(SpecialSetting.CursorTrailGradientMode),
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailGradientDirection>
                 {
-                    LabelText = "Gradient direction",
-                    TooltipText = "PerPart only. On ribbons, Horizontal follows the trail and Vertical crosses its width.",
-                    Current = config.GetBindable<CursorTrailGradientDirection>(OsuSetting.CursorTrailGradientDirection),
-                },
-                new SettingsPercentageSlider<float>
+                    Caption = "Gradient direction",
+                    HintText = "PerPart only. On ribbons, Horizontal follows the trail and Vertical crosses its width.",
+                    Current = config.GetBindable<CursorTrailGradientDirection>(SpecialSetting.CursorTrailGradientDirection),
+                }),
+                new SettingsItemV2(new FormSliderBar<float>
                 {
-                    LabelText = "Opacity",
-                    TooltipText = "Overall trail opacity.",
-                    Current = config.GetBindable<float>(OsuSetting.CursorTrailOpacity),
+                    Caption = "Opacity",
+                    HintText = "Overall trail opacity.",
+                    Current = config.GetBindable<float>(SpecialSetting.CursorTrailOpacity),
                     KeyboardStep = 0.01f,
-                },
-                new SettingsSlider<float>
+                    DisplayAsPercentage = true,
+                }),
+                new SettingsItemV2(new FormSliderBar<float>
                 {
-                    LabelText = "Length",
-                    TooltipText = "Multiplier applied to the trail fade duration.",
-                    Current = config.GetBindable<float>(OsuSetting.CursorTrailLength),
+                    Caption = "Length",
+                    HintText = "Multiplier applied to the trail fade duration.",
+                    Current = config.GetBindable<float>(SpecialSetting.CursorTrailLength),
                     KeyboardStep = 0.05f,
-                },
-                new SettingsSlider<float>
+                }),
+                new SettingsItemV2(new FormSliderBar<float>
                 {
-                    LabelText = "Density",
-                    TooltipText = "Higher values place trail parts closer together.",
-                    Current = config.GetBindable<float>(OsuSetting.CursorTrailDensity),
+                    Caption = "Density",
+                    HintText = "Higher values place trail parts closer together.",
+                    Current = config.GetBindable<float>(SpecialSetting.CursorTrailDensity),
                     KeyboardStep = 0.05f,
-                },
-                new SettingsSlider<float>
+                }),
+                new SettingsItemV2(new FormSliderBar<float>
                 {
-                    LabelText = "Part size",
-                    TooltipText = "Multiplier applied to the size of trail parts.",
-                    Current = config.GetBindable<float>(OsuSetting.CursorTrailPartScale),
+                    Caption = "Part size",
+                    HintText = "Multiplier applied to the size of trail parts.",
+                    Current = config.GetBindable<float>(SpecialSetting.CursorTrailPartScale),
                     KeyboardStep = 0.05f,
-                },
-                new SettingsEnumDropdown<CursorTrailBlendMode>
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailBlendMode>
                 {
-                    LabelText = "Blending",
-                    TooltipText = "How the trail is blended into the scene.",
-                    Current = config.GetBindable<CursorTrailBlendMode>(OsuSetting.CursorTrailBlendMode),
-                },
-                new SettingsEnumDropdown<CursorTrailOverrideMode>
+                    Caption = "Blending",
+                    HintText = "How the trail is blended into the scene.",
+                    Current = config.GetBindable<CursorTrailBlendMode>(SpecialSetting.CursorTrailBlendMode),
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailOverrideMode>
                 {
-                    LabelText = "Rotate with cursor",
-                    TooltipText = "Whether trail parts follow the cursor's rotation.",
-                    Current = config.GetBindable<CursorTrailOverrideMode>(OsuSetting.CursorTrailRotationMode),
-                },
-                new SettingsEnumDropdown<CursorTrailOriginMode>
+                    Caption = "Rotate with cursor",
+                    HintText = "Whether trail parts follow the cursor's rotation.",
+                    Current = config.GetBindable<CursorTrailOverrideMode>(SpecialSetting.CursorTrailRotationMode),
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailOriginMode>
                 {
-                    LabelText = "Part origin",
-                    TooltipText = "The point of each trail part used to position it.",
-                    Current = config.GetBindable<CursorTrailOriginMode>(OsuSetting.CursorTrailOrigin),
-                },
-                new SettingsSlider<float>
+                    Caption = "Part origin",
+                    HintText = "The point of each trail part used to position it.",
+                    Current = config.GetBindable<CursorTrailOriginMode>(SpecialSetting.CursorTrailOrigin),
+                }),
+                new SettingsItemV2(new FormSliderBar<float>
                 {
-                    LabelText = "Fade exponent",
-                    TooltipText = "Multiplier applied to the trail fade curve.",
-                    Current = config.GetBindable<float>(OsuSetting.CursorTrailFadeExponent),
+                    Caption = "Fade exponent",
+                    HintText = "Multiplier applied to the trail fade curve.",
+                    Current = config.GetBindable<float>(SpecialSetting.CursorTrailFadeExponent),
                     KeyboardStep = 0.05f,
-                },
-                new SettingsEnumDropdown<CursorTrailOverrideMode>
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailOverrideMode>
                 {
-                    LabelText = "Smooth movements",
-                    TooltipText = "Interpolate mouse movements when placing trail parts.",
-                    Current = config.GetBindable<CursorTrailOverrideMode>(OsuSetting.CursorTrailInterpolateMovements),
-                },
-                new SettingsEnumDropdown<CursorTrailOverrideMode>
+                    Caption = "Smooth movements",
+                    HintText = "Interpolate mouse movements when placing trail parts.",
+                    Current = config.GetBindable<CursorTrailOverrideMode>(SpecialSetting.CursorTrailInterpolateMovements),
+                }),
+                new SettingsItemV2(new FormEnumDropdown<CursorTrailOverrideMode>
                 {
-                    LabelText = "Clear near cursor",
-                    TooltipText = "Avoid drawing trail parts directly underneath the cursor.",
-                    Current = config.GetBindable<CursorTrailOverrideMode>(OsuSetting.CursorTrailAvoidNearCursor),
-                },
+                    Caption = "Clear near cursor",
+                    HintText = "Avoid drawing trail parts directly underneath the cursor.",
+                    Current = config.GetBindable<CursorTrailOverrideMode>(SpecialSetting.CursorTrailAvoidNearCursor),
+                }),
             });
         }
 

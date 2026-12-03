@@ -14,8 +14,9 @@ using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.IO;
-using osu.Game.Overlays.Dialog;
+using osu.Game.Localisation;
 using osu.Game.Theming;
 using osuTK;
 
@@ -23,8 +24,8 @@ namespace osu.Game.Overlays.Settings
 {
     /// <summary>
     /// Theme picker with an inline preview. Because theme colours are baked into drawables at
-    /// construction time, applying a selection requires a restart; the preview gives immediate
-    /// feedback before the restart is confirmed.
+    /// construction time, a selection only takes effect on the next launch; the preview gives
+    /// immediate feedback and a note indicates that a restart is required.
     /// </summary>
     public partial class ThemeSettings : CompositeDrawable
     {
@@ -34,17 +35,12 @@ namespace osu.Game.Overlays.Settings
         [Resolved]
         private Storage storage { get; set; } = null!;
 
-        [Resolved(CanBeNull = true)]
-        private OsuGame? game { get; set; }
-
-        [Resolved(CanBeNull = true)]
-        private IDialogOverlay? dialogOverlay { get; set; }
-
         private readonly Bindable<ThemeSnapshot> selectedTheme = new Bindable<ThemeSnapshot>();
 
         private Bindable<bool> aggressiveTinting = null!;
 
-        private SettingsDropdown<ThemeSnapshot> dropdown = null!;
+        private SettingsItemV2 themeItem = null!;
+        private FormDropdown<ThemeSnapshot> dropdown = null!;
         private ThemePreviewPanel preview = null!;
         private bool suppressSelectionChange;
 
@@ -60,10 +56,10 @@ namespace osu.Game.Overlays.Settings
             selectedTheme.Value = initial;
             aggressiveTinting = config.GetBindable<bool>(SpecialSetting.AggressiveTinting);
 
-            dropdown = new SettingsDropdown<ThemeSnapshot>
+            dropdown = new FormDropdown<ThemeSnapshot>
             {
-                LabelText = "UI theme",
-                TooltipText = "The theme is applied after restarting the game. The preview below updates immediately.",
+                Caption = "UI theme",
+                HintText = "The preview below updates immediately.",
                 Items = ThemeManager.AvailableThemes,
                 Current = selectedTheme,
             };
@@ -77,12 +73,21 @@ namespace osu.Game.Overlays.Settings
                 Padding = new MarginPadding { Vertical = 5 },
                 Children = new Drawable[]
                 {
-                    dropdown,
-                    preview = new ThemePreviewPanel
+                    themeItem = new SettingsItemV2(dropdown)
+                    {
+                        ShowRevertToDefaultButton = false,
+                    },
+                    new Container
                     {
                         RelativeSizeAxes = Axes.X,
-                        Current = { BindTarget = selectedTheme },
-                        AggressiveTinting = { BindTarget = aggressiveTinting },
+                        AutoSizeAxes = Axes.Y,
+                        Padding = SettingsPanel.CONTENT_PADDING,
+                        Child = preview = new ThemePreviewPanel
+                        {
+                            RelativeSizeAxes = Axes.X,
+                            Current = { BindTarget = selectedTheme },
+                            AggressiveTinting = { BindTarget = aggressiveTinting },
+                        },
                     },
                     new FillFlowContainer
                     {
@@ -92,17 +97,15 @@ namespace osu.Game.Overlays.Settings
                         Spacing = new Vector2(0, 8),
                         Children = new Drawable[]
                         {
-                            new SettingsButton
+                            new SettingsButtonV2
                             {
                                 Text = "Reload themes",
                                 Action = reloadThemes,
-                                Margin = new MarginPadding(),
                             },
-                            new SettingsButton
+                            new SettingsButtonV2
                             {
                                 Text = "Open themes folder",
                                 Action = openThemesFolder,
-                                Margin = new MarginPadding(),
                             },
                         },
                     },
@@ -113,6 +116,11 @@ namespace osu.Game.Overlays.Settings
         protected override void LoadComplete()
         {
             base.LoadComplete();
+
+            themeItem.ShowRestartRequiredNoteWhenChanged(
+                selectedTheme,
+                theme => string.Equals(theme.Id, ThemeManager.Current.Id, StringComparison.OrdinalIgnoreCase),
+                SettingsStrings.RestartRequiredNote);
 
             selectedTheme.BindValueChanged(onThemeSelected, true);
         }
@@ -125,40 +133,26 @@ namespace osu.Game.Overlays.Settings
             if (change.NewValue.Id == change.OldValue.Id)
                 return;
 
-            if (game == null || dialogOverlay == null)
-            {
-                applyTheme(change.NewValue);
-                return;
-            }
-
-            dialogOverlay.Push(new ConfirmDialog(
-                $"The game will close to apply \"{change.NewValue.Name}\". Open it again to see the new theme.",
-                () => applyTheme(change.NewValue),
-                () =>
-                {
-                    suppressSelectionChange = true;
-                    selectedTheme.Value = change.OldValue;
-                    suppressSelectionChange = false;
-                }));
-        }
-
-        private void applyTheme(ThemeSnapshot theme)
-        {
-            config.GetBindable<string>(SpecialSetting.Theme).Value = theme.Id;
-            game?.AttemptExit();
+            config.GetBindable<string>(SpecialSetting.Theme).Value = change.NewValue.Id;
         }
 
         private void reloadThemes()
         {
-            ThemeManager.Reload(config.Get<string>(SpecialSetting.Theme));
+            // Reload theme definitions without switching the theme applied to the running game.
+            ThemeManager.Reload(ThemeManager.Current.Id);
+
+            string selectedId = config.Get<string>(SpecialSetting.Theme);
 
             suppressSelectionChange = true;
 
             dropdown.Items = ThemeManager.AvailableThemes;
-            selectedTheme.Value = ThemeManager.AvailableThemes.FirstOrDefault(t => string.Equals(t.Id, config.Get<string>(SpecialSetting.Theme), StringComparison.OrdinalIgnoreCase))
+            selectedTheme.Value = ThemeManager.AvailableThemes.FirstOrDefault(t => string.Equals(t.Id, selectedId, StringComparison.OrdinalIgnoreCase))
                                   ?? ThemeManager.Current;
 
             suppressSelectionChange = false;
+
+            if (!string.Equals(selectedId, selectedTheme.Value.Id, StringComparison.OrdinalIgnoreCase))
+                config.SetValue(SpecialSetting.Theme, selectedTheme.Value.Id);
         }
 
         private void openThemesFolder()

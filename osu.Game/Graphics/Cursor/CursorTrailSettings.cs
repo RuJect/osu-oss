@@ -78,25 +78,25 @@ namespace osu.Game.Graphics.Cursor
         /// </summary>
         public event Action? AppearanceChanged;
 
-        public CursorTrailSettings(OsuConfigManager config)
+        public CursorTrailSettings(SpecialConfigManager config)
         {
-            config.BindWith(OsuSetting.CursorTrailEnabled, Enabled);
-            config.BindWith(OsuSetting.CursorTrailEffect, EffectId);
-            config.BindWith(OsuSetting.CursorTrailColourMode, ColourMode);
-            config.BindWith(OsuSetting.CursorTrailPrimaryColour, PrimaryColour);
-            config.BindWith(OsuSetting.CursorTrailSecondaryColour, SecondaryColour);
-            config.BindWith(OsuSetting.CursorTrailGradientMode, GradientMode);
-            config.BindWith(OsuSetting.CursorTrailGradientDirection, GradientDirection);
-            config.BindWith(OsuSetting.CursorTrailOpacity, Opacity);
-            config.BindWith(OsuSetting.CursorTrailLength, Length);
-            config.BindWith(OsuSetting.CursorTrailDensity, Density);
-            config.BindWith(OsuSetting.CursorTrailPartScale, PartScale);
-            config.BindWith(OsuSetting.CursorTrailFadeExponent, FadeExponent);
-            config.BindWith(OsuSetting.CursorTrailBlendMode, BlendMode);
-            config.BindWith(OsuSetting.CursorTrailRotationMode, RotationMode);
-            config.BindWith(OsuSetting.CursorTrailOrigin, OriginMode);
-            config.BindWith(OsuSetting.CursorTrailInterpolateMovements, InterpolateMovementsMode);
-            config.BindWith(OsuSetting.CursorTrailAvoidNearCursor, AvoidNearCursorMode);
+            config.BindWith(SpecialSetting.CursorTrailEnabled, Enabled);
+            config.BindWith(SpecialSetting.CursorTrailEffect, EffectId);
+            config.BindWith(SpecialSetting.CursorTrailColourMode, ColourMode);
+            config.BindWith(SpecialSetting.CursorTrailPrimaryColour, PrimaryColour);
+            config.BindWith(SpecialSetting.CursorTrailSecondaryColour, SecondaryColour);
+            config.BindWith(SpecialSetting.CursorTrailGradientMode, GradientMode);
+            config.BindWith(SpecialSetting.CursorTrailGradientDirection, GradientDirection);
+            config.BindWith(SpecialSetting.CursorTrailOpacity, Opacity);
+            config.BindWith(SpecialSetting.CursorTrailLength, Length);
+            config.BindWith(SpecialSetting.CursorTrailDensity, Density);
+            config.BindWith(SpecialSetting.CursorTrailPartScale, PartScale);
+            config.BindWith(SpecialSetting.CursorTrailFadeExponent, FadeExponent);
+            config.BindWith(SpecialSetting.CursorTrailBlendMode, BlendMode);
+            config.BindWith(SpecialSetting.CursorTrailRotationMode, RotationMode);
+            config.BindWith(SpecialSetting.CursorTrailOrigin, OriginMode);
+            config.BindWith(SpecialSetting.CursorTrailInterpolateMovements, InterpolateMovementsMode);
+            config.BindWith(SpecialSetting.CursorTrailAvoidNearCursor, AvoidNearCursorMode);
 
             registerAppearance(ColourMode);
             registerAppearance(PrimaryColour);

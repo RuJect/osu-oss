@@ -9,7 +9,7 @@ namespace osu.Game.Online.Server
 {
     /// <summary>
     /// Primary contract for the manager that bridges the runtime <see cref="IServerRegistry"/>
-    /// with the user's persisted <see cref="OsuSetting.SelectedServerId"/> preference.
+    /// with the user's persisted <see cref="SpecialSetting.SelectedServerId"/> preference.
     /// Concrete implementations live in <c>osu.Game.API</c>; this contract is the only
     /// dependency that <c>osu.Game</c> needs to wire the subsystem.
     /// </summary>

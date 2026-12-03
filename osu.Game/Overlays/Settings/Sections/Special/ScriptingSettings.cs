@@ -7,6 +7,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.IO;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
@@ -25,18 +26,18 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             AddRange(new Drawable[]
             {
-                new SettingsCheckbox
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Enable JavaScript scripting",
-                    TooltipText = "Allow scripts to run. Turning this off stops any running scripts.",
+                    Caption = "Enable JavaScript scripting",
+                    HintText = "Allow scripts to run. Turning this off stops any running scripts.",
                     Current = config.GetBindable<bool>(SpecialSetting.ScriptingEnabled),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Allow scripts to use .NET (CLR)",
-                    TooltipText = "Lets scripts call arbitrary .NET code. Only enable this if you trust every script.",
+                    Caption = "Allow scripts to use .NET (CLR)",
+                    HintText = "Lets scripts call arbitrary .NET code. Only enable this if you trust every script.",
                     Current = config.GetBindable<bool>(SpecialSetting.AllowClrAccess),
-                },
+                }),
                 consoleButton = new SettingsButtonV2
                 {
                     Text = "Open scripting console",
