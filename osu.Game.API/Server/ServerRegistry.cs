@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Bindables;
 using osu.Framework.Logging;
-using osu.Framework.Platform;
-using osu.Game.IO;
 using osu.Game.Online.Server;
 
 namespace osu.Game.API.Server
@@ -40,19 +38,19 @@ namespace osu.Game.API.Server
         /// Creates a registry pre-populated with the built-in servers (<see cref="BanchoServer"/>,
         /// <see cref="DevServer"/> and <see cref="G0v0Server"/>).
         /// </summary>
-        /// <param name="specialStorage">
-        /// The osu!oss storage root. When supplied, user-defined profiles from
-        /// <c>servers/servers.json</c> are registered as well.
+        /// <param name="profileStore">
+        /// When supplied, user-defined profiles from <c>servers/servers.json</c> are registered as well.
+        /// Callers are responsible for scoping the store to the <c>osu-oss/servers</c> directory.
         /// </param>
-        public static ServerRegistry CreateDefault(Storage? specialStorage = null)
+        public static ServerRegistry CreateDefault(IServerProfileStore? profileStore = null)
         {
             var registry = new ServerRegistry();
             registry.Register(new BanchoServer());
             registry.Register(new DevServer());
             registry.Register(new G0v0Server());
 
-            if (specialStorage != null)
-                registry.loadProfiles(new JsonServerProfileStore(SpecialStorage.GetServers(specialStorage)));
+            if (profileStore != null)
+                registry.loadProfiles(profileStore);
 
             return registry;
         }

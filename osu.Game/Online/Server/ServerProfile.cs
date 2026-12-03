@@ -58,6 +58,14 @@ namespace osu.Game.Online.Server
         public string? LivenessProbeUrl { get; set; }
 
         /// <summary>
+        /// Additional host names (and their subdomains) which may serve online assets for this
+        /// server. The server's own website, API and beatmap submission hosts are trusted
+        /// automatically; use this for CDN or asset hosts on other domains.
+        /// </summary>
+        [JsonProperty("trustedHosts")]
+        public string[]? TrustedHosts { get; set; }
+
+        /// <summary>
         /// Whether this server requires the official osu! Bancho auth signing.
         /// Defaults to <c>false</c>.
         /// </summary>

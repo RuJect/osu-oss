@@ -110,6 +110,19 @@ namespace osu.Game.Tests.Online.Server
         }
 
         [Test]
+        public void TestTrustedHostsComeFromProfile()
+        {
+            IServer server = ServerFactory.Create(new ServerProfile
+            {
+                Id = "trusted",
+                APIUrl = "https://example.com",
+                TrustedHosts = new[] { "cdn.example.com", "assets.example.net" },
+            });
+
+            Assert.That(server.Endpoints.TrustedAssetHosts, Is.EqualTo(new[] { "cdn.example.com", "assets.example.net" }));
+        }
+
+        [Test]
         public void TestMissingIdThrows()
         {
             Assert.Throws<ArgumentException>(() => ServerFactory.Create(new ServerProfile { APIUrl = "https://example.com" }));

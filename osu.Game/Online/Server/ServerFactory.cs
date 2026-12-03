@@ -43,6 +43,7 @@ namespace osu.Game.Online.Server
                 MetadataUrl = profile.MetadataUrl ?? $@"{baseUrl}/signalr/metadata",
                 BeatmapSubmissionServiceUrl = profile.BeatmapSubmissionServiceUrl ?? $@"{baseUrl}/beatmap-submission",
                 LivenessProbeUrl = profile.LivenessProbeUrl,
+                TrustedAssetHosts = profile.TrustedHosts ?? Array.Empty<string>(),
                 Capabilities = new ServerCapabilities
                 {
                     AuthPolicy = profile.RequiresOfficialAuth ? ServerAuthPolicy.Official : ServerAuthPolicy.None,

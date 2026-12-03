@@ -58,6 +58,7 @@ namespace osu.Game.Online.Server
                     MultiplayerUrl = endpoints.MultiplayerUrl,
                     MetadataUrl = endpoints.MetadataUrl,
                     LivenessProbeUrl = endpoints.LivenessProbeUrl,
+                    TrustedAssetHosts = System.Array.Empty<string>(),
                 };
             }
 

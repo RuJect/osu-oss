@@ -158,6 +158,12 @@ namespace osu.Game
                 if (!string.IsNullOrEmpty(url) && Uri.TryCreate(url, UriKind.Absolute, out Uri uri))
                     yield return uri.Host;
             }
+
+            foreach (string host in endpoints.TrustedAssetHosts)
+            {
+                if (!string.IsNullOrEmpty(host))
+                    yield return host;
+            }
         }
 
         public virtual Version AssemblyVersion => Assembly.GetEntryAssembly()?.GetName().Version ?? new Version();

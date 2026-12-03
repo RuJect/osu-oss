@@ -72,7 +72,8 @@ namespace osu.Desktop
         /// types live in <c>osu.Game.API</c>; this override is the only place in <c>osu.Desktop</c>
         /// that touches them, keeping <c>osu.Game</c> free of any <c>osu.Game.API</c> dependency.
         /// </summary>
-        protected override IServerRegistry? CreateServerRegistry(Storage storage) => ServerRegistry.CreateDefault(storage);
+        protected override IServerRegistry? CreateServerRegistry(Storage storage)
+            => ServerRegistry.CreateDefault(new JsonServerProfileStore(SpecialStorage.GetServers(storage)));
 
         protected override IServerManager? CreateServerManager(IServerRegistry? registry)
             => registry == null ? null : new ServerManager(registry, SpecialConfig);

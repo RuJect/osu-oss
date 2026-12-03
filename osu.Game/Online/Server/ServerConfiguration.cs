@@ -1,6 +1,8 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.Collections.Generic;
+
 namespace osu.Game.Online.Server
 {
     /// <summary>
@@ -55,5 +57,12 @@ namespace osu.Game.Online.Server
         /// The capabilities of the server.
         /// </summary>
         public ServerCapabilities Capabilities { get; set; } = ServerCapabilities.Default;
+
+        /// <summary>
+        /// Additional host names (and their subdomains) which may serve online assets for this
+        /// server, beyond the standard <c>ppy.sh</c> domain. For example, g0v0 serves backgrounds
+        /// from <c>lazer-data.g0v0.top</c>, so <c>g0v0.top</c> is trusted.
+        /// </summary>
+        public IReadOnlyList<string> TrustedAssetHosts { get; set; } = System.Array.Empty<string>();
     }
 }

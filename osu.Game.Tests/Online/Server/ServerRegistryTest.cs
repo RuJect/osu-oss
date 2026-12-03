@@ -38,7 +38,7 @@ namespace osu.Game.Tests.Online.Server
                 },
             });
 
-            var registry = ServerRegistry.CreateDefault(storage);
+            var registry = ServerRegistry.CreateDefault(profileStore);
             IServer? server = registry.GetServer("custom");
 
             Assert.That(server, Is.Not.Null);
@@ -62,7 +62,7 @@ namespace osu.Game.Tests.Online.Server
                 },
             });
 
-            var registry = ServerRegistry.CreateDefault(storage);
+            var registry = ServerRegistry.CreateDefault(profileStore);
             IServer bancho = registry.GetServer("bancho")!;
 
             Assert.That(bancho.Name, Is.EqualTo("Bancho (Official)"));
@@ -84,7 +84,7 @@ namespace osu.Game.Tests.Online.Server
                 },
             });
 
-            var registry = ServerRegistry.CreateDefault(storage);
+            var registry = ServerRegistry.CreateDefault(profileStore);
 
             Assert.That(registry.GetServer("broken"), Is.Null);
             Assert.That(registry.GetServer("bancho"), Is.Not.Null);

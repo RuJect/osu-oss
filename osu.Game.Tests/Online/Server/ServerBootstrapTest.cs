@@ -46,7 +46,7 @@ namespace osu.Game.Tests.Online.Server
         {
             using var storage = new TemporaryNativeStorage("server-bootstrap-profile-auth");
 
-            var profileStore = new JsonServerProfileStore(SpecialStorage.GetServers(storage));
+            var profileStore = new JsonServerProfileStore(storage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
             profileStore.Save(new[]
             {
                 new ServerProfile
@@ -60,6 +60,37 @@ namespace osu.Game.Tests.Online.Server
             writeSelectedServer(storage, "signed");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.True);
+        }
+
+        [Test]
+        public void TestProfileIsLoadedFromServersFolder()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-profile-loaded");
+
+            var profileStore = new JsonServerProfileStore(storage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
+            profileStore.Save(new[]
+            {
+                new ServerProfile
+                {
+                    Id = "oauth-only",
+                    APIUrl = "https://oauth.example.com",
+                },
+            });
+
+            writeSelectedServer(storage, "oauth-only");
+
+            Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.False);
+        }
+
+        [Test]
+        public void TestDoesNotCreateNestedStorageDirectory()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-no-nested");
+
+            ServerBootstrap.RequiresOfficialAuth(storage);
+
+            Assert.That(storage.ExistsDirectory(SpecialStorage.ROOT_FOLDER), Is.False);
+            Assert.That(storage.ExistsDirectory(SpecialStorage.SERVERS_FOLDER), Is.True);
         }
 
         [Test]

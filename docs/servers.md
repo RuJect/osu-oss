@@ -71,11 +71,26 @@ Only `id` and one of `apiUrl` / `websiteUrl` are required. Missing endpoints are
 | `clientSecret` | OAuth client secret. Defaults to the g0v0 client secret. |
 | `spectatorUrl`, `multiplayerUrl`, `metadataUrl`, `beatmapSubmissionServiceUrl` | Override individual derived endpoints. |
 | `livenessProbeUrl` | Optional liveness probe. |
+| `trustedHosts` | Extra host names (and their subdomains) allowed to serve online assets. The profile's website, API and beatmap submission hosts are always trusted. |
 | `requiresOfficialAuth` | Set to `true` only for servers that need proprietary signing. Defaults to `false`. |
 | `supportsPrivateApi` | Advertises the `/api/private` route. |
 | `supportsCustomRulesetMetadata` | Lets the client describe the server's custom rulesets. |
 
 Entries with a reserved ID, an invalid base URL, or a missing ID are logged and skipped. The game must be restarted after editing the file.
+
+### Online assets
+
+The client only downloads online assets from trusted hosts. `ppy.sh` is always trusted, and the active server's website, API and beatmap submission hosts are trusted automatically. If a server serves assets from a different domain (for example a CDN), list that domain in `trustedHosts`:
+
+```json
+{
+  "id": "my-g0v0",
+  "apiUrl": "https://g0v0.example.com",
+  "trustedHosts": ["cdn.example.com"]
+}
+```
+
+Each entry also trusts its subdomains, so `g0v0.top` covers `lazer-data.g0v0.top`. The built-in official **g0v0** profile already trusts `g0v0.top`. Without this, lookups are blocked with `Blocking resource lookup from external website` in the network log.
 
 ## `accounts.json`
 
