@@ -39,6 +39,7 @@ namespace osu.Game.Tests.Online.Server
             Assert.That(server.Capabilities.SupportsPrivateAPI, Is.True);
             Assert.That(server.Capabilities.SupportsCustomRulesetMetadata, Is.True);
             Assert.That(server.RulesetProvider, Is.Not.Null);
+            Assert.That(server.Endpoints.TrustedAssetHosts, Does.Contain("g0v0.top"));
         }
     }
 }

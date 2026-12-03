@@ -5,6 +5,7 @@ using System;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.Configuration;
+using osu.Game.IO;
 using osu.Game.Online.Server;
 
 namespace osu.Game.API.Server
@@ -27,7 +28,8 @@ namespace osu.Game.API.Server
 
             using (var config = new SpecialConfigManager(specialStorage))
             {
-                var registry = ServerRegistry.CreateDefault(specialStorage);
+                var profileStore = new JsonServerProfileStore(specialStorage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
+                var registry = ServerRegistry.CreateDefault(profileStore);
                 string selectedId = config.Get<string>(SpecialSetting.SelectedServerId);
 
                 return registry.GetServer(selectedId)

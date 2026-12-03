@@ -25,6 +25,8 @@ namespace osu.Game.API.Server
             Id = "g0v0",
             Name = "g0v0 (Official)",
             Description = "The official g0v0 server.",
+            // g0v0 serves seasonal backgrounds and other assets from lazer-data.g0v0.top.
+            TrustedAssetHosts = new[] { "g0v0.top" },
             Capabilities = new ServerCapabilities
             {
                 AuthPolicy = ServerAuthPolicy.None,
