@@ -5,6 +5,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics.UserInterfaceV2;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
@@ -18,18 +19,18 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             AddRange(new Drawable[]
             {
                 new ThemeSettings(),
-                new SettingsCheckbox
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Aggressive theme tinting",
-                    TooltipText = "Forces every colour in the selected theme to the theme's main hue. The theme preview updates immediately; the rest of the game updates after a restart.",
+                    Caption = "Aggressive theme tinting",
+                    HintText = "Forces every colour in the selected theme to the theme's main hue. The theme preview updates immediately; the rest of the game updates after a restart.",
                     Current = config.GetBindable<bool>(SpecialSetting.AggressiveTinting),
-                },
-                new SettingsCheckbox
+                }),
+                new SettingsItemV2(new FormCheckBox
                 {
-                    LabelText = "Enable glass effects",
-                    TooltipText = "Allows themes to blur and tint the game content behind panels. Requires a restart.",
+                    Caption = "Enable glass effects",
+                    HintText = "Allows themes to blur and tint the game content behind panels. Requires a restart.",
                     Current = config.GetBindable<bool>(SpecialSetting.ThemeGlassEffects),
-                },
+                }),
             });
         }
     }
