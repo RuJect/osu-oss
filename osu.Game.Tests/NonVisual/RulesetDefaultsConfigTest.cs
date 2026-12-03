@@ -32,6 +32,7 @@ namespace osu.Game.Tests.NonVisual
         [TestCase("invalid json")]
         [TestCase("[]")]
         [TestCase("null")]
+        [TestCase("{\"osu\":null}")]
         public void TestMalformedConfigFallsBackToNone(string json)
         {
             using var storage = new TemporaryNativeStorage("ruleset-defaults-invalid");

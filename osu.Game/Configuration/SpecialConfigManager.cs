@@ -170,7 +170,7 @@ namespace osu.Game.Configuration
         }
 
         public string GetRulesetDefault(SpecialSetting setting, string ruleset)
-            => readRulesetDefaults(setting).GetValueOrDefault(ruleset, string.Empty);
+            => readRulesetDefaults(setting).GetValueOrDefault(ruleset) ?? string.Empty;
 
         public void SetRulesetDefault(SpecialSetting setting, string ruleset, string value)
         {
