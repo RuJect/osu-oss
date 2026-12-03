@@ -184,6 +184,7 @@ namespace osu.Game.Screens.Play
         private Bindable<bool> gameplayParallax = new BindableBool();
 
         private Container breakSkipOverlayContainer;
+        private Container hudContainer;
         private SkipOverlay activeBreakSkipOverlay;
         private BreakPeriod activeBreak;
         private bool activeBreakAutoSkipped;
@@ -260,6 +261,8 @@ namespace osu.Game.Screens.Play
         {
             base.LoadComplete();
 
+            attachHudCamera();
+
             if (!LoadedBeatmapSuccessfully)
                 return;
 
@@ -279,6 +282,15 @@ namespace osu.Game.Screens.Play
         protected virtual void PrepareReplay()
         {
             DrawableRuleset.SetRecordTarget(Score);
+        }
+
+        private void attachHudCamera()
+        {
+            if (hudContainer == null || HUDOverlay == null || DrawableRuleset == null)
+                return;
+
+            if (DrawableRuleset.CreateGameplayCameraView(HUDOverlay) is Drawable hudCameraView)
+                hudContainer.Add(hudCameraView);
         }
 
         [BackgroundDependencyLoader(true)]
@@ -558,30 +570,40 @@ namespace osu.Game.Screens.Play
 
         private Drawable createOverlayComponents()
         {
+            Drawable storyboardOverlay = DimmableStoryboard.OverlayLayerContainer.CreateProxy();
+
+            HUDOverlay = new HUDOverlay(DrawableRuleset, GameplayState.Mods, Configuration)
+            {
+                HoldToQuit =
+                {
+                    Action = () => PerformExitWithConfirmation(),
+                    IsPaused = { BindTarget = GameplayClockContainer.IsPaused },
+                    ReplayLoaded = { BindTarget = DrawableRuleset.HasReplayLoaded },
+                },
+                InputCountController =
+                {
+                    IsCounting =
+                    {
+                        Value = false
+                    },
+                },
+                Anchor = Anchor.Centre,
+                Origin = Anchor.Centre
+            };
+
+            hudContainer = new Container
+            {
+                RelativeSizeAxes = Axes.Both,
+                Child = HUDOverlay,
+            };
+
             var container = new Container
             {
                 RelativeSizeAxes = Axes.Both,
                 Children = new[]
                 {
-                    DimmableStoryboard.OverlayLayerContainer.CreateProxy(),
-                    HUDOverlay = new HUDOverlay(DrawableRuleset, GameplayState.Mods, Configuration)
-                    {
-                        HoldToQuit =
-                        {
-                            Action = () => PerformExitWithConfirmation(),
-                            IsPaused = { BindTarget = GameplayClockContainer.IsPaused },
-                            ReplayLoaded = { BindTarget = DrawableRuleset.HasReplayLoaded },
-                        },
-                        InputCountController =
-                        {
-                            IsCounting =
-                            {
-                                Value = false
-                            },
-                        },
-                        Anchor = Anchor.Centre,
-                        Origin = Anchor.Centre
-                    },
+                    storyboardOverlay,
+                    hudContainer,
                     BreakOverlay = new BreakOverlay(ScoreProcessor)
                     {
                         Clock = DrawableRuleset.FrameStableClock,
