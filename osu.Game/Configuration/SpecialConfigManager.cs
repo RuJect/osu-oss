@@ -47,6 +47,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.AllowIncompatibleMods, false);
             SetDefault(SpecialSetting.ShowSystemMods, false);
             SetDefault(SpecialSetting.DefaultModPresets, "{}");
+            SetDefault(SpecialSetting.RulesetSkins, "{}");
             SetDefault(SpecialSetting.ShowFavouriteBeatmapsDownloadButton, false);
             SetDefault(SpecialSetting.AllowBreakSkip, false);
             SetDefault(SpecialSetting.AutoSkip, AutoSkipMode.None);
@@ -209,6 +210,9 @@ namespace osu.Game.Configuration
 
         /// <summary>Default mod preset IDs keyed by ruleset short name.</summary>
         DefaultModPresets,
+
+        /// <summary>Preferred skin IDs keyed by ruleset short name.</summary>
+        RulesetSkins,
 
         /// <summary>Whether the "Download all favourites" button is displayed in the favourite beatmaps section of user profiles.</summary>
         ShowFavouriteBeatmapsDownloadButton,

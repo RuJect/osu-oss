@@ -569,6 +569,7 @@ namespace osu.Game
 
             // Transfer any runtime changes back to configuration file.
             SkinManager.CurrentSkinInfo.ValueChanged += skin => configSkin.Value = skin.NewValue.ID.ToString();
+            Ruleset.BindValueChanged(_ => applyRulesetSkin(), true);
 
             UserPlayingState.BindValueChanged(p =>
             {
@@ -622,6 +623,16 @@ namespace osu.Game
 
             if (mods != null)
                 SelectedMods.Value = mods;
+        }
+
+        private void applyRulesetSkin()
+        {
+            string skinId = SpecialConfig.GetRulesetDefault(SpecialSetting.RulesetSkins, Ruleset.Value.ShortName);
+            if (!Guid.TryParse(skinId, out var id))
+                return;
+
+            if (defaultsRealm.Run(r => r.Find<SkinInfo>(id) is { DeletePending: false }))
+                SkinManager.SetSkinFromConfiguration(skinId);
         }
 
         /// <summary>
