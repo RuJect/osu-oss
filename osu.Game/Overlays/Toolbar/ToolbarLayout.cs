@@ -51,7 +51,7 @@ namespace osu.Game.Overlays.Toolbar
         public event Action? Changed;
 
         public ToolbarGroupAlignment GetAlignment(ToolbarGroup group) =>
-            alignments.GetValueOrDefault(group, group == ToolbarGroup.End ? ToolbarGroupAlignment.End : ToolbarGroupAlignment.Start);
+            alignments.GetValueOrDefault(group, ToolbarGroupAlignment.Start);
 
         public void SetAlignment(ToolbarGroup group, ToolbarGroupAlignment alignment)
         {
