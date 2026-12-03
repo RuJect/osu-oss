@@ -236,29 +236,29 @@ namespace osu.Game.Overlays.Toolbar
         {
             base.LoadComplete();
 
-            WidgetLayout.Changed += rebuildWidgets;
-
             if (specialConfig != null)
             {
                 LayoutPreferences = new ToolbarLayoutPreferences(WidgetLayout, specialConfig);
                 placementBindable = specialConfig.GetBindable<ToolbarPosition>(SpecialSetting.ToolbarPosition);
+                invertBindable = specialConfig.GetBindable<bool>(SpecialSetting.InvertToolbar);
+                placement = placementBindable.Value;
+                inverted = invertBindable.Value;
+
                 placementBindable.BindValueChanged(p =>
                 {
                     placement = p.NewValue;
                     applyLayout();
-                }, true);
+                });
 
-                invertBindable = specialConfig.GetBindable<bool>(SpecialSetting.InvertToolbar);
                 invertBindable.BindValueChanged(i =>
                 {
                     inverted = i.NewValue;
                     applyLayout();
-                }, true);
+                });
             }
-            else
-            {
-                applyLayout();
-            }
+
+            WidgetLayout.Changed += rebuildWidgets;
+            applyLayout();
         }
 
         /// <summary>
