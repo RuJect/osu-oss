@@ -20,6 +20,12 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             {
                 new SettingsItemV2(new FormCheckBox
                 {
+                    Caption = "Show favourites collection",
+                    HintText = "Add a virtual Favourites entry to the collection filter. Updates immediately.",
+                    Current = config.GetBindable<bool>(SpecialSetting.ShowFavouritesCollection),
+                }),
+                new SettingsItemV2(new FormCheckBox
+                {
                     Caption = "Re-sort difficulties by adjusted star rating",
                     HintText = "Orders difficulties within an expanded beatmap set using star rating for the current ruleset and mods. Useful for converted beatmaps and difficulty-changing mods.",
                     Current = config.GetBindable<bool>(SpecialSetting.UseAdjustedStarRatingForSorting),

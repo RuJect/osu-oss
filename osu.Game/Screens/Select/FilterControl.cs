@@ -51,6 +51,8 @@ namespace osu.Game.Screens.Select
         private ShearedDropdown<GroupModeDropdownItem> groupDropdown = null!;
         private readonly Bindable<string> configCollectionFilter = new Bindable<string>();
         private Bindable<bool> legacySongSelect = null!;
+        private readonly Bindable<bool> showFavouritesCollection = new Bindable<bool>();
+        private readonly Bindable<bool> favouritesCollectionSelected = new Bindable<bool>();
 
         /// <summary>
         /// An optional method which can force certain criteria adjustments.
@@ -233,6 +235,10 @@ namespace osu.Game.Screens.Select
             config.BindWith(OsuSetting.ShowConvertedBeatmaps, showConvertedBeatmapsButton.Active);
             config.BindWith(OsuSetting.SongSelectSortingMode, sortDropdown.Current);
             config.BindWith(OsuSetting.SongSelectCollectionFilter, configCollectionFilter);
+            specialConfig.BindWith(SpecialSetting.ShowFavouritesCollection, showFavouritesCollection);
+            specialConfig.BindWith(SpecialSetting.FavouritesCollectionSelected, favouritesCollectionSelected);
+            showFavouritesCollection.BindValueChanged(_ => updateCriteria());
+            favouritesCollectionSelected.BindValueChanged(_ => updateCriteria());
             legacySongSelect = specialConfig.GetBindable<bool>(SpecialSetting.LegacyFooterUseSkin);
             searchTextBox.HoldFocus = !legacySongSelect.Value;
             legacySongSelect.BindValueChanged(legacy =>
@@ -329,6 +335,9 @@ namespace osu.Game.Screens.Select
                 Ruleset = ruleset.Value,
                 Mods = mods.Value,
                 CollectionBeatmapMD5Hashes = collectionBeatmapMD5Hashes,
+                FavouriteBeatmapSetIds = showFavouritesCollection.Value && favouritesCollectionSelected.Value
+                    ? localUserFavouriteBeatmapSets.ToImmutableHashSet()
+                    : null,
                 LocalUserId = isValidUser ? localUser.Value.Id : null,
                 LocalUserUsername = isValidUser ? localUser.Value.Username : null,
             };
