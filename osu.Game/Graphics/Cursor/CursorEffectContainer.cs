@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Platform;
@@ -31,12 +32,22 @@ namespace osu.Game.Graphics.Cursor
     public partial class CursorEffectContainer : Container
     {
         private readonly EffectSpring spring = new EffectSpring();
-        private SpecialConfigManager? config;
         private readonly CursorMotion motion = new CursorMotion();
         private readonly Container direction;
         private readonly Container deformation;
         private readonly Container visual;
         private float rotation;
+
+        private Bindable<bool> deformationEnabled = new BindableBool(true);
+        private Bindable<float> deformationStrength = new BindableFloat(0.35f);
+        private Bindable<float> deformationLimit = new BindableFloat(1.35f);
+        private Bindable<double> deformationSmoothing = new BindableDouble(45);
+        private Bindable<double> rotationSmoothing = new BindableDouble(60);
+        private Bindable<double> springFrequency = new BindableDouble(8);
+        private Bindable<double> springDamping = new BindableDouble(0.55);
+        private Bindable<float> pressedScale = new BindableFloat(1.3f);
+        private Bindable<CursorScalingMode> scalingMode = new Bindable<CursorScalingMode>(CursorScalingMode.Elastic);
+        private Bindable<CursorRotationMode> rotationMode = new Bindable<CursorRotationMode>(CursorRotationMode.Movement);
 
         [Resolved]
         private GameHost? host { get; set; }
@@ -55,11 +66,9 @@ namespace osu.Game.Graphics.Cursor
         public bool Pressed { get; set; }
         public float ExpandedScale => Scale.X;
 
-        public CursorScalingMode ScalingMode => config?.Get<CursorScalingMode>(SpecialSetting.CursorScalingMode) ??
-                                                CursorScalingMode.Elastic;
+        public CursorScalingMode ScalingMode => scalingMode.Value;
 
-        public CursorRotationMode RotationMode => config?.Get<CursorRotationMode>(SpecialSetting.CursorRotationMode) ??
-                                                  CursorRotationMode.Movement;
+        public CursorRotationMode RotationMode => rotationMode.Value;
 
         public CursorEffectContainer()
         {
@@ -79,7 +88,22 @@ namespace osu.Game.Graphics.Cursor
         };
 
         [BackgroundDependencyLoader]
-        private void load(SpecialConfigManager? config) => this.config = config;
+        private void load(SpecialConfigManager? config)
+        {
+            if (config == null)
+                return;
+
+            deformationEnabled = config.GetBindable<bool>(SpecialSetting.CursorDeformationEnabled);
+            deformationStrength = config.GetBindable<float>(SpecialSetting.CursorDeformationStrength);
+            deformationLimit = config.GetBindable<float>(SpecialSetting.CursorDeformationLimit);
+            deformationSmoothing = config.GetBindable<double>(SpecialSetting.CursorDeformationSmoothing);
+            rotationSmoothing = config.GetBindable<double>(SpecialSetting.CursorRotationSmoothing);
+            springFrequency = config.GetBindable<double>(SpecialSetting.CursorSpringFrequency);
+            springDamping = config.GetBindable<double>(SpecialSetting.CursorSpringDamping);
+            pressedScale = config.GetBindable<float>(SpecialSetting.CursorPressedScale);
+            scalingMode = config.GetBindable<CursorScalingMode>(SpecialSetting.CursorScalingMode);
+            rotationMode = config.GetBindable<CursorRotationMode>(SpecialSetting.CursorRotationMode);
+        }
 
         public void Reset(bool releaseButtons = true)
         {
@@ -88,8 +112,11 @@ namespace osu.Game.Graphics.Cursor
 
             spring.Reset(1);
             motion.Reset();
+            rotation = 0;
             deformation.Scale = Vector2.One;
-            this.ScaleTo(1);
+            direction.Rotation = 0;
+            visual.Rotation = 0;
+            Scale = Vector2.One;
         }
 
         protected override void Update()
@@ -107,22 +134,15 @@ namespace osu.Game.Graphics.Cursor
                 return;
             }
 
-            double target = Pressed && ScalingMode == CursorScalingMode.Elastic
-                ? config?.Get<float>(SpecialSetting.CursorPressedScale) ?? 1.3f
-                : 1;
-            spring.Update(target, Clock.ElapsedFrameTime / 1000,
-                config?.Get<double>(SpecialSetting.CursorSpringFrequency) ?? 8,
-                config?.Get<double>(SpecialSetting.CursorSpringDamping) ?? 0.55);
-            this.ScaleTo(ScalingMode == CursorScalingMode.Elastic ? (float)spring.Value : 1);
-            motion.Update(LogicalPosition, Clock.ElapsedFrameTime / 1000,
-                config?.Get<double>(SpecialSetting.CursorDeformationSmoothing) ?? 45);
-            deformation.Scale = config?.Get<bool>(SpecialSetting.CursorDeformationEnabled) != false
-                ? motion.Deformation(config?.Get<float>(SpecialSetting.CursorDeformationStrength) ?? 0.35f,
-                    config?.Get<float>(SpecialSetting.CursorDeformationLimit) ?? 1.35f)
+            double target = Pressed && ScalingMode == CursorScalingMode.Elastic ? pressedScale.Value : 1;
+            spring.Update(target, elapsed, springFrequency.Value, springDamping.Value);
+            Scale = new Vector2(ScalingMode == CursorScalingMode.Elastic ? (float)spring.Value : 1);
+            motion.Update(LogicalPosition, elapsed, deformationSmoothing.Value);
+            deformation.Scale = deformationEnabled.Value
+                ? motion.Deformation(deformationStrength.Value, deformationLimit.Value)
                 : Vector2.One;
             direction.Rotation = motion.Direction;
-            rotation = CursorMotion.SmoothAngle(rotation, motion.Direction, Clock.ElapsedFrameTime / 1000,
-                config?.Get<double>(SpecialSetting.CursorRotationSmoothing) ?? 60);
+            rotation = CursorMotion.SmoothAngle(rotation, motion.Direction, elapsed, rotationSmoothing.Value);
             visual.Rotation = -motion.Direction + (RotationMode == CursorRotationMode.Movement ? rotation : 0);
         }
     }

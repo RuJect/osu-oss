@@ -13,10 +13,14 @@ namespace osu.Game.Tests.Gameplay
     public class CursorEffectsSettingsTest
     {
         [Test]
-        public void TestDefaultsAndBounds()
+        public void TestForkDefaultsAndBounds()
         {
             using var storage = new TemporaryNativeStorage($"cursor-effects-{Guid.NewGuid():N}");
             using var config = new SpecialConfigManager(storage);
+
+            Assert.That(config.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.True);
+            Assert.That(config.Get<bool>(SpecialSetting.CameraSpringEnabled), Is.True);
+            Assert.That(config.Get<bool>(SpecialSetting.CameraFollowEnabled), Is.False);
             Assert.That(config.Get<CursorScalingMode>(SpecialSetting.CursorScalingMode),
                 Is.EqualTo(CursorScalingMode.Elastic));
             Assert.That(config.Get<CursorRotationMode>(SpecialSetting.CursorRotationMode),
@@ -29,6 +33,33 @@ namespace osu.Game.Tests.Gameplay
             Assert.That(config.Get<float>(SpecialSetting.CameraTiltLimit), Is.EqualTo(15));
             Assert.That(config.Get<float>(SpecialSetting.CameraFisheyeStrength), Is.Zero);
             Assert.That(config.Get<float>(SpecialSetting.CursorPressedScale), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TestUpstreamCompatibleDefaults()
+        {
+            string? original = Environment.GetEnvironmentVariable(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV);
+
+            try
+            {
+                Environment.SetEnvironmentVariable(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV, "1");
+                using var storage = new TemporaryNativeStorage($"cursor-effects-{Guid.NewGuid():N}");
+                using var config = new SpecialConfigManager(storage);
+
+                Assert.That(config.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.False);
+                Assert.That(config.Get<bool>(SpecialSetting.CameraSpringEnabled), Is.False);
+                Assert.That(config.Get<bool>(SpecialSetting.CameraFisheyeEnabled), Is.False);
+                Assert.That(config.Get<bool>(SpecialSetting.CameraTiltEnabled), Is.False);
+                Assert.That(config.Get<bool>(SpecialSetting.CameraFollowEnabled), Is.False);
+                Assert.That(config.Get<CursorScalingMode>(SpecialSetting.CursorScalingMode),
+                    Is.EqualTo(CursorScalingMode.Skin));
+                Assert.That(config.Get<CursorRotationMode>(SpecialSetting.CursorRotationMode),
+                    Is.EqualTo(CursorRotationMode.Skin));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV, original);
+            }
         }
     }
 }

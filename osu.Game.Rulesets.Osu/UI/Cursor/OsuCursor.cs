@@ -157,7 +157,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             cursorExpand = skin.GetConfig<OsuSkinConfiguration, bool>(OsuSkinConfiguration.CursorExpand)?.Value ?? true;
         }
 
-        public void ResetEffects() => effects.Reset();
+        public void ResetEffects()
+        {
+            effects.Reset();
+            (cursorSprite?.Drawable as SkinnableCursor)?.Contract();
+        }
 
         public void Expand()
         {
@@ -191,12 +195,12 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                     else
                         skinnableCursor.Contract();
                 }
+                else
+                    skinnableCursor.ExpandTarget?.Scale = Vector2.One;
             }
 
             if (skinnableCursor is LegacyCursor legacy)
                 legacy.SkinRotationEnabled = effects.RotationMode == CursorRotationMode.Skin;
-            if (effects.ScalingMode != CursorScalingMode.Skin)
-                skinnableCursor.ExpandTarget?.ScaleTo(1);
         }
 
         /// <summary>
