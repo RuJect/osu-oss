@@ -5,6 +5,7 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
@@ -127,7 +128,7 @@ namespace osu.Game.Online.Metadata
                 UpdateStatus(userStatus.Value).FireAndForget();
             }
 
-            if (lastQueueId.Value >= 0)
+            if (lastQueueId.Value >= 0 && !catchUpUnsupported)
             {
                 catchingUp = true;
 
@@ -153,13 +154,36 @@ namespace osu.Game.Online.Metadata
                     }
                     catch (Exception e)
                     {
-                        Logger.Log($"Error while processing catch-up of metadata ({e.Message})");
+                        // Catch-up is best-effort; some servers (notably g0v0) don't implement it.
+                        // Don't retry on every reconnect, and keep the log out of the user-facing error stream.
+                        catchUpUnsupported = true;
+                        Logger.Log($"Metadata catch-up is not available on the active server ({e.Message}); skipping.", LoggingTarget.Network, LogLevel.Verbose);
                     }
                     finally
                     {
                         catchingUp = false;
                     }
                 });
+            }
+        }
+
+        private volatile bool catchUpUnsupported;
+
+        private static bool isMethodMissing(Exception exception)
+            => exception is HubException hubException
+               && hubException.Message.Contains(@"Method does not exist", StringComparison.OrdinalIgnoreCase);
+
+        private static async Task invokeOptional(string method, Func<Task> invocation)
+        {
+            try
+            {
+                await invocation().ConfigureAwait(false);
+            }
+            catch (HubException e) when (isMethodMissing(e))
+            {
+                // The server is running an older or partial hub implementation. The feature is
+                // optional, so silently skip it instead of surfacing an unhandled exception.
+                Logger.Log($"{method} is not supported by the active server; skipping.", LoggingTarget.Network, LogLevel.Verbose);
             }
         }
 
@@ -192,7 +216,7 @@ namespace osu.Game.Online.Metadata
                 return Task.FromCanceled(new CancellationToken(true));
 
             Debug.Assert(connection != null);
-            return connection.InvokeAsync(nameof(IMetadataServer.UpdateActivity), activity);
+            return invokeOptional(nameof(IMetadataServer.UpdateActivity), () => connection!.InvokeAsync(nameof(IMetadataServer.UpdateActivity), activity));
         }
 
         public override Task UpdateStatus(UserStatus? status)
@@ -201,7 +225,7 @@ namespace osu.Game.Online.Metadata
                 return Task.FromCanceled(new CancellationToken(true));
 
             Debug.Assert(connection != null);
-            return connection.InvokeAsync(nameof(IMetadataServer.UpdateStatus), status);
+            return invokeOptional(nameof(IMetadataServer.UpdateStatus), () => connection!.InvokeAsync(nameof(IMetadataServer.UpdateStatus), status));
         }
 
         protected override Task BeginWatchingUserPresenceInternal()
@@ -212,7 +236,7 @@ namespace osu.Game.Online.Metadata
             Logger.Log($@"{nameof(OnlineMetadataClient)} began watching user presence", LoggingTarget.Network);
 
             Debug.Assert(connection != null);
-            return connection.InvokeAsync(nameof(IMetadataServer.BeginWatchingUserPresence));
+            return invokeOptional(nameof(IMetadataServer.BeginWatchingUserPresence), () => connection!.InvokeAsync(nameof(IMetadataServer.BeginWatchingUserPresence)));
         }
 
         protected override Task EndWatchingUserPresenceInternal()
@@ -226,7 +250,7 @@ namespace osu.Game.Online.Metadata
             Schedule(() => userPresences.Clear());
 
             Debug.Assert(connection != null);
-            return connection.InvokeAsync(nameof(IMetadataServer.EndWatchingUserPresence));
+            return invokeOptional(nameof(IMetadataServer.EndWatchingUserPresence), () => connection!.InvokeAsync(nameof(IMetadataServer.EndWatchingUserPresence)));
         }
 
         public override Task UserPresenceUpdated(int userId, UserPresence? presence)
@@ -300,7 +324,7 @@ namespace osu.Game.Online.Metadata
                 throw new OperationCanceledException();
 
             Debug.Assert(connection != null);
-            await connection.InvokeAsync(nameof(IMetadataServer.RefreshFriends)).ConfigureAwait(false);
+            await invokeOptional(nameof(IMetadataServer.RefreshFriends), () => connection!.InvokeAsync(nameof(IMetadataServer.RefreshFriends))).ConfigureAwait(false);
         }
 
         protected override void Dispose(bool isDisposing)
