@@ -5,6 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Bindables;
+using osu.Framework.Logging;
+using osu.Framework.Platform;
+using osu.Game.IO;
 using osu.Game.Online.Server;
 
 namespace osu.Game.API.Server
@@ -17,6 +20,8 @@ namespace osu.Game.API.Server
     /// </summary>
     public class ServerRegistry : IServerRegistry
     {
+        private static readonly Logger logger = Logger.GetLogger("servers");
+
         private readonly Dictionary<string, IServer> servers = new Dictionary<string, IServer>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -32,15 +37,48 @@ namespace osu.Game.API.Server
         private readonly BindableList<IServer> availableServers = new BindableList<IServer>();
 
         /// <summary>
-        /// Creates a registry pre-populated with the default servers (<see cref="BanchoServer"/>
-        /// and <see cref="DevServer"/>).
+        /// Creates a registry pre-populated with the built-in servers (<see cref="BanchoServer"/>,
+        /// <see cref="DevServer"/> and <see cref="G0v0Server"/>).
         /// </summary>
-        public static ServerRegistry CreateDefault()
+        /// <param name="specialStorage">
+        /// The osu!oss storage root. When supplied, user-defined profiles from
+        /// <c>servers/servers.json</c> are registered as well.
+        /// </param>
+        public static ServerRegistry CreateDefault(Storage? specialStorage = null)
         {
             var registry = new ServerRegistry();
             registry.Register(new BanchoServer());
             registry.Register(new DevServer());
+            registry.Register(new G0v0Server());
+
+            if (specialStorage != null)
+                registry.loadProfiles(new JsonServerProfileStore(SpecialStorage.GetServers(specialStorage)));
+
             return registry;
+        }
+
+        private void loadProfiles(IServerProfileStore store)
+        {
+            foreach (ServerProfile profile in store.Load())
+            {
+                if (string.IsNullOrWhiteSpace(profile.Id))
+                    continue;
+
+                if (servers.ContainsKey(profile.Id))
+                {
+                    logger.Add($"Ignoring server profile \"{profile.Id}\": the id is reserved by a built-in server.", LogLevel.Important);
+                    continue;
+                }
+
+                try
+                {
+                    Register(ServerFactory.Create(profile));
+                }
+                catch (Exception e)
+                {
+                    logger.Add($"Ignoring invalid server profile \"{profile.Id}\": {e.Message}", LogLevel.Important);
+                }
+            }
         }
 
         /// <summary>

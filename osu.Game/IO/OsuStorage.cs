@@ -46,6 +46,7 @@ namespace osu.Game.IO
                 SpecialStorage.SCRIPTS_FOLDER,
                 SpecialStorage.THEMES_FOLDER,
                 SpecialStorage.FONTS_FOLDER,
+                SpecialStorage.SERVERS_FOLDER,
             };
 
         public override string[] IgnoreFiles => SpecialStorageRoot == null

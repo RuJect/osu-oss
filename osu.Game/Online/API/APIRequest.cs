@@ -70,9 +70,15 @@ namespace osu.Game.Online.API
     {
         protected abstract string Target { get; }
 
+        /// <summary>
+        /// The route segment appended to <c>api/</c> in the request URL.
+        /// Defaults to the route configured in <see cref="EndpointConfiguration"/>.
+        /// </summary>
+        protected virtual string Route => API!.Endpoints.Value.APIRequestRoute;
+
         protected virtual WebRequest CreateWebRequest() => new OsuWebRequest(Uri);
 
-        protected virtual string Uri => $@"{API!.Endpoints.Value.APIUrl}/api/v2/{Target}";
+        protected virtual string Uri => $@"{API!.Endpoints.Value.APIUrl}/api/{Route}/{Target}";
 
         protected IAPIProvider? API;
 

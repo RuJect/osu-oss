@@ -15,6 +15,7 @@ using osu.Game;
 using osu.Game.API.Commands;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
+using osu.Game.API.Server;
 using osu.Game.API.UI.Commands;
 using osu.Game.API.UI.Plugins;
 using osu.Game.API.UI.Scripting;
@@ -44,11 +45,6 @@ namespace osu.Desktop
             // This has bitten us in the rear before (bricked updater), and although the underlying issue from
             // last time has been fixed, let's not tempt fate.
             setupVelopack(args);
-
-            // Make the auth measurement redirect shim transparent on Linux/macOS by
-            // re-executing the process with it preloaded (no manual LD_PRELOAD).
-            // Returns immediately on Windows or when no re-exec is required.
-            RedirectBootstrap.EnsurePreloaded();
 
             if (OperatingSystem.IsWindows())
             {
@@ -140,6 +136,19 @@ namespace osu.Desktop
                         // These will be parsed by RecordingOptions.Parse
                         break;
                 }
+            }
+
+            // Decide whether the proprietary auth module is required before the host is created.
+            // On Linux/macOS the measurement redirect shim must be preloaded by re-executing the
+            // process, so this has to happen before any single-instance resources are acquired.
+            bool enableOfficialAuth = false;
+
+            if (!tournamentClient && !noNetwork)
+            {
+                enableOfficialAuth = requiresOfficialAuth();
+
+                if (enableOfficialAuth)
+                    RedirectBootstrap.EnsurePreloaded();
             }
 
             if (sharedData && dataPath == null)
@@ -247,7 +256,7 @@ namespace osu.Desktop
                     // Proprietary auth transplant: initialises APIRequest.Sign /
                     // HubClientConnector.Sign (token signing). Requires the native
                     // auth module + file-measurement redirect (see Auth/).
-                    using (noNetwork ? null : new Loader(host, game))
+                    using (enableOfficialAuth ? new Loader(host, game) : null)
                     // Game event API: shared typed event bus consumed by the scripting subsystem and plugins.
                     using (var events = new OsuEventBootstrap(host, game))
                     // C# plugin subsystem: loads plugins from osu-oss/plugins and hosts the built-in "system" plugin.
@@ -304,6 +313,24 @@ namespace osu.Desktop
         }
 
         private static string getDefaultDataPath() => SpecialStorage.GetDefaultRootPath();
+
+        /// <summary>
+        /// Reads the selected server from the fixed osu!oss storage root before the game host
+        /// exists, so the proprietary auth module is only loaded for servers that require it.
+        /// </summary>
+        private static bool requiresOfficialAuth()
+        {
+            try
+            {
+                var storage = new NativeStorage(SpecialStorage.GetDefaultRootPath());
+                return ServerBootstrap.RequiresOfficialAuth(storage);
+            }
+            catch (Exception e)
+            {
+                Logger.Log($@"Could not determine the selected server ({e.Message}); assuming official auth.", LoggingTarget.Runtime, LogLevel.Important);
+                return true;
+            }
+        }
 
         private static void setupVelopack(string[] args)
         {

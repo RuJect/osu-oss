@@ -165,7 +165,7 @@ namespace osu.Game.Tests.Visual
 
             protected override Loader CreateLoader() => new TestLoader();
 
-            protected override IServerRegistry CreateServerRegistry() => new TestServerRegistry();
+            protected override IServerRegistry CreateServerRegistry(Storage storage) => new TestServerRegistry();
 
             protected override IServerManager CreateServerManager(IServerRegistry registry) => new TestServerManager(registry);
 

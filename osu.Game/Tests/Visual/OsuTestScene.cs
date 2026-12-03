@@ -574,7 +574,7 @@ namespace osu.Game.Tests.Visual
         {
             private TestSceneTestRunner.TestRunner runner;
 
-            protected override IServerRegistry CreateServerRegistry() => new TestServerRegistry();
+            protected override IServerRegistry CreateServerRegistry(Storage storage) => new TestServerRegistry();
 
             protected override IServerManager CreateServerManager(IServerRegistry registry) => new TestServerManager(registry);
 

@@ -21,6 +21,7 @@ namespace osu.Game.Online.Server
             APIClientID = endpoints.APIClientID;
             WebsiteUrl = endpoints.WebsiteUrl;
             APIUrl = endpoints.APIUrl;
+            APIRequestRoute = endpoints.APIRequestRoute;
             BeatmapSubmissionServiceUrl = endpoints.BeatmapSubmissionServiceUrl;
             SpectatorUrl = endpoints.SpectatorUrl;
             MultiplayerUrl = endpoints.MultiplayerUrl;
@@ -49,5 +50,10 @@ namespace osu.Game.Online.Server
         /// A short description of the server, shown in the settings UI.
         /// </summary>
         public string Description { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The capabilities of the server.
+        /// </summary>
+        public ServerCapabilities Capabilities { get; set; } = ServerCapabilities.Default;
     }
 }

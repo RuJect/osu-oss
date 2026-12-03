@@ -21,7 +21,12 @@ namespace osu.Game.API.Server
             Id = "bancho",
             Name = "Bancho (Official)",
             Description = "The official osu! server.",
+            Capabilities = ServerCapabilities.OfficialAuth,
         };
+
+        public ServerCapabilities Capabilities => Endpoints.Capabilities;
+
+        public IServerRulesetProvider? RulesetProvider => null;
 
         public bool HandleRequest(APIRequest request, IAPIProvider api) => false;
 

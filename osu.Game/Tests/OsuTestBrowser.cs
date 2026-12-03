@@ -10,7 +10,7 @@ namespace osu.Game.Tests
 {
     public partial class OsuTestBrowser : OsuGameBase
     {
-        protected override IServerRegistry CreateServerRegistry() => new TestServerRegistry();
+        protected override IServerRegistry CreateServerRegistry(Storage storage) => new TestServerRegistry();
 
         protected override IServerManager CreateServerManager(IServerRegistry registry) => new TestServerManager(registry);
 

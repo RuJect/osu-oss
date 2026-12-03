@@ -7,6 +7,8 @@ using osu.Framework.Platform;
 using osu.Game.Auth.Provisioning;
 using osu.Game.Auth.Redirect;
 using osu.Game.Auth.Transplant;
+using osu.Game.Online;
+using osu.Game.Online.API;
 
 namespace osu.Game.Auth
 {
@@ -82,6 +84,16 @@ namespace osu.Game.Auth
 
             disposed = true;
             implementation?.Dispose();
+
+            // The transplanted module installs static signing delegates. Restore the no-op
+            // defaults so a stale delegate cannot survive unload.
+            APIRequest.Sign = delegate
+            {
+            };
+
+            HubClientConnector.Sign = delegate
+            {
+            };
         }
     }
 }

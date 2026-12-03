@@ -28,6 +28,7 @@ using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Online.Chat;
 using osu.Game.Online.Notifications.WebSocket;
 using osu.Game.Online.Server;
+using osu.Game.Rulesets;
 using osu.Game.Overlays.Notifications;
 
 namespace osu.Game.Online.API
@@ -45,6 +46,10 @@ namespace osu.Game.Online.API
 
         private readonly bool disableNetwork;
 
+        private readonly IServerAccountStore accountStore;
+
+        private readonly RulesetHashCache rulesetHashCache;
+
         /// <summary>
         /// Holds configuration for online endpoints. This is a bindable so that online clients
         /// (spectator, multiplayer, metadata) can react to server switches at runtime.
@@ -53,7 +58,14 @@ namespace osu.Game.Online.API
 
         private readonly Bindable<EndpointConfiguration> endpoints;
 
+        private IServer activeServer;
+
         private ServerConfiguration activeServerConfiguration = new ServerConfiguration();
+
+        /// <summary>
+        /// The server-side user ID of the last successful login, used when persisting accounts.
+        /// </summary>
+        private long storedUserId;
 
         /// <summary>
         /// The API response version.
@@ -90,16 +102,20 @@ namespace osu.Game.Online.API
         [CanBeNull]
         public Action<Notification> PostNotification { get; set; }
 
-        public APIAccess(OsuGameBase game, OsuConfigManager config, IServerManager serverManager, string versionHash, bool disableNetwork = false)
+        public APIAccess(OsuGameBase game, OsuConfigManager config, IServerManager serverManager, string versionHash, bool disableNetwork = false, IServerAccountStore accountStore = null,
+                         RulesetHashCache rulesetHashCache = null)
         {
             this.game = game;
             this.config = config;
             this.versionHash = versionHash;
             this.disableNetwork = disableNetwork;
+            this.accountStore = accountStore;
+            this.rulesetHashCache = rulesetHashCache;
 
             APIVersion = game.AssemblyVersion.Major * 10000 + game.AssemblyVersion.Minor;
 
-            activeServerConfiguration = serverManager.ActiveServer.Value.Endpoints;
+            activeServer = serverManager.ActiveServer.Value;
+            activeServerConfiguration = activeServer.Endpoints;
             endpoints = new Bindable<EndpointConfiguration>(activeServerConfiguration);
 
             serverManager.ActiveServerChanged += onActiveServerChanged;
@@ -111,10 +127,17 @@ namespace osu.Game.Online.API
             log = Logger.GetLogger(LoggingTarget.Network);
             log.Add($@"API endpoint root: {endpoints.Value.APIUrl}");
             log.Add($@"API request version: {APIVersion}");
+            log.Add($@"Active server: {activeServer.Name} ({activeServer.Id})");
 
-            ProvidedUsername = config.Get<string>(OsuSetting.Username);
+            // Legacy credentials are read first so that they can be migrated into the per-server store.
+            // They are only relevant to Bancho; other servers must never reuse Bancho's token.
+            if (activeServer.Id == "bancho")
+            {
+                ProvidedUsername = config.Get<string>(OsuSetting.Username);
+                authentication.TokenString = config.Get<string>(OsuSetting.Token);
+            }
 
-            authentication.TokenString = config.Get<string>(OsuSetting.Token);
+            loadAccount(activeServer.Id, allowLegacyMigration: true);
             authentication.Token.ValueChanged += onTokenChanged;
 
             AddInternal(localUserState = new LocalUserState(this, config));
@@ -149,8 +172,9 @@ namespace osu.Game.Online.API
         /// Legacy constructor used when the server subsystem is not wired (e.g. tests, tournament client).
         /// The endpoints are static and cannot be switched at runtime.
         /// </summary>
-        public APIAccess(OsuGameBase game, OsuConfigManager config, EndpointConfiguration endpoints, string versionHash, bool disableNetwork = false)
-            : this(game, config, new StaticServerManager(endpoints), versionHash, disableNetwork)
+        public APIAccess(OsuGameBase game, OsuConfigManager config, EndpointConfiguration endpoints, string versionHash, bool disableNetwork = false, IServerAccountStore accountStore = null,
+                         RulesetHashCache rulesetHashCache = null)
+            : this(game, config, new StaticServerManager(endpoints), versionHash, disableNetwork, accountStore, rulesetHashCache)
         {
         }
 
@@ -158,15 +182,27 @@ namespace osu.Game.Online.API
         /// Called when the user switches the active server at runtime.
         /// Disconnects from the old server and reconnects to the new one.
         /// </summary>
+        /// <remarks>
+        /// Switching between servers with different auth requirements still requires a restart,
+        /// because the proprietary auth isolation cannot be unloaded once installed.
+        /// </remarks>
         private void onActiveServerChanged(IServer server)
         {
+            activeServer = server;
             activeServerConfiguration = server.Endpoints;
             endpoints.Value = activeServerConfiguration;
 
             // Update the OAuth provider to use the new server's credentials.
             var oldAuth = authentication;
+            oldAuth.Token.ValueChanged -= onTokenChanged;
+
             authentication = new OAuth(activeServerConfiguration.APIClientID, activeServerConfiguration.APIClientSecret, activeServerConfiguration.APIUrl);
-            authentication.TokenString = oldAuth.TokenString;
+
+            ProvidedUsername = string.Empty;
+            password = null;
+            storedUserId = 0;
+
+            loadAccount(server.Id, allowLegacyMigration: false);
             authentication.Token.ValueChanged += onTokenChanged;
 
             log.Add($@"Active server switched to {server.Name} ({server.Id})");
@@ -174,7 +210,113 @@ namespace osu.Game.Online.API
 
             // Flush the request queue and force a reconnection.
             flushQueue();
+            localUserState.ClearLocalUser();
             state.Value = APIState.Offline;
+        }
+
+        /// <summary>
+        /// Loads the stored account for a server, migrating legacy credentials when applicable.
+        /// </summary>
+        private void loadAccount(string serverId, bool allowLegacyMigration)
+        {
+            if (accountStore == null)
+                return;
+
+            ServerAccount account = accountStore.Get(serverId);
+
+            if (account == null && allowLegacyMigration && serverId == "bancho")
+            {
+                string legacyToken = authentication.TokenString ?? string.Empty;
+
+                if (!string.IsNullOrEmpty(ProvidedUsername) || !string.IsNullOrEmpty(legacyToken))
+                {
+                    account = new ServerAccount
+                    {
+                        ServerId = serverId,
+                        Username = ProvidedUsername,
+                        Token = legacyToken,
+                    };
+
+                    accountStore.Save(account);
+                    log.Add(@"Migrated legacy Bancho credentials into the per-server account store.");
+                }
+            }
+
+            if (account == null)
+                return;
+
+            ProvidedUsername = account.Username;
+            storedUserId = account.UserId;
+
+            if (config.Get<bool>(OsuSetting.SavePassword))
+            {
+                authentication.TokenString = account.Token;
+                password = account.Password;
+            }
+        }
+
+        /// <summary>
+        /// Persists the currently entered username/password for the active server.
+        /// </summary>
+        private void persistLogin()
+        {
+            if (accountStore == null || activeServer == null)
+                return;
+
+            bool savePassword = config.Get<bool>(OsuSetting.SavePassword);
+
+            ServerAccount account = accountStore.Get(activeServer.Id) ?? new ServerAccount { ServerId = activeServer.Id };
+            account.Username = ProvidedUsername;
+            account.Token = string.Empty;
+            account.Password = savePassword ? password ?? string.Empty : string.Empty;
+            account.UserId = storedUserId;
+            accountStore.Save(account);
+
+            if (activeServer.Id == "bancho")
+                config.SetValue(OsuSetting.Username, config.Get<bool>(OsuSetting.SaveUsername) ? ProvidedUsername : string.Empty);
+        }
+
+        /// <summary>
+        /// Persists the token for the active server, preserving the stored password.
+        /// </summary>
+        private void persistToken(string token)
+        {
+            if (accountStore == null || activeServer == null)
+                return;
+
+            ServerAccount existing = accountStore.Get(activeServer.Id);
+
+            if (existing == null && string.IsNullOrEmpty(token) && string.IsNullOrEmpty(ProvidedUsername))
+                return;
+
+            ServerAccount account = existing ?? new ServerAccount { ServerId = activeServer.Id };
+
+            bool savePassword = config.Get<bool>(OsuSetting.SavePassword);
+            account.Username = ProvidedUsername;
+            account.UserId = storedUserId;
+            account.Token = token;
+            account.Password = savePassword ? password ?? existing?.Password ?? string.Empty : string.Empty;
+
+            accountStore.Save(account);
+        }
+
+        /// <summary>
+        /// Persists the server-side user ID after a successful login.
+        /// </summary>
+        private void persistUser(long userId)
+        {
+            storedUserId = userId;
+
+            if (accountStore == null || activeServer == null)
+                return;
+
+            ServerAccount account = accountStore.Get(activeServer.Id);
+
+            if (account == null)
+                return;
+
+            account.UserId = userId;
+            accountStore.Save(account);
         }
 
         private WebSocketNotificationsClientConnector setUpNotificationsClient()
@@ -201,7 +343,18 @@ namespace osu.Game.Online.API
             return connector;
         }
 
-        private void onTokenChanged(ValueChangedEvent<OAuthToken> e) => config.SetValue(OsuSetting.Token, config.Get<bool>(OsuSetting.SavePassword) ? authentication.TokenString : string.Empty);
+        private void onTokenChanged(ValueChangedEvent<OAuthToken> e)
+        {
+            bool savePassword = config.Get<bool>(OsuSetting.SavePassword);
+            string token = savePassword ? authentication.TokenString : string.Empty;
+
+            // Keep the upstream config in sync for Bancho so existing code paths and settings
+            // continue to behave as before. Other servers use the account store exclusively.
+            if (activeServer == null || activeServer.Id == "bancho")
+                config.SetValue(OsuSetting.Token, token);
+
+            persistToken(token);
+        }
 
         void IAPIProvider.Schedule(Action action) => base.Schedule(action);
 
@@ -375,7 +528,8 @@ namespace osu.Game.Online.API
                 Scheduler.Add(localUserState.SetPlaceholderLocalUser, ProvidedUsername, false);
 
             // save the username at this point, if the user requested for it to be.
-            config.SetValue(OsuSetting.Username, config.Get<bool>(OsuSetting.SaveUsername) ? ProvidedUsername : string.Empty);
+            if (activeServer == null || activeServer.Id == "bancho")
+                config.SetValue(OsuSetting.Username, config.Get<bool>(OsuSetting.SaveUsername) ? ProvidedUsername : string.Empty);
 
             // only check the liveness probe when actually connecting, and not when waiting for the second factor.
             // `attemptConnect()` runs on a tight 50ms loop while waiting for the second factor,
@@ -482,6 +636,7 @@ namespace osu.Game.Online.API
                         localUserState.SetLocalUser(me);
                         ScoreProcessingNoticeUrl = me.ScoreProcessingNoticeUrl;
                         SessionVerificationMethod = me.SessionVerificationMethod;
+                        persistUser(me.Id);
                         state.Value = SessionVerificationMethod == null ? APIState.Online : APIState.RequiresSecondFactorAuth;
                         livenessStopwatch.Restart();
                         failureCount = 0;
@@ -542,6 +697,8 @@ namespace osu.Game.Online.API
 
             ProvidedUsername = username;
             this.password = password;
+
+            persistLogin();
         }
 
         public void AuthenticateSecondFactor(string code)
@@ -552,7 +709,7 @@ namespace osu.Game.Online.API
         }
 
         public IHubClientConnector GetHubConnector(string clientName, string endpoint) =>
-            new HubClientConnector(clientName, endpoint, this, versionHash);
+            new HubClientConnector(clientName, endpoint, this, versionHash, rulesetHashCache);
 
         public IChatClient GetChatClient() => new WebSocketChatClient(this);
 
@@ -626,7 +783,7 @@ namespace osu.Game.Online.API
             // Allow the active server to override / intercept the request.
             // This enables custom servers to provide their own request handling without
             // falling back to the standard HTTP pipeline.
-            if (activeServerConfiguration is IServer activeServer && activeServer.HandleRequest(req, this))
+            if (activeServer != null && activeServer.HandleRequest(req, this))
                 return true;
 
             try
@@ -760,10 +917,31 @@ namespace osu.Game.Online.API
             SecondFactorCode = null;
             authentication.Clear();
 
+            // Explicitly logging out (or failing to authenticate) must not leave a saved
+            // password behind, otherwise the next start would silently sign back in.
+            clearStoredPassword();
+
             localUserState.ClearLocalUser();
 
             state.Value = APIState.Offline;
             flushQueue();
+        }
+
+        /// <summary>
+        /// Removes the stored password for the active server, keeping the username and token.
+        /// </summary>
+        private void clearStoredPassword()
+        {
+            if (accountStore == null || activeServer == null)
+                return;
+
+            ServerAccount account = accountStore.Get(activeServer.Id);
+
+            if (account == null || string.IsNullOrEmpty(account.Password))
+                return;
+
+            account.Password = string.Empty;
+            accountStore.Save(account);
         }
 
         protected override void Dispose(bool isDisposing)

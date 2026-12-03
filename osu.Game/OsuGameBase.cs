@@ -119,7 +119,7 @@ namespace osu.Game
         /// provide a concrete <see cref="IServerRegistry"/> instance. Returns <c>null</c> by default,
         /// in which case the legacy <see cref="CreateEndpoints"/> path is used.
         /// </summary>
-        protected virtual IServerRegistry CreateServerRegistry() => null;
+        protected virtual IServerRegistry CreateServerRegistry(Storage storage) => null;
 
         /// <summary>
         /// Hook for subclasses that reference <c>osu.Game.API</c> (e.g. the desktop game) to
@@ -144,7 +144,21 @@ namespace osu.Game
         /// </summary>
         public Storage SpecialStorageRoot { get; init; }
 
-        protected override OnlineStore CreateOnlineStore() => NoNetwork ? new OfflineOnlineStore() : new TrustedDomainOnlineStore();
+        protected override OnlineStore CreateOnlineStore() => NoNetwork ? new OfflineOnlineStore() : new TrustedDomainOnlineStore(getTrustedServerHosts);
+
+        private IEnumerable<string> getTrustedServerHosts()
+        {
+            var endpoints = ServerManager?.ActiveServer.Value.Endpoints;
+
+            if (endpoints == null)
+                yield break;
+
+            foreach (string url in new[] { endpoints.WebsiteUrl, endpoints.APIUrl, endpoints.BeatmapSubmissionServiceUrl })
+            {
+                if (!string.IsNullOrEmpty(url) && Uri.TryCreate(url, UriKind.Absolute, out Uri uri))
+                    yield return uri.Host;
+            }
+        }
 
         public virtual Version AssemblyVersion => Assembly.GetEntryAssembly()?.GetName().Version ?? new Version();
 
@@ -154,6 +168,12 @@ namespace osu.Game
         /// MD5 representation of the game executable.
         /// </summary>
         public string VersionHash { get; private set; }
+
+        /// <summary>
+        /// MD5 hashes of locally installed custom ruleset assemblies, sent to g0v0-compatible
+        /// servers which verify ruleset versions.
+        /// </summary>
+        public RulesetHashCache RulesetHashCache { get; private set; }
 
         public virtual string Version
         {
@@ -527,6 +547,8 @@ namespace osu.Game
             dependencies.CacheAs<RulesetStore>(RulesetStore = new RealmRulesetStore(realm, Storage));
             dependencies.CacheAs<IRulesetStore>(RulesetStore);
 
+            dependencies.CacheAs(RulesetHashCache = new RulesetHashCache(RulesetStore));
+
             Decoder.RegisterDependencies(RulesetStore);
 
             dependencies.CacheAs(Storage);
@@ -563,7 +585,7 @@ namespace osu.Game
             // Concrete implementations (and the default Bancho/Dev servers) live in osu.Game.API.
             // Subclasses that reference osu.Game.API (e.g. the desktop game) override the hooks below
             // to wire the subsystem; otherwise we fall back to the legacy CreateEndpoints() path.
-            var serverRegistry = CreateServerRegistry();
+            var serverRegistry = CreateServerRegistry(Storage);
             var serverManager = CreateServerManager(serverRegistry);
 
             if (serverManager != null)
@@ -572,9 +594,13 @@ namespace osu.Game
                 dependencies.CacheAs<IServerRegistry>(serverRegistry);
                 dependencies.CacheAs<IServerManager>(serverManager);
 
-                MessageFormatter.WebsiteRootUrl = serverManager.ActiveServer.Value.Endpoints.WebsiteUrl;
+                var accountStore = new JsonServerAccountStore(SpecialStorage.GetServers(Storage));
+                dependencies.CacheAs<IServerAccountStore>(accountStore);
 
-                dependencies.CacheAs(API ??= new APIAccess(this, LocalConfig, serverManager, VersionHash, NoNetwork));
+                MessageFormatter.WebsiteRootUrl = serverManager.ActiveServer.Value.Endpoints.WebsiteUrl;
+                serverManager.ActiveServerChanged += server => MessageFormatter.WebsiteRootUrl = server.Endpoints.WebsiteUrl;
+
+                dependencies.CacheAs(API ??= new APIAccess(this, LocalConfig, serverManager, VersionHash, NoNetwork, accountStore, RulesetHashCache));
 
                 dependencies.Cache(difficultyCache = new BeatmapDifficultyCache());
 
@@ -610,7 +636,7 @@ namespace osu.Game
 
                 MessageFormatter.WebsiteRootUrl = endpoints.WebsiteUrl;
 
-                dependencies.CacheAs(API ??= new APIAccess(this, LocalConfig, endpoints, VersionHash, NoNetwork));
+                dependencies.CacheAs(API ??= new APIAccess(this, LocalConfig, endpoints, VersionHash, NoNetwork, null, RulesetHashCache));
 
                 dependencies.Cache(difficultyCache = new BeatmapDifficultyCache());
 

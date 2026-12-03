@@ -29,6 +29,17 @@ namespace osu.Game.Online.Server
         ServerConfiguration Endpoints { get; }
 
         /// <summary>
+        /// The capabilities of this server, used to decide which optional protocol features
+        /// (and whether proprietary auth) should be enabled.
+        /// </summary>
+        ServerCapabilities Capabilities => ServerCapabilities.Default;
+
+        /// <summary>
+        /// The provider used to discover the server's custom rulesets, if it supports them.
+        /// </summary>
+        IServerRulesetProvider? RulesetProvider => null;
+
+        /// <summary>
         /// Attempts to handle an API request with server-specific logic.
         /// </summary>
         /// <param name="request">The request being performed.</param>
