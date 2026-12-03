@@ -176,6 +176,12 @@ namespace osu.Game
         public string VersionHash { get; private set; }
 
         /// <summary>
+        /// Whether this session was started in Integrity Mode, which disables plugins and the
+        /// JavaScript runtime. Set before the game starts; changing it at runtime has no effect.
+        /// </summary>
+        public bool IntegrityModeActive { get; init; }
+
+        /// <summary>
         /// MD5 hashes of locally installed custom ruleset assemblies, sent to g0v0-compatible
         /// servers which verify ruleset versions.
         /// </summary>

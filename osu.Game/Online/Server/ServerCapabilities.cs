@@ -42,6 +42,12 @@ namespace osu.Game.Online.Server
         public bool SupportsCustomRulesetMetadata { get; init; }
 
         /// <summary>
+        /// Whether the server requires the client to start in Integrity Mode, disabling plugins
+        /// and the JavaScript runtime for the whole session.
+        /// </summary>
+        public bool RequiresIntegrityMode { get; init; }
+
+        /// <summary>
         /// Whether the proprietary osu! auth module must be loaded for this server.
         /// </summary>
         public bool RequiresOfficialAuth => AuthPolicy == ServerAuthPolicy.Official;

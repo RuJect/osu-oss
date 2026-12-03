@@ -23,6 +23,12 @@ The proprietary signing module is only loaded when the selected server advertise
 
 The startup decision is recorded in `osu-oss/config.ini`. If the selection cannot be read, the game falls back to loading the signing module (the historical behaviour).
 
+## Integrity Mode
+
+The built-in official **g0v0** profile always starts the client in Integrity Mode. Self-hosted profiles can request it with `requiresIntegrityMode: true`, and users can enable it manually under **Settings → Special → Online → Integrity Mode**.
+
+Integrity Mode prevents the plugin and JavaScript subsystems from being loaded at all for the whole session. The decision is made at startup, so changing the server or the toggle requires a restart. It only removes the plugin and scripting surface from the client; it is not an anti-cheat and does not make a modified client trustworthy. See [Integrity Mode](integrity-mode.md) for details.
+
 ## `servers.json`
 
 User-defined servers live in `osu-oss/servers/servers.json`, inside the platform's local application data directory:
@@ -74,6 +80,7 @@ Only `id` and one of `apiUrl` / `websiteUrl` are required. Missing endpoints are
 | `trustedHosts` | Extra host names (and their subdomains) allowed to serve online assets. The profile's website, API and beatmap submission hosts are always trusted. |
 | `clientVersionHash` | Client version hash reported to the server. Defaults to the hash of the running game assembly. |
 | `requiresOfficialAuth` | Set to `true` only for servers that need proprietary signing. Defaults to `false`. |
+| `requiresIntegrityMode` | Set to `true` to make the client start without plugins or JavaScript. Defaults to `false`. |
 | `supportsPrivateApi` | Advertises the `/api/private` route. |
 | `supportsCustomRulesetMetadata` | Lets the client describe the server's custom rulesets. |
 

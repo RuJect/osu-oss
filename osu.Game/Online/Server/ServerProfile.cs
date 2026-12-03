@@ -92,5 +92,12 @@ namespace osu.Game.Online.Server
         /// </summary>
         [JsonProperty("supportsCustomRulesetMetadata")]
         public bool SupportsCustomRulesetMetadata { get; set; }
+
+        /// <summary>
+        /// Whether the server requires the client to start in Integrity Mode, disabling plugins
+        /// and the JavaScript runtime for the whole session.
+        /// </summary>
+        [JsonProperty("requiresIntegrityMode", DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool RequiresIntegrityMode { get; set; }
     }
 }

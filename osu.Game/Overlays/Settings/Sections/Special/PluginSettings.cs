@@ -38,6 +38,15 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     Action = () => SpecialStorage.GetRoot(storage).PresentFileExternally(SpecialStorage.PLUGINS_FOLDER),
                 },
             });
+
+            if (game?.IntegrityModeActive == true)
+            {
+                Add(new SettingsNote
+                {
+                    RelativeSizeAxes = Axes.X,
+                    Current = { Value = new SettingsNote.Data("Plugins are unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
+                });
+            }
         }
 
         protected override void LoadComplete()

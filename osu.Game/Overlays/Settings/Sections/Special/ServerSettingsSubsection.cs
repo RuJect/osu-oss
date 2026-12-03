@@ -63,9 +63,19 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             // cannot be unloaded, so a switch only takes full effect after a restart.
             item.ShowRestartRequiredNoteWhenChanged(selectedServer, server => server != null && server.Id == initialServer.Id, OnlineSettingsStrings.RestartRequiredTooltip);
 
+            var integrityNote = new SettingsNote
+            {
+                RelativeSizeAxes = Axes.X,
+            };
+
+            selectedServer.BindValueChanged(e => integrityNote.Current.Value = e.NewValue?.Capabilities.RequiresIntegrityMode == true
+                ? new SettingsNote.Data("This server requires Integrity Mode, which disables plugins and JavaScript for the session.", SettingsNote.Type.Informational)
+                : null, true);
+
             Children = new Drawable[]
             {
                 item,
+                integrityNote,
             };
         }
     }

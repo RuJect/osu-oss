@@ -244,6 +244,10 @@ namespace osu.Desktop
                     host.Run(new TournamentGame { DataPath = dataPath, SpecialStorageRoot = specialStorage });
                 else
                 {
+                    // Integrity Mode is decided before any plugin or scripting subsystem is
+                    // constructed. Once active, those subsystems are not instantiated at all.
+                    bool integrityMode = ServerBootstrap.RequiresIntegrityMode(specialStorage);
+
                     var game = new OsuGameDesktop(args)
                     {
                         IsFirstRun = isFirstRun,
@@ -251,34 +255,38 @@ namespace osu.Desktop
                         NoNetwork = noNetwork,
                         DataPath = dataPath,
                         SpecialStorageRoot = specialStorage,
+                        IntegrityModeActive = integrityMode,
                     };
+
+                    Logger.Log($"Integrity Mode: {(integrityMode ? "enabled" : "disabled")}.", LoggingTarget.Runtime, LogLevel.Important);
 
                     // Proprietary auth transplant: initialises APIRequest.Sign /
                     // HubClientConnector.Sign (token signing). Requires the native
                     // auth module + file-measurement redirect (see Auth/).
-                    using (enableOfficialAuth ? new Loader(host, game) : null)
+                    using var authLoader = enableOfficialAuth ? new Loader(host, game) : null;
                     // Game event API: shared typed event bus consumed by the scripting subsystem and plugins.
-                    using (var events = new OsuEventBootstrap(host, game))
+                    using OsuEventBootstrap? events = integrityMode ? null : new OsuEventBootstrap(host, game);
                     // C# plugin subsystem: loads plugins from osu-oss/plugins and hosts the built-in "system" plugin.
-                    using (var plugins = new PluginBootstrap(game, host, events.Bus))
+                    using PluginBootstrap? plugins = events == null ? null : new PluginBootstrap(game, host, events.Bus);
                     // JavaScript scripting subsystem: runs in the system plugin context and hosts the Ctrl+F4 console overlay.
-                    using (var scripting = new ScriptingBootstrap(game, plugins))
+                    using ScriptingBootstrap? scripting = plugins == null ? null : new ScriptingBootstrap(game, plugins);
                     // Plugin manager overlay, opened from the Special settings section.
-                    using (var pluginUi = new PluginManagerBootstrap(game, plugins))
+                    using PluginManagerBootstrap? pluginUi = plugins == null ? null : new PluginManagerBootstrap(game, plugins);
                     // Command API + Ctrl+Space command palette.
-                    using (var commands = new CommandBootstrap(game))
-                    using (new CommandPaletteBootstrap(game, commands))
-                    {
+                    using var commands = new CommandBootstrap(game);
+                    using var commandPalette = new CommandPaletteBootstrap(game, commands);
+
+                    if (plugins != null)
                         game.ShutdownRequested += plugins.Shutdown;
 
-                        try
-                        {
-                            host.Run(game);
-                        }
-                        finally
-                        {
+                    try
+                    {
+                        host.Run(game);
+                    }
+                    finally
+                    {
+                        if (plugins != null)
                             game.ShutdownRequested -= plugins.Shutdown;
-                        }
                     }
                 }
             }

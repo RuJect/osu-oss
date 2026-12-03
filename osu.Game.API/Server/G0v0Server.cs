@@ -45,6 +45,7 @@ namespace osu.Game.API.Server
                 AuthPolicy = ServerAuthPolicy.None,
                 SupportsPrivateAPI = true,
                 SupportsCustomRulesetMetadata = true,
+                RequiresIntegrityMode = true,
             },
         };
 
