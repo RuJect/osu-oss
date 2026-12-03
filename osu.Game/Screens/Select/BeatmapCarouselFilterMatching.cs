@@ -55,6 +55,9 @@ namespace osu.Game.Screens.Select
         {
             bool match = criteria.Ruleset == null || beatmap.AllowGameplayWithRuleset(criteria.Ruleset!, criteria.AllowConvertedBeatmaps);
 
+            if (criteria.FavouriteBeatmapSetIds != null)
+                match &= beatmap.BeatmapSet?.OnlineID is int setId && criteria.FavouriteBeatmapSetIds.Contains(setId);
+
             if (criteria.SelectedBeatmapSet != null)
             {
                 // only check ruleset equality or convertability for selected beatmap

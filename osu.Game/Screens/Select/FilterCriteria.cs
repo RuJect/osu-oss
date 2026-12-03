@@ -116,6 +116,9 @@ namespace osu.Game.Screens.Select
         /// </summary>
         public IEnumerable<string>? CollectionBeatmapMD5Hashes { get; set; }
 
+        /// <summary>When non-null, restricts results to these favourite beatmap sets (including an empty selection).</summary>
+        public IReadOnlySet<int>? FavouriteBeatmapSetIds { get; set; }
+
         public IRulesetFilterCriteria? RulesetCriteria { get; set; }
 
         /// <summary>

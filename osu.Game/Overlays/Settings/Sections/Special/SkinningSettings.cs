@@ -6,6 +6,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Rulesets;
 
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
@@ -14,7 +15,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         protected override LocalisableString Header => @"Skins";
 
         [BackgroundDependencyLoader]
-        private void load(SpecialConfigManager config)
+        private void load(SpecialConfigManager config, IRulesetStore rulesets)
         {
             AddRange(new Drawable[]
             {
@@ -37,6 +38,15 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     Current = config.GetBindable<bool>(SpecialSetting.ShowBeatmapSkinDownloadButton),
                 }),
             });
+
+            foreach (var ruleset in rulesets.AvailableRulesets)
+            {
+                Add(new SettingsItemV2(new RulesetSkinDropdown(ruleset.ShortName)
+                {
+                    Caption = $"Skin — {ruleset.Name}",
+                    HintText = "Applied on startup and when switching rulesets. None keeps the current skin.",
+                }));
+            }
         }
     }
 }
