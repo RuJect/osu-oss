@@ -476,6 +476,37 @@ namespace osu.Game
                 return;
             }
 
+            if (Directory.Exists(path))
+            {
+                // Some importers (for example the stable installation importer) consume directories directly.
+                // Only expand directory drops into files when no importer accepts the directory itself.
+                if (HandledExtensions.Contains(string.Empty))
+                {
+                    queueDragDropImport(path);
+                    return;
+                }
+
+                try
+                {
+                    foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+                    {
+                        if (HandledExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
+                            queueDragDropImport(file);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, $@"Failed to enumerate dropped folder ""{path}""");
+                }
+
+                return;
+            }
+
+            queueDragDropImport(path);
+        }
+
+        private void queueDragDropImport(string path)
+        {
             lock (dragDropFiles)
             {
                 dragDropFiles.Add(path);
@@ -487,18 +518,18 @@ namespace osu.Game
                 dragDropImportSchedule?.Cancel();
                 dragDropImportSchedule = Scheduler.AddDelayed(handlePendingDragDropImports, 100);
             }
+        }
 
-            void handlePendingDragDropImports()
+        private void handlePendingDragDropImports()
+        {
+            lock (dragDropFiles)
             {
-                lock (dragDropFiles)
-                {
-                    Logger.Log($"Handling batch import of {dragDropFiles.Count} files");
+                Logger.Log($"Handling batch import of {dragDropFiles.Count} files");
 
-                    string[] paths = dragDropFiles.ToArray();
-                    dragDropFiles.Clear();
+                string[] paths = dragDropFiles.ToArray();
+                dragDropFiles.Clear();
 
-                    Task.Factory.StartNew(() => Import(paths), TaskCreationOptions.LongRunning);
-                }
+                Task.Factory.StartNew(() => Import(paths), TaskCreationOptions.LongRunning);
             }
         }
 

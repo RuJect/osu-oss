@@ -91,7 +91,22 @@ namespace osu.Game.Graphics.UserInterfaceV2
         protected override DropdownMenu CreateMenu() => new FormDropdownMenu
         {
             MaxHeight = MaxHeight,
+            Owner = this,
         };
+
+        /// <summary>
+        /// Returns the font which should be used to render the label of <paramref name="item"/> in the dropdown menu.
+        /// </summary>
+        protected virtual FontUsage? GetItemFont(T item) => null;
+
+        /// <summary>
+        /// Applies a font to the selected-value label shown in the dropdown header.
+        /// </summary>
+        protected void SetHeaderFont(FontUsage? font)
+        {
+            if (font.HasValue)
+                header.SetLabelFont(font.Value);
+        }
 
         private partial class FormDropdownHeader : DropdownHeader
         {
@@ -140,6 +155,12 @@ namespace osu.Game.Graphics.UserInterfaceV2
                     if (label.IsNotNull())
                         label.Text = labelText;
                 }
+            }
+
+            public void SetLabelFont(FontUsage font)
+            {
+                if (label.IsNotNull())
+                    label.SetBaseFont(font, ignoreSpecialFonts: true);
             }
 
             protected new FormDropdownSearchBar SearchBar { get; set; } = null!;
@@ -289,6 +310,18 @@ namespace osu.Game.Graphics.UserInterfaceV2
 
         private partial class FormDropdownMenu : OsuDropdownMenu
         {
+            public FormDropdown<T> Owner { get; init; } = null!;
+
+            protected override DrawableDropdownMenuItem CreateDrawableDropdownMenuItem(MenuItem item)
+            {
+                var drawable = (DrawableOsuDropdownMenuItem)base.CreateDrawableDropdownMenuItem(item);
+
+                if (item is DropdownMenuItem<T> dropdownItem)
+                    drawable.ContentFontProvider = () => Owner.GetItemFont(dropdownItem.Value);
+
+                return drawable;
+            }
+
             [BackgroundDependencyLoader]
             private void load(OverlayColourProvider colourProvider)
             {

@@ -35,6 +35,9 @@ namespace osu.Game.IO
         /// <summary>Where user themes live.</summary>
         public const string THEMES_FOLDER = "themes";
 
+        /// <summary>Where user fonts (BMFont <c>.fnt</c> + PNG atlases) live.</summary>
+        public const string FONTS_FOLDER = "fonts";
+
         /// <summary>Where plugin-side persistent data lives (inside a plugin's scoped directory).</summary>
         public const string DATA_FOLDER = "data";
 
@@ -70,6 +73,9 @@ namespace osu.Game.IO
 
         /// <summary>Returns the storage scoped to the <c>osu-oss/plugins</c> directory, creating it if required.</summary>
         public static Storage GetPlugins(Storage osuStorage) => GetRoot(osuStorage).GetStorageForDirectory(PLUGINS_FOLDER);
+
+        /// <summary>Returns the storage scoped to the <c>osu-oss/fonts</c> directory, creating it if required.</summary>
+        public static Storage GetFonts(Storage osuStorage) => GetRoot(osuStorage).GetStorageForDirectory(FONTS_FOLDER);
 
         /// <summary>Returns the storage scoped to the <c>osu-oss/plugins/&lt;pluginId&gt;</c> directory, creating it if required.</summary>
         /// <exception cref="ArgumentException">The plugin id is empty or not a safe directory name.</exception>
