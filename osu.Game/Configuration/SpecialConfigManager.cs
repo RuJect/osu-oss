@@ -23,6 +23,11 @@ namespace osu.Game.Configuration
         /// </summary>
         public const string DISABLE_FORK_DEFAULTS_ENV = "OSU_OSS_DISABLE_FORK_DEFAULTS";
 
+        /// <summary>
+        /// Whether fork-specific defaults should be applied instead of upstream-compatible ones.
+        /// </summary>
+        public static bool ForkDefaultsEnabled => !isTruthy(Environment.GetEnvironmentVariable(DISABLE_FORK_DEFAULTS_ENV));
+
         protected override string Filename => SpecialStorage.CONFIG_FILENAME;
 
         public SpecialConfigManager(Storage storage)
@@ -34,7 +39,7 @@ namespace osu.Game.Configuration
         {
             base.InitialiseDefaults();
 
-            bool forkDefaults = !isTruthy(Environment.GetEnvironmentVariable(DISABLE_FORK_DEFAULTS_ENV));
+            bool forkDefaults = ForkDefaultsEnabled;
 
             SetDefault(SpecialSetting.ShowDevBuildBanner, false);
             SetDefault(SpecialSetting.AllowIncompatibleMods, false);
@@ -49,7 +54,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.BackgroundFlashDuration, 300.0, 80, 1000, 10);
             SetDefault(SpecialSetting.BackgroundFlashSharpness, 0.65f, 0f, 1f, 0.01f);
             SetDefault(SpecialSetting.BackgroundFlashTrigger, BackgroundFlashTrigger.EverySecondBeat);
-            SetDefault(SpecialSetting.CursorDeformationEnabled, true);
+            SetDefault(SpecialSetting.CursorDeformationEnabled, forkDefaults);
             SetDefault(SpecialSetting.CursorDeformationStrength, 0.35f, 0f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationLimit, 1.35f, 1f, 3f, 0.01f);
             SetDefault(SpecialSetting.CursorDeformationSmoothing, 45.0, 0, 500, 1);
@@ -58,13 +63,13 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.CameraTiltEnabled, forkDefaults);
             SetDefault(SpecialSetting.CameraTiltLimit, 5f, 0f, 15f, 0.5f);
             SetDefault(SpecialSetting.CameraFollowEnabled, forkDefaults);
-            SetDefault(SpecialSetting.CameraSpringEnabled, true);
+            SetDefault(SpecialSetting.CameraSpringEnabled, forkDefaults);
             SetDefault(SpecialSetting.CameraFollowStrength, 0.08f, 0f, 0.25f, 0.01f);
             SetDefault(SpecialSetting.CameraSpringFrequency, 3.0, 0.1, 15, 0.1);
             SetDefault(SpecialSetting.CameraSpringDamping, 0.75, 0.05, 0.99, 0.01);
-            SetDefault(SpecialSetting.CursorRotationMode, CursorRotationMode.Movement);
+            SetDefault(SpecialSetting.CursorRotationMode, forkDefaults ? CursorRotationMode.Movement : CursorRotationMode.Skin);
             SetDefault(SpecialSetting.CursorRotationSmoothing, 60.0, 0, 500, 1);
-            SetDefault(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
+            SetDefault(SpecialSetting.CursorScalingMode, forkDefaults ? CursorScalingMode.Elastic : CursorScalingMode.Skin);
             SetDefault(SpecialSetting.CursorPressedScale, 1.3f, 1f, 2f, 0.01f);
             SetDefault(SpecialSetting.CursorSpringFrequency, 8.0, 0.1, 30, 0.1);
             SetDefault(SpecialSetting.CursorSpringDamping, 0.55, 0.05, 0.99, 0.01);
