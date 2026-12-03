@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using osu.Framework.Allocation;
@@ -18,6 +18,8 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
 
         private readonly ISkin skin;
         private bool spin;
+        private bool wasSpinning;
+        public bool SkinRotationEnabled { get; set; } = true;
 
         public LegacyCursor(ISkin skin)
         {
@@ -51,10 +53,18 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
             };
         }
 
-        protected override void LoadComplete()
+        protected override void Update()
         {
-            if (spin)
+            base.Update();
+            bool spinning = spin && SkinRotationEnabled;
+            if (spinning == wasSpinning)
+                return;
+
+            wasSpinning = spinning;
+            if (spinning)
                 ExpandTarget.Spin(REVOLUTION_DURATION, RotationDirection.Clockwise);
+            else
+                ExpandTarget.RotateTo(0);
         }
 
         public override void Expand()

@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
@@ -18,16 +18,29 @@ namespace osu.Game.Graphics.Cursor
     internal partial class CursorTrailSnapshot : BufferedContainer
     {
         private readonly BufferedDrawNodeSharedData buffers = new BufferedDrawNodeSharedData();
+        private readonly Drawable visual;
+        private long drawVersion;
 
         public CursorTrailSnapshot(Drawable visual)
             : base(cachedFrameBuffer: true)
         {
+            this.visual = visual;
             Size = new Vector2(128);
             CursorWidth = visual.Width;
             Child = visual;
         }
 
         public float CursorWidth { get; }
+
+        public void SetInnerRotation(float rotation)
+        {
+            if (visual.Rotation == rotation)
+                return;
+
+            visual.Rotation = rotation;
+            drawVersion++;
+            Invalidate(Invalidation.DrawNode);
+        }
 
         [BackgroundDependencyLoader]
         private void load(ISkinSource? skinSource)
@@ -53,9 +66,19 @@ namespace osu.Game.Graphics.Cursor
 
         private class SnapshotDrawNode : BufferedDrawNode, ICompositeDrawNode
         {
+            private readonly CursorTrailSnapshot source;
+            private long drawVersion;
+
             public SnapshotDrawNode(CursorTrailSnapshot source, BufferedDrawNodeSharedData buffers)
                 : base(source, new CompositeDrawableDrawNode(source), buffers)
             {
+                this.source = source;
+            }
+
+            public override void ApplyState()
+            {
+                base.ApplyState();
+                drawVersion = source.drawVersion;
             }
 
             public List<DrawNode>? Children
@@ -66,7 +89,7 @@ namespace osu.Game.Graphics.Cursor
 
             public bool AddChildDrawNodes => RequiresRedraw;
 
-            protected override long GetDrawVersion() => 0;
+            protected override long GetDrawVersion() => drawVersion;
 
             protected override void DrawContents(IRenderer renderer)
             {

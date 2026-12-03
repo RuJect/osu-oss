@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -58,6 +58,17 @@ namespace osu.Game.Graphics.Cursor
         private Vector2 cursorScale = Vector2.One;
         private Vector2 newPartScale = Vector2.One;
         private float partRotation;
+        private float partInnerRotation;
+
+        public float PartInnerRotation
+        {
+            set
+            {
+                partInnerRotation = value;
+                snapshot?.SetInnerRotation(value);
+            }
+        }
+
         private bool active = true;
 
         public CursorGhosting(Func<Drawable>? createCursorVisual = null)
@@ -169,6 +180,7 @@ namespace osu.Game.Graphics.Cursor
             }
 
             snapshot = new CursorTrailSnapshot(createCursorVisual()) { Depth = 1 };
+            snapshot.SetInnerRotation(partInnerRotation);
             AddInternal(snapshot);
 
             Invalidate(Invalidation.DrawNode);
@@ -258,7 +270,8 @@ namespace osu.Game.Graphics.Cursor
 
             for (int i = 0; i < frames; i++)
             {
-                double sampleTime = now + MotionBlurWeights.GetSampleTimeOffset(i, frames, settings.ReferenceFps.Value, settings.Oversample.Value) * 1000;
+                double sampleTime = now + MotionBlurWeights.GetSampleTimeOffset(i, frames, settings.ReferenceFps.Value,
+                    settings.Oversample.Value) * 1000;
 
                 if (!tryGetPositionAt(sampleTime, out Vector2 position))
                 {
@@ -461,7 +474,8 @@ namespace osu.Game.Graphics.Cursor
                 if (texture == null)
                     return;
 
-                IVertexBatch<TexturedVertex2D> batch = vertexBatch ??= renderer.CreateQuadBatch<TexturedVertex2D>(max_ghosts, 1);
+                IVertexBatch<TexturedVertex2D> batch =
+                    vertexBatch ??= renderer.CreateQuadBatch<TexturedVertex2D>(max_ghosts, 1);
 
                 renderer.SetBlend(BlendingParameters.Additive);
 
@@ -485,7 +499,8 @@ namespace osu.Game.Graphics.Cursor
                     if (alpha <= 0)
                         continue;
 
-                    addQuad(renderer, batch, positions[i], partSize, textureRect, new Color4(drawColour.R, drawColour.G, drawColour.B, alpha), sin, cos);
+                    addQuad(renderer, batch, positions[i], partSize, textureRect,
+                        new Color4(drawColour.R, drawColour.G, drawColour.B, alpha), sin, cos);
                 }
 
                 renderer.PopLocalMatrix();
@@ -494,7 +509,8 @@ namespace osu.Game.Graphics.Cursor
                 Shader.Unbind();
             }
 
-            private void addQuad(IRenderer renderer, IVertexBatch<TexturedVertex2D> batch, Vector2 position, Vector2 partSize, RectangleF textureRect, Color4 colour, float sin, float cos)
+            private void addQuad(IRenderer renderer, IVertexBatch<TexturedVertex2D> batch, Vector2 position,
+                                 Vector2 partSize, RectangleF textureRect, Color4 colour, float sin, float cos)
             {
                 Vector2 halfSize = partSize * newPartScale * cursorScale * 0.5f;
 
@@ -543,7 +559,8 @@ namespace osu.Game.Graphics.Cursor
                 float xTranslated = input.X - origin.X;
                 float yTranslated = input.Y - origin.Y;
 
-                return new Vector2(xTranslated * cos - yTranslated * sin, xTranslated * sin + yTranslated * cos) + origin;
+                return new Vector2(xTranslated * cos - yTranslated * sin, xTranslated * sin + yTranslated * cos) +
+                       origin;
             }
 
             protected override void Dispose(bool isDisposing)

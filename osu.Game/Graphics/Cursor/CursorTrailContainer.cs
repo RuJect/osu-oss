@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -35,6 +35,16 @@ namespace osu.Game.Graphics.Cursor
         private Vector2 cursorScale = Vector2.One;
         private Vector2 newPartScale = Vector2.One;
         private float partRotation;
+        private float partInnerRotation;
+
+        public float PartInnerRotation
+        {
+            set
+            {
+                partInnerRotation = value;
+                snapshot?.SetInnerRotation(value);
+            }
+        }
 
         public Vector2 CursorScale
         {
@@ -79,7 +89,8 @@ namespace osu.Game.Graphics.Cursor
         }
 
         [BackgroundDependencyLoader]
-        private void load(CursorTrailEffectRegistry registry, CursorTrailSettings settings, TrailMotionBlurSettings trailBlurSettings, ISkinSource? skinSource = null)
+        private void load(CursorTrailEffectRegistry registry, CursorTrailSettings settings,
+                          TrailMotionBlurSettings trailBlurSettings, ISkinSource? skinSource = null)
         {
             RelativeSizeAxes = Axes.Both;
 
@@ -179,6 +190,7 @@ namespace osu.Game.Graphics.Cursor
             if (trail is CursorAssetCursorTrail && CreateCursorVisual != null)
             {
                 Add(snapshot = new CursorTrailSnapshot(CreateCursorVisual()) { Depth = 1 });
+                snapshot.SetInnerRotation(partInnerRotation);
                 trail.Snapshot = snapshot;
             }
 
