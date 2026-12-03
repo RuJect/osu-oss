@@ -39,8 +39,25 @@ namespace osu.Game.Overlays.Toolbar
 
         public void Move(string id, ToolbarGroup group, int index)
         {
-            foreach (var item in layout.GetMove(id, group, index))
-                saved[item.Id] = item with { Visible = !saved.TryGetValue(item.Id, out var previous) || previous.Visible };
+            var definitions = layout.Definitions;
+            var persistedGroup = definitions.Select(definition => saved.GetValueOrDefault(definition.Id)
+                                                                  ?? new ToolbarWidgetLayout(definition.Id, definition.Group, int.MaxValue, true))
+                                            .Where(item => item.Group == group && item.Id != id)
+                                            .OrderBy(item => item.Index)
+                                            .ToList();
+
+            var visibleOrder = layout.GetMove(id, group, index);
+            var next = visibleOrder.SkipWhile(item => item.Id != id).Skip(1)
+                                   .FirstOrDefault(item => persistedGroup.Exists(peer => peer.Id == item.Id));
+            int position = next == null ? persistedGroup.Count : persistedGroup.FindIndex(item => item.Id == next.Id);
+            bool visible = !saved.TryGetValue(id, out var previous) || previous.Visible;
+            persistedGroup.Insert(position, new ToolbarWidgetLayout(id, group, position, visible));
+
+            for (int i = 0; i < persistedGroup.Count; i++)
+            {
+                var item = persistedGroup[i];
+                saved[item.Id] = item with { Index = i };
+            }
 
             layout.Move(id, group, index);
             save();

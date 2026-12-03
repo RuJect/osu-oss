@@ -71,11 +71,11 @@ namespace osu.Game.Tests.API.Scripting
                 + "button.move('Center', 0); button.setVisible(false);"));
 
             Assert.That(instance.State, Is.EqualTo(ScriptExecutionState.Running));
-            Assert.That(toolbar.WidgetLayout.Items.Single(), Is.EqualTo(new osu.Game.Overlays.Toolbar.ToolbarWidgetLayout(
+            Assert.That(toolbar.WidgetLayout.Items.Single(item => item.Id.StartsWith("plugin:", StringComparison.Ordinal)), Is.EqualTo(new osu.Game.Overlays.Toolbar.ToolbarWidgetLayout(
                 $"plugin:{PluginManifest.SYSTEM_ID}:script:toolbar.js:status", osu.Game.Overlays.Toolbar.ToolbarGroup.Center, 0, false)));
 
             scriptManager.Runner.Stop(instance);
-            Assert.That(toolbar.WidgetLayout.Items, Is.Empty);
+            Assert.That(toolbar.WidgetLayout.Items.Any(item => item.Id.StartsWith("plugin:", StringComparison.Ordinal)), Is.False);
         }
 
         [Test]

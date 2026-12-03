@@ -169,7 +169,8 @@ namespace osu.Game.Tests.Visual.Menus
         {
             AddStep("save user changes", () =>
             {
-                toolbar.LayoutPreferences.Move("builtin:home", ToolbarGroup.End, 0);
+                toolbar.WidgetLayout.Move("builtin:news", ToolbarGroup.Center, 0);
+                toolbar.LayoutPreferences.Move("builtin:home", ToolbarGroup.Center, 0);
                 toolbar.LayoutPreferences.SetVisible("builtin:home", false);
             });
 
@@ -188,7 +189,9 @@ namespace osu.Game.Tests.Visual.Menus
                 Add(toolbar = new TestToolbar { State = { Value = Visibility.Visible } });
             });
             AddUntilStep("saved preferences restored", () => toolbar.IsLoaded &&
-                toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:home") is { Group: ToolbarGroup.End, Index: 0, Visible: false });
+                toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:home") is { Group: ToolbarGroup.Center, Index: 0, Visible: false });
+            AddAssert("unrelated session move was not saved", () =>
+                toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:news").Group == ToolbarGroup.End);
             AddStep("reset preferences", () => toolbar.LayoutPreferences.Reset());
             AddAssert("defaults restored", () =>
                 toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:home") is { Group: ToolbarGroup.Start, Visible: true });
