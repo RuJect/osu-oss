@@ -39,8 +39,8 @@ namespace osu.Game.Overlays.Toolbar
         public IReadOnlyCollection<ToolbarWidgetDefinition> Definitions => definitions.Values;
 
         public IReadOnlyList<ToolbarWidgetLayout> Items => definitions.Values
-                                                                     .Select((definition, index) => overrides.GetValueOrDefault(definition.Id)
-                                                                                                    ?? new ToolbarWidgetLayout(definition.Id, definition.Group, index, true))
+                                                                     .Select(definition => overrides.GetValueOrDefault(definition.Id)
+                                                                                                    ?? new ToolbarWidgetLayout(definition.Id, definition.Group, int.MaxValue, true))
                                                                      .OrderBy(item => item.Group)
                                                                      .ThenBy(item => item.Index)
                                                                      .ToArray();

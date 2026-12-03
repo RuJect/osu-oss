@@ -86,6 +86,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.UseSkinCursor, forkDefaults);
             SetDefault(SpecialSetting.ToolbarPosition, ToolbarPosition.Top);
             SetDefault(SpecialSetting.InvertToolbar, false);
+            SetDefault(SpecialSetting.ToolbarWidgetLayout, "[]");
             SetDefault(SpecialSetting.NotificationPanelPosition, NotificationPanelPosition.Right);
             SetDefault(SpecialSetting.NotificationDisplayPosition, NotificationDisplayPosition.TopRight);
             SetDefault(SpecialSetting.SettingsPanelPosition, SettingsPanelPosition.Left);
@@ -284,6 +285,7 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether the toolbar is mirrored along its main axis (groups swapped, contents and ruleset list reversed).</summary>
         InvertToolbar,
+        ToolbarWidgetLayout,
 
         /// <summary>The screen edge the notification history panel is docked to.</summary>
         NotificationPanelPosition,

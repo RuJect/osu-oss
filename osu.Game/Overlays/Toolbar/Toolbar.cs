@@ -65,6 +65,7 @@ namespace osu.Game.Overlays.Toolbar
         private readonly Container hiddenWidgets = new Container { Alpha = 0 };
         private readonly Dictionary<string, Drawable> widgets = new Dictionary<string, Drawable>();
         public ToolbarLayout WidgetLayout { get; } = new ToolbarLayout();
+        internal ToolbarLayoutPreferences LayoutPreferences { get; private set; }
 
         private Bindable<ToolbarPosition> placementBindable;
         private Bindable<bool> invertBindable;
@@ -238,6 +239,7 @@ namespace osu.Game.Overlays.Toolbar
 
             if (specialConfig != null)
             {
+                LayoutPreferences = new ToolbarLayoutPreferences(WidgetLayout, specialConfig);
                 placementBindable = specialConfig.GetBindable<ToolbarPosition>(SpecialSetting.ToolbarPosition);
                 placementBindable.BindValueChanged(p =>
                 {
