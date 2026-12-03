@@ -16,6 +16,7 @@ namespace osu.Game.Graphics.Cursor
         {
             previous = null;
             Velocity = Vector2.Zero;
+            Direction = 0;
         }
 
         public void Update(Vector2 position, double seconds, double smoothingMs)

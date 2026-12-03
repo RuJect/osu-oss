@@ -39,6 +39,17 @@ namespace osu.Game.Rulesets.Osu.UI
         private GameplayCameraShaderManager? cameraShaders;
         private bool cameraAttached;
         private double previousCameraTime = double.NaN;
+
+        private Bindable<bool> cameraFollowEnabled = new BindableBool();
+        private Bindable<bool> cameraTiltEnabled = new BindableBool();
+        private Bindable<bool> cameraFisheyeEnabled = new BindableBool();
+        private Bindable<bool> cameraSpringEnabled = new BindableBool();
+        private Bindable<float> cameraFisheyeStrength = new BindableFloat(0.08f);
+        private Bindable<float> cameraTiltLimit = new BindableFloat(5);
+        private Bindable<float> cameraFollowStrength = new BindableFloat(0.08f);
+        private Bindable<double> cameraSpringFrequency = new BindableDouble(3);
+        private Bindable<double> cameraSpringDamping = new BindableDouble(0.75);
+
         private OsuCursorContainer gameplayCursor => (OsuCursorContainer)Cursor.AsNonNull();
 
         [Resolved]
@@ -62,8 +73,26 @@ namespace osu.Game.Rulesets.Osu.UI
         protected override void LoadComplete()
         {
             base.LoadComplete();
+            cacheCameraBindables();
+
             if (gameplayClock is GameplayClockContainer clock)
                 clock.OnSeek += onSeek;
+        }
+
+        private void cacheCameraBindables()
+        {
+            if (specialConfig == null)
+                return;
+
+            cameraFollowEnabled = specialConfig.GetBindable<bool>(SpecialSetting.CameraFollowEnabled);
+            cameraTiltEnabled = specialConfig.GetBindable<bool>(SpecialSetting.CameraTiltEnabled);
+            cameraFisheyeEnabled = specialConfig.GetBindable<bool>(SpecialSetting.CameraFisheyeEnabled);
+            cameraSpringEnabled = specialConfig.GetBindable<bool>(SpecialSetting.CameraSpringEnabled);
+            cameraFisheyeStrength = specialConfig.GetBindable<float>(SpecialSetting.CameraFisheyeStrength);
+            cameraTiltLimit = specialConfig.GetBindable<float>(SpecialSetting.CameraTiltLimit);
+            cameraFollowStrength = specialConfig.GetBindable<float>(SpecialSetting.CameraFollowStrength);
+            cameraSpringFrequency = specialConfig.GetBindable<double>(SpecialSetting.CameraSpringFrequency);
+            cameraSpringDamping = specialConfig.GetBindable<double>(SpecialSetting.CameraSpringDamping);
         }
 
         private void onSeek()
@@ -85,13 +114,11 @@ namespace osu.Game.Rulesets.Osu.UI
         protected override void UpdateAfterChildren()
         {
             base.UpdateAfterChildren();
-            if (!cameraAttached || specialConfig == null) return;
+            if (!cameraAttached) return;
 
             camera.Centre = Playfield.ToScreenSpace(Playfield.DrawSize / 2);
             camera.FieldWidth = Math.Max(1, Playfield.ScreenSpaceDrawQuad.Width);
-            camera.Enabled = specialConfig.Get<bool>(SpecialSetting.CameraFollowEnabled) ||
-                             specialConfig.Get<bool>(SpecialSetting.CameraTiltEnabled) ||
-                             specialConfig.Get<bool>(SpecialSetting.CameraFisheyeEnabled);
+            camera.Enabled = cameraFollowEnabled.Value || cameraTiltEnabled.Value || cameraFisheyeEnabled.Value;
             double now = gameplayClock?.CurrentTime ?? Time.Current;
             double seconds = double.IsFinite(previousCameraTime) ? (now - previousCameraTime) / 1000 : 0;
             previousCameraTime = now;
@@ -106,23 +133,20 @@ namespace osu.Game.Rulesets.Osu.UI
                 Vector2 logical =
                     gameplayCursor.ActiveCursor.Position * new Vector2(2 / OsuPlayfield.BASE_SIZE.X,
                         2 / OsuPlayfield.BASE_SIZE.Y) - Vector2.One;
-                camera.Update(logical, seconds, specialConfig.Get<bool>(SpecialSetting.CameraSpringEnabled),
-                    specialConfig.Get<double>(SpecialSetting.CameraSpringFrequency),
-                    specialConfig.Get<double>(SpecialSetting.CameraSpringDamping));
+                camera.Update(logical, seconds, cameraSpringEnabled.Value,
+                    cameraSpringFrequency.Value,
+                    cameraSpringDamping.Value);
             }
             else if (!camera.Enabled)
                 camera.Reset();
 
-            camera.Fisheye = specialConfig.Get<bool>(SpecialSetting.CameraFisheyeEnabled)
-                ? specialConfig.Get<float>(SpecialSetting.CameraFisheyeStrength)
-                : 0;
-            camera.Tilt = specialConfig.Get<bool>(SpecialSetting.CameraTiltEnabled)
+            camera.Fisheye = cameraFisheyeEnabled.Value ? cameraFisheyeStrength.Value : 0;
+            camera.Tilt = cameraTiltEnabled.Value
                 ? Vector2.Clamp(new Vector2(camera.Position.Y, -camera.Position.X), -Vector2.One, Vector2.One) *
-                  (specialConfig.Get<float>(SpecialSetting.CameraTiltLimit) * MathF.PI / 180)
+                  (cameraTiltLimit.Value * MathF.PI / 180)
                 : Vector2.Zero;
-            camera.Follow = specialConfig.Get<bool>(SpecialSetting.CameraFollowEnabled)
-                ? camera.Position * new Vector2(1, 0.75f) *
-                  specialConfig.Get<float>(SpecialSetting.CameraFollowStrength)
+            camera.Follow = cameraFollowEnabled.Value
+                ? camera.Position * new Vector2(1, 0.75f) * cameraFollowStrength.Value
                 : Vector2.Zero;
         }
 

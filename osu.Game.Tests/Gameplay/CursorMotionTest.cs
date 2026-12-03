@@ -57,6 +57,20 @@ namespace osu.Game.Tests.Gameplay
             Assert.That(motion.Direction, Is.EqualTo(90));
         }
 
+        [Test]
+        public void TestResetClearsDirection()
+        {
+            var motion = new CursorMotion();
+            motion.Update(Vector2.Zero, 0.01, 0);
+            motion.Update(new Vector2(0, 10), 0.01, 0);
+            Assert.That(motion.Direction, Is.EqualTo(90));
+
+            motion.Reset();
+
+            Assert.That(motion.Direction, Is.Zero);
+            Assert.That(motion.Velocity, Is.EqualTo(Vector2.Zero));
+        }
+
         [TestCase(480)]
         [TestCase(768)]
         [TestCase(1440)]

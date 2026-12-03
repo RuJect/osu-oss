@@ -23,6 +23,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
         private readonly GameplayCameraController camera;
         private readonly IShader shader;
         private readonly BufferedDrawNodeSharedData buffers = new BufferedDrawNodeSharedData();
+        private bool cameraWasEnabled;
         internal GameplayCameraController Camera => camera;
 
         IShader ITexturedShaderDrawable.TextureShader => shader;
@@ -72,7 +73,15 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
         protected override void Update()
         {
             base.Update();
-            Invalidate(Invalidation.DrawNode | Invalidation.DrawInfo);
+
+            // Camera parameters are read by the draw node, so it needs refreshing only while the camera is active.
+            // A single extra invalidation on disable swaps the draw node back to the flat child.
+            bool enabled = camera.Enabled;
+
+            if (enabled || cameraWasEnabled)
+                Invalidate(Invalidation.DrawNode | Invalidation.DrawInfo);
+
+            cameraWasEnabled = enabled;
         }
 
         protected override DrawNode CreateDrawNode() => new PassDrawNode(this, buffers);
