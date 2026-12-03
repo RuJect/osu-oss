@@ -20,11 +20,13 @@ namespace osu.Game.Tests.NonVisual
                 config.SetRulesetDefault(SpecialSetting.DefaultModPresets, "osu", "preset-one");
                 config.SetRulesetDefault(SpecialSetting.DefaultModPresets, "mania", "preset-two");
                 config.SetRulesetDefault(SpecialSetting.DefaultModPresets, "osu", string.Empty);
+                config.SetRulesetDefault(SpecialSetting.RulesetSkins, "mania", "skin-one");
             }
 
             using var reloaded = new SpecialConfigManager(storage);
             Assert.That(reloaded.GetRulesetDefault(SpecialSetting.DefaultModPresets, "osu"), Is.Empty);
             Assert.That(reloaded.GetRulesetDefault(SpecialSetting.DefaultModPresets, "mania"), Is.EqualTo("preset-two"));
+            Assert.That(reloaded.GetRulesetDefault(SpecialSetting.RulesetSkins, "mania"), Is.EqualTo("skin-one"));
         }
 
         [TestCase("invalid json")]
