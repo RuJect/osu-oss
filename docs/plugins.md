@@ -47,3 +47,23 @@ Use `Unload` to release resources owned by your plugin. For patch permissions, l
 ## Diagnosing a load failure
 
 Check the plugin manager and `osu-oss/plugins/<id>/logs/plugin.log` when available. If the plugin never appears, check the folder layout and manifest, then look in the client's runtime logs for discovery errors. If a DLL fails to load, check the filename, host assembly versions, and third-party dependencies.
+
+## Toolbar widgets
+
+Register a widget through `PluginContext.Toolbar` on the game update thread.
+The factory creates its drawable. Provide an update callback to adapt it when the
+toolbar changes orientation.
+
+```csharp
+var registration = context.Toolbar?.RegisterWidget(new ToolbarWidgetDefinition(
+    "status", "My status", ToolbarGroup.End,
+    _ => new Box { Size = new Vector2(24, 24) },
+    (drawable, layout) => drawable.Size = layout.Orientation == ToolbarOrientation.Vertical
+        ? new Vector2(24, 32)
+        : new Vector2(32, 24)));
+context.Toolbar?.Move("status", ToolbarGroup.Start, 0);
+```
+
+Dispose the registration to remove the widget early. The host also releases it
+when the plugin unloads. Plugins that require a restart to unload retain their
+widgets until that happens. A plugin only controls its own widget IDs.

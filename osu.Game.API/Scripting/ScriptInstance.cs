@@ -32,6 +32,8 @@ namespace osu.Game.API.Scripting
 
         private bool tornDown;
 
+        internal int ToolbarButtonCount { get; set; }
+
         internal ScriptInstance(ScriptDefinition definition)
         {
             Definition = definition;
