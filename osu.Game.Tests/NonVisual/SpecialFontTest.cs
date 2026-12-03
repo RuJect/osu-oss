@@ -212,7 +212,7 @@ namespace osu.Game.Tests.NonVisual
                 threads[i] = new Thread(() =>
                 {
                     start.Wait(TimeSpan.FromSeconds(30));
-                    loads[index] = ((IGlyphStore)store).LoadFontAsync();
+                    loads[index] = store.LoadFontAsync();
                 });
             }
 
@@ -225,7 +225,7 @@ namespace osu.Game.Tests.NonVisual
                 thread.Join();
 
             Assert.DoesNotThrow(() => Task.WaitAll(loads));
-            Assert.That(((IGlyphStore)store).Baseline, Is.Not.Null);
+            Assert.That(store.Baseline, Is.Not.Null);
         }
 
         private static IGlyphStore[] getRegisteredStores(FontStore store)
