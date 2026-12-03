@@ -1,0 +1,12 @@
+{
+  "name": "standart",
+  "author": "ppy",
+  "description": "The standard osu!lazer theme.",
+  "structure": {
+    "cornerRadius": 10,
+    "flatLayout": false
+  },
+  "glass": {
+    "enabled": false
+  }
+}

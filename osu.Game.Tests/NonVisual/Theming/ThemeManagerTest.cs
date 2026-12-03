@@ -48,6 +48,7 @@ namespace osu.Game.Tests.NonVisual.Theming
                 "midnight-violet",
                 "nord",
                 "sakura",
+                "standart",
                 "torii-glass",
                 "torii-legacy",
             };
@@ -64,6 +65,30 @@ namespace osu.Game.Tests.NonVisual.Theming
             Assert.That(ThemeManager.Current.Id, Is.EqualTo("midnight-violet"));
             Assert.That(ThemeManager.Current.GlassEnabled, Is.True);
             Assert.That(ThemeManager.Current.CornerRadius, Is.Zero);
+        }
+
+        [Test]
+        public void TestStandartUsesVanillaColoursAndLayout()
+        {
+            ThemeManager.UseVanillaForTesting();
+            var vanillaColours = new OsuColour();
+            var vanillaOverlay = new Overlays.OverlayColourProvider(Overlays.OverlayColourScheme.Blue);
+            var vanillaAccent = vanillaOverlay.Colour0;
+            var vanillaBackground = vanillaOverlay.Background4;
+
+            ThemeManager.Initialise(storage, "standart");
+
+            Assert.That(ThemeManager.Current.Id, Is.EqualTo("standart"));
+            Assert.That(ThemeManager.Current.Colours, Is.Empty);
+            Assert.That(ThemeManager.Current.GlassEnabled, Is.False);
+            Assert.That(ThemeManager.Current.FlatLayout, Is.False);
+            Assert.That(ThemeManager.Current.CornerRadius, Is.EqualTo(ThemeSnapshot.DEFAULT_CORNER_RADIUS));
+            var colours = new OsuColour();
+            Assert.That(colours.Purple, Is.EqualTo(vanillaColours.Purple));
+            Assert.That(colours.Pink, Is.EqualTo(vanillaColours.Pink));
+            var overlay = new Overlays.OverlayColourProvider(Overlays.OverlayColourScheme.Blue);
+            Assert.That(overlay.Colour0, Is.EqualTo(vanillaAccent));
+            Assert.That(overlay.Background4, Is.EqualTo(vanillaBackground));
         }
 
         [Test]
