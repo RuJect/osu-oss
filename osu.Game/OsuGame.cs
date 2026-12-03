@@ -582,6 +582,7 @@ namespace osu.Game
             Audio.AddAdjustment(AdjustableProperty.Volume, inactiveVolumeFade);
 
             SelectedMods.BindValueChanged(modsChanged);
+            Ruleset.BindValueChanged(_ => applyDefaultModPreset(), true);
             Beatmap.BindValueChanged(beatmapChanged, true);
             configUserActivity.BindValueChanged(_ => updateWindowTitle());
 
@@ -590,6 +591,38 @@ namespace osu.Game
         }
 
         private ExternalLinkOpener externalLinkOpener;
+
+        private RealmAccess defaultsRealm => Dependencies.Get<RealmAccess>();
+
+        private bool modSelectionOpened;
+
+        internal void NotifyModSelectionOpening()
+        {
+            if (modSelectionOpened)
+                return;
+
+            modSelectionOpened = true;
+            applyDefaultModPreset();
+        }
+
+        private void applyDefaultModPreset()
+        {
+            if (SelectedMods.Disabled)
+                return;
+
+            string presetId = SpecialConfig.GetRulesetDefault(SpecialSetting.DefaultModPresets, Ruleset.Value.ShortName);
+            if (!Guid.TryParse(presetId, out var id))
+                return;
+
+            var mods = defaultsRealm.Run(r =>
+            {
+                var preset = r.Find<ModPreset>(id);
+                return preset != null && !preset.DeletePending && preset.Ruleset.ShortName == Ruleset.Value.ShortName ? preset.Mods.ToArray() : null;
+            });
+
+            if (mods != null)
+                SelectedMods.Value = mods;
+        }
 
         /// <summary>
         /// Handle an arbitrary URL. Displays via in-game overlays where possible.
