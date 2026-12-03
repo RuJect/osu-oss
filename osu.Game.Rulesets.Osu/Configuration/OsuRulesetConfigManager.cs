@@ -25,7 +25,7 @@ namespace osu.Game.Rulesets.Osu.Configuration
             SetDefault(OsuRulesetSetting.SnakingOutSliders, true);
             SetDefault(OsuRulesetSetting.HitAnimations, true);
             SetDefault(OsuRulesetSetting.ShowCursorTrail, true);
-            SetDefault(OsuRulesetSetting.ShowCursorRipples, true);
+            SetDefault(OsuRulesetSetting.ShowCursorRipples, SpecialConfigManager.ForkDefaultsEnabled);
             SetDefault(OsuRulesetSetting.PlayfieldBorderStyle, PlayfieldBorderStyle.None);
 
             SetDefault(OsuRulesetSetting.ReplayClickMarkersEnabled, false);

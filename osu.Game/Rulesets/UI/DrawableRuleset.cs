@@ -515,6 +515,15 @@ namespace osu.Game.Rulesets.UI
         public virtual Drawable CreateGameplayCursorProxy() => Cursor?.CreateProxy() ?? new Container();
 
         /// <summary>
+        /// Creates a visual which renders <paramref name="content"/> through the ruleset's gameplay camera, if supported.
+        /// The returned drawable takes over rendering of <paramref name="content"/>.
+        /// </summary>
+        /// <param name="content">The content to render through the camera.</param>
+        /// <returns>A camera view, or <c>null</c> if the ruleset has no gameplay camera.</returns>
+        [CanBeNull]
+        public virtual Drawable CreateGameplayCameraView(Drawable content) => null;
+
+        /// <summary>
         /// An optional overlay used when resuming gameplay from a paused state.
         /// </summary>
         public ResumeOverlay ResumeOverlay { get; protected set; }

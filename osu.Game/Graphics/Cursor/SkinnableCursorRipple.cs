@@ -17,7 +17,7 @@ namespace osu.Game.Graphics.Cursor
         {
             // Menus use the raw skin source, without the osu!standard legacy transformer.
             var provider = CurrentSkin.FindProvider(s => s.GetTexture("cursor-ripple") != null);
-            return provider.GetAnimation("cursor-ripple", false, false) ?? new DefaultCursorRipple();
+            return provider?.GetAnimation("cursor-ripple", false, false) ?? new DefaultCursorRipple();
         }
     }
 }

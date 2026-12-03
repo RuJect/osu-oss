@@ -133,6 +133,32 @@ namespace osu.Game.Rulesets.Osu.Tests
             });
         }
 
+        [Test]
+        public void TestResetReleasesExpandedCursor()
+        {
+            AddStep("load cursor", loadCursor);
+            AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddUntilStep("expanded", () => effects.ExpandedScale > 1.2f);
+            AddStep("reset effects", () => cursor.ResetEffects());
+            AddUntilStep("contracted", () => Math.Abs(effects.ExpandedScale - 1) < 0.001f);
+            AddAssert("rotation reset", () => effects.EffectRotation == 0);
+        }
+
+        [Test]
+        public void TestRippleFallsBackWithoutSkinRipple()
+        {
+            AddStep("load ripple without skin source", () => Add(new NoSkinProvider
+            {
+                Child = new SkinnableCursorRipple(new OsuSkinComponentLookup(OsuSkinComponents.CursorRipple)),
+            }));
+            AddUntilStep("fallback ripple loaded", () => this.ChildrenOfType<DefaultCursorRipple>().Any());
+        }
+
+        private partial class NoSkinProvider : SkinProvidingContainer
+        {
+            protected override bool AllowFallingBackToParent => false;
+        }
+
         private partial class ReloadableSkinProvider : SkinProvidingContainer
         {
             public ReloadableSkinProvider()
