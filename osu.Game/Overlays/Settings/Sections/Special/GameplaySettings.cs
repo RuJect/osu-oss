@@ -20,16 +20,6 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             {
                 new SettingsItemV2(new FormCheckBox
                 {
-                    Caption = "Allow incompatible mods",
-                    Current = config.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods),
-                }),
-                new SettingsItemV2(new FormCheckBox
-                {
-                    Caption = "Show system mods",
-                    Current = config.GetBindable<bool>(SpecialSetting.ShowSystemMods),
-                }),
-                new SettingsItemV2(new FormCheckBox
-                {
                     Caption = "Allow skipping break times",
                     Current = config.GetBindable<bool>(SpecialSetting.AllowBreakSkip),
                 }),

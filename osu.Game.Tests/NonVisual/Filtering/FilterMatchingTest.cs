@@ -19,6 +19,30 @@ namespace osu.Game.Tests.NonVisual.Filtering
     [TestFixture]
     public class FilterMatchingTest
     {
+        [Test]
+        public void TestFavouritesCollectionAndScopedSet()
+        {
+            var favourite = getExampleBeatmap();
+            favourite.BeatmapSet = new BeatmapSetInfo { OnlineID = 123 };
+            var other = getExampleBeatmap();
+            other.BeatmapSet = new BeatmapSetInfo { OnlineID = 456 };
+            var criteria = new FilterCriteria { FavouriteBeatmapSetIds = new HashSet<int> { 123 } };
+
+            Assert.That(BeatmapCarouselFilterMatching.CheckCriteriaMatch(favourite, criteria), Is.True);
+            Assert.That(BeatmapCarouselFilterMatching.CheckCriteriaMatch(other, criteria), Is.False);
+
+            criteria.SelectedBeatmapSet = other.BeatmapSet;
+            Assert.That(BeatmapCarouselFilterMatching.CheckCriteriaMatch(other, criteria), Is.False);
+
+            criteria.SelectedBeatmapSet = null;
+            criteria.FavouriteBeatmapSetIds = new HashSet<int>();
+            Assert.That(BeatmapCarouselFilterMatching.CheckCriteriaMatch(favourite, criteria), Is.False);
+
+            criteria.FavouriteBeatmapSetIds = null;
+            Assert.That(BeatmapCarouselFilterMatching.CheckCriteriaMatch(favourite, criteria), Is.True);
+            Assert.That(BeatmapCarouselFilterMatching.CheckCriteriaMatch(other, criteria), Is.True);
+        }
+
         private BeatmapInfo getExampleBeatmap() => new BeatmapInfo
         {
             Ruleset = new RulesetInfo

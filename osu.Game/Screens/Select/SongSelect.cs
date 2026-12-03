@@ -1895,6 +1895,8 @@ namespace osu.Game.Screens.Select
                 return;
             }
 
+            (game as OsuGame)?.NotifyModSelectionOpening();
+
             if (useLegacyModSelect)
             {
                 modSelectOverlay.Hide();

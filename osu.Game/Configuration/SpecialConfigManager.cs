@@ -2,6 +2,8 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
+using Newtonsoft.Json;
 using osu.Framework.Configuration;
 using osu.Framework.Graphics;
 using osu.Framework.Platform;
@@ -44,7 +46,11 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.ShowDevBuildBanner, false);
             SetDefault(SpecialSetting.AllowIncompatibleMods, false);
             SetDefault(SpecialSetting.ShowSystemMods, false);
+            SetDefault(SpecialSetting.DefaultModPresets, "{}");
+            SetDefault(SpecialSetting.RulesetSkins, "{}");
             SetDefault(SpecialSetting.ShowFavouriteBeatmapsDownloadButton, false);
+            SetDefault(SpecialSetting.ShowFavouritesCollection, false);
+            SetDefault(SpecialSetting.FavouritesCollectionSelected, false);
             SetDefault(SpecialSetting.AllowBreakSkip, false);
             SetDefault(SpecialSetting.AutoSkip, AutoSkipMode.None);
             SetDefault(SpecialSetting.GameplayParallax, true);
@@ -163,6 +169,32 @@ namespace osu.Game.Configuration
             }
         }
 
+        public string GetRulesetDefault(SpecialSetting setting, string ruleset)
+            => readRulesetDefaults(setting).GetValueOrDefault(ruleset, string.Empty);
+
+        public void SetRulesetDefault(SpecialSetting setting, string ruleset, string value)
+        {
+            var defaults = readRulesetDefaults(setting);
+            if (string.IsNullOrEmpty(value))
+                defaults.Remove(ruleset);
+            else
+                defaults[ruleset] = value;
+
+            SetValue(setting, JsonConvert.SerializeObject(defaults));
+        }
+
+        private Dictionary<string, string> readRulesetDefaults(SpecialSetting setting)
+        {
+            try
+            {
+                return JsonConvert.DeserializeObject<Dictionary<string, string>>(Get<string>(setting)) ?? new Dictionary<string, string>();
+            }
+            catch (JsonException)
+            {
+                return new Dictionary<string, string>();
+            }
+        }
+
         private static bool isTruthy(string? value)
             => value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
     }
@@ -178,8 +210,20 @@ namespace osu.Game.Configuration
         /// <summary>Whether system mods are displayed as a selectable column in mod select overlays.</summary>
         ShowSystemMods,
 
+        /// <summary>Default mod preset IDs keyed by ruleset short name.</summary>
+        DefaultModPresets,
+
+        /// <summary>Preferred skin IDs keyed by ruleset short name.</summary>
+        RulesetSkins,
+
         /// <summary>Whether the "Download all favourites" button is displayed in the favourite beatmaps section of user profiles.</summary>
         ShowFavouriteBeatmapsDownloadButton,
+
+        /// <summary>Whether to offer a virtual favourites collection in song select.</summary>
+        ShowFavouritesCollection,
+
+        /// <summary>Whether the virtual favourites collection is selected.</summary>
+        FavouritesCollectionSelected,
 
         /// <summary>Whether break times can be skipped during gameplay (via the skip button or skip hotkey).</summary>
         AllowBreakSkip,
