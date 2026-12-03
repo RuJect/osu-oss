@@ -49,6 +49,7 @@ namespace osu.Game.Screens.Select
         private RealmAccess realm { get; set; } = null!;
 
         private IDisposable? realmSubscription;
+        private bool applyingFavouritesSelection;
 
         private readonly CollectionFilterMenuItem allBeatmapsItem = new AllBeatmapsCollectionFilterMenuItem();
 
@@ -76,6 +77,7 @@ namespace osu.Game.Screens.Select
             realmSubscription = realm.RegisterForNotifications(r => r.All<BeatmapCollection>().OrderBy(c => c.Name), collectionsChanged);
 
             Current.BindValueChanged(selectionChanged);
+            favouritesSelected.BindValueChanged(_ => updateFavouritesSelection());
             showFavourites.BindValueChanged(_ => updateFavouritesItem(), true);
         }
 
@@ -86,8 +88,7 @@ namespace osu.Game.Screens.Select
                 if (!filters.Contains(favouritesItem))
                     filters.Insert(Math.Max(0, filters.Count - (ShowManageCollectionsItem ? 1 : 0)), favouritesItem);
 
-                if (favouritesSelected.Value)
-                    Current.Value = favouritesItem;
+                updateFavouritesSelection();
             }
             else
             {
@@ -96,6 +97,28 @@ namespace osu.Game.Screens.Select
 
                 filters.Remove(favouritesItem);
                 favouritesSelected.Value = false;
+            }
+        }
+
+        private void updateFavouritesSelection()
+        {
+            applyingFavouritesSelection = true;
+
+            try
+            {
+                if (showFavourites.Value && favouritesSelected.Value)
+                {
+                    if (filters.Contains(favouritesItem))
+                        Current.Value = favouritesItem;
+                }
+                else if (Current.Value is FavouritesCollectionFilterMenuItem)
+                {
+                    Current.Value = filters.SingleOrDefault(item => item.Collection?.ID.ToString() == configCollectionFilter.Value) ?? allBeatmapsItem;
+                }
+            }
+            finally
+            {
+                applyingFavouritesSelection = false;
             }
         }
 
@@ -158,7 +181,7 @@ namespace osu.Game.Screens.Select
         private void selectionChanged(ValueChangedEvent<CollectionFilterMenuItem> filter)
         {
             // May be null during .Clear().
-            if (filter.NewValue.IsNull())
+            if (applyingFavouritesSelection || filter.NewValue.IsNull())
                 return;
 
             switch (filter.NewValue)
@@ -171,18 +194,18 @@ namespace osu.Game.Screens.Select
                     break;
 
                 case CollectionFilterMenuItem collectionMenuItem when collectionMenuItem.Collection != null:
-                    favouritesSelected.Value = false;
                     configCollectionFilter.Value = collectionMenuItem.Collection.PerformRead(c => c.ID.ToString());
+                    favouritesSelected.Value = false;
                     break;
 
                 case FavouritesCollectionFilterMenuItem:
-                    favouritesSelected.Value = true;
                     configCollectionFilter.Value = string.Empty;
+                    favouritesSelected.Value = true;
                     break;
 
                 case AllBeatmapsCollectionFilterMenuItem:
-                    favouritesSelected.Value = false;
                     configCollectionFilter.Value = string.Empty;
+                    favouritesSelected.Value = false;
                     break;
             }
         }
