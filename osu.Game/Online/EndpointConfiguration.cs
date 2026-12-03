@@ -11,48 +11,48 @@ namespace osu.Game.Online
         /// <summary>
         /// The OAuth client secret.
         /// </summary>
-        public string APIClientSecret { get; set; } = string.Empty;
+        public string APIClientSecret { get; init; } = string.Empty;
 
         /// <summary>
         /// The OAuth client ID.
         /// </summary>
-        public string APIClientID { get; set; } = string.Empty;
+        public string APIClientID { get; init; } = string.Empty;
 
         /// <summary>
         /// The base URL for the website. Does not include a trailing slash.
         /// </summary>
-        public string WebsiteUrl { get; set; } = string.Empty;
+        public string WebsiteUrl { get; init; } = string.Empty;
 
         /// <summary>
         /// The endpoint for the main (osu-web) API. Does not include a trailing slash.
         /// </summary>
-        public string APIUrl { get; set; } = string.Empty;
+        public string APIUrl { get; init; } = string.Empty;
 
         /// <summary>
         /// The route segment appended to <see cref="APIUrl"/> when constructing API request URLs.
         /// Defaults to <c>v2</c>. Private endpoints may use alternate routes (e.g. <c>private</c>).
         /// </summary>
-        public string APIRequestRoute { get; set; } = "v2";
+        public string APIRequestRoute { get; init; } = "v2";
 
         /// <summary>
         /// The root URL for the service handling beatmap submission. Does not include a trailing slash.
         /// </summary>
-        public string? BeatmapSubmissionServiceUrl { get; set; }
+        public string? BeatmapSubmissionServiceUrl { get; init; }
 
         /// <summary>
         /// The endpoint for the SignalR spectator server.
         /// </summary>
-        public string SpectatorUrl { get; set; } = string.Empty;
+        public string SpectatorUrl { get; init; } = string.Empty;
 
         /// <summary>
         /// The endpoint for the SignalR multiplayer server.
         /// </summary>
-        public string MultiplayerUrl { get; set; } = string.Empty;
+        public string MultiplayerUrl { get; init; } = string.Empty;
 
         /// <summary>
         /// The endpoint for the SignalR metadata server.
         /// </summary>
-        public string MetadataUrl { get; set; } = string.Empty;
+        public string MetadataUrl { get; init; } = string.Empty;
 
         /// <summary>
         /// The URL to a separate endpoint that serves as a "liveness probe" for online services, indicating any potential active outages.
@@ -66,6 +66,6 @@ namespace osu.Game.Online
         /// </item>
         /// </list>
         /// </remarks>
-        public string? LivenessProbeUrl { get; set; }
+        public string? LivenessProbeUrl { get; init; }
     }
 }

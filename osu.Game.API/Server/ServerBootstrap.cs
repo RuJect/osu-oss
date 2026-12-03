@@ -66,8 +66,8 @@ namespace osu.Game.API.Server
             string selectedId = config.Get<string>(SpecialSetting.SelectedServerId);
 
             return registry.GetServer(selectedId)
-                   ?? registry.GetServer("bancho")
-                   ?? throw new InvalidOperationException("The default 'bancho' server is not registered.");
+                   ?? registry.GetServer(registry.DefaultServerId)
+                   ?? throw new InvalidOperationException("The default server is not registered.");
         }
 
         /// <summary>
