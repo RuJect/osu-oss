@@ -32,7 +32,14 @@ namespace osu.Game.Tests.Visual.Navigation
             switchRuleset("osu");
             AddAssert("default selected", () => string.Join(",", Game.CurrentMods.Select(m => m.Acronym)), () => Is.EqualTo("HD"));
             AddStep("clear mods", () => Game.ClearMods());
-            AddStep("first mod select opening", () => Game.NotifyModSelectionOpening());
+            AddStep("open mod selection while mods are locked", () =>
+            {
+                Game.SelectedMods.Disabled = true;
+                Game.NotifyModSelectionOpening();
+                Game.SelectedMods.Disabled = false;
+            });
+            AddAssert("mods stay unchanged while locked", () => Game.CurrentMods.Count == 0);
+            AddStep("first unlocked mod select opening", () => Game.NotifyModSelectionOpening());
             AddAssert("first opening applies default", () => Game.CurrentMods.SingleOrDefault() is OsuModHidden);
             AddStep("clear mods again", () => Game.ClearMods());
             AddStep("later mod select opening", () => Game.NotifyModSelectionOpening());
