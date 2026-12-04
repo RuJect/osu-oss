@@ -14,7 +14,6 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.IO.Stores;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
-using osu.Game.Graphics;
 using SharpFNT;
 
 namespace osu.Game.Graphics.Fonts
@@ -39,14 +38,14 @@ namespace osu.Game.Graphics.Fonts
             "Black",
         };
 
-        private static readonly ConcurrentDictionary<string, BitmapFont>? frameworkFontCache;
+        private static readonly ConcurrentDictionary<string, BitmapFont>? framework_font_cache;
 
         static SpecialFontManager()
         {
             try
             {
                 FieldInfo? cacheField = typeof(GlyphStore).GetField("font_cache", BindingFlags.NonPublic | BindingFlags.Static);
-                frameworkFontCache = cacheField?.GetValue(null) as ConcurrentDictionary<string, BitmapFont>;
+                framework_font_cache = cacheField?.GetValue(null) as ConcurrentDictionary<string, BitmapFont>;
             }
             catch (Exception ex)
             {
@@ -116,11 +115,11 @@ namespace osu.Game.Graphics.Fonts
             {
                 try
                 {
-                    ((IGlyphStore)store).LoadFontAsync().GetAwaiter().GetResult();
+                    store.LoadFontAsync().GetAwaiter().GetResult();
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error(ex, $"Failed to load custom font '{((IGlyphStore)store).FontName}'.");
+                    Logger.Error(ex, $"Failed to load custom font '{store.FontName}'.");
                 }
             }
 
@@ -241,12 +240,12 @@ namespace osu.Game.Graphics.Fonts
 
             // The framework always tries to parse .fnt assets as binary. Seed its static cache with the
             // parsed font so text/XML formatted files work without reimplementing the glyph store.
-            if (frameworkFontCache != null)
+            if (framework_font_cache != null)
             {
                 using (Stream? source = storage.GetStream(file))
                 {
                     if (source != null)
-                        frameworkFontCache[source.ComputeMD5Hash()] = font;
+                        framework_font_cache[source.ComputeMD5Hash()] = font;
                 }
             }
 

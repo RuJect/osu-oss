@@ -89,7 +89,10 @@ namespace osu.Game.Tests.Online.Server
         public void TestPermissionsAreRestrictedOnUnix()
         {
             if (OperatingSystem.IsWindows())
+            {
                 Assert.Ignore("Unix file modes are not available on Windows.");
+                return;
+            }
 
             using var storage = new TemporaryNativeStorage("server-accounts-permissions");
 
