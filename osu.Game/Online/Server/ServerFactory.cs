@@ -50,6 +50,7 @@ namespace osu.Game.Online.Server
                     AuthPolicy = profile.RequiresOfficialAuth ? ServerAuthPolicy.Official : ServerAuthPolicy.None,
                     SupportsPrivateAPI = profile.SupportsPrivateApi,
                     SupportsCustomRulesetMetadata = profile.SupportsCustomRulesetMetadata,
+                    RequiresIntegrityMode = profile.RequiresIntegrityMode,
                 },
             };
 

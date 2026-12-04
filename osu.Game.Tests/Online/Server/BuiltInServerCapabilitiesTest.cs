@@ -27,6 +27,7 @@ namespace osu.Game.Tests.Online.Server
 
             Assert.That(server.Capabilities.AuthPolicy, Is.EqualTo(ServerAuthPolicy.None));
             Assert.That(server.Capabilities.RequiresOfficialAuth, Is.False);
+            Assert.That(server.Capabilities.RequiresIntegrityMode, Is.False);
         }
 
         [Test]
@@ -36,6 +37,7 @@ namespace osu.Game.Tests.Online.Server
 
             Assert.That(server.Capabilities.AuthPolicy, Is.EqualTo(ServerAuthPolicy.None));
             Assert.That(server.Capabilities.RequiresOfficialAuth, Is.False);
+            Assert.That(server.Capabilities.RequiresIntegrityMode, Is.True);
             Assert.That(server.Capabilities.SupportsPrivateAPI, Is.True);
             Assert.That(server.Capabilities.SupportsCustomRulesetMetadata, Is.True);
             Assert.That(server.RulesetProvider, Is.Not.Null);

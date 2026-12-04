@@ -3,6 +3,7 @@
 
 using osu.Framework;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
@@ -24,19 +25,22 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             this.game = game;
 
+            Bindable<bool> scriptingEnabled = config.GetBindable<bool>(SpecialSetting.ScriptingEnabled);
+            Bindable<bool> allowClrAccess = config.GetBindable<bool>(SpecialSetting.AllowClrAccess);
+
             AddRange(new Drawable[]
             {
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Enable JavaScript scripting",
                     HintText = "Allow scripts to run. Turning this off stops any running scripts.",
-                    Current = config.GetBindable<bool>(SpecialSetting.ScriptingEnabled),
+                    Current = scriptingEnabled,
                 }),
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Allow scripts to use .NET (CLR)",
                     HintText = "Lets scripts call arbitrary .NET code. Only enable this if you trust every script.",
-                    Current = config.GetBindable<bool>(SpecialSetting.AllowClrAccess),
+                    Current = allowClrAccess,
                 }),
                 consoleButton = new SettingsButtonV2
                 {
@@ -51,6 +55,19 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     Action = () => SpecialStorage.GetRoot(storage).PresentFileExternally(SpecialStorage.SCRIPTS_FOLDER),
                 },
             });
+
+            if (game?.IntegrityModeActive == true)
+            {
+                // Leave the persisted values intact so they apply again when Integrity Mode is off.
+                scriptingEnabled.Disabled = true;
+                allowClrAccess.Disabled = true;
+
+                Add(new SettingsNote
+                {
+                    RelativeSizeAxes = Axes.X,
+                    Current = { Value = new SettingsNote.Data("Scripting is unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
+                });
+            }
         }
 
         protected override void LoadComplete()

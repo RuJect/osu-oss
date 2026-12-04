@@ -87,13 +87,27 @@ namespace osu.Game.Tests.Online.Server
                 RequiresOfficialAuth = true,
                 SupportsPrivateApi = true,
                 SupportsCustomRulesetMetadata = true,
+                RequiresIntegrityMode = true,
             });
 
             Assert.That(server.Capabilities.AuthPolicy, Is.EqualTo(ServerAuthPolicy.Official));
             Assert.That(server.Capabilities.RequiresOfficialAuth, Is.True);
             Assert.That(server.Capabilities.SupportsPrivateAPI, Is.True);
             Assert.That(server.Capabilities.SupportsCustomRulesetMetadata, Is.True);
+            Assert.That(server.Capabilities.RequiresIntegrityMode, Is.True);
             Assert.That(server.RulesetProvider, Is.Not.Null);
+        }
+
+        [Test]
+        public void TestIntegrityModeDefaultsOff()
+        {
+            IServer server = ServerFactory.Create(new ServerProfile
+            {
+                Id = "normal",
+                APIUrl = "https://example.com",
+            });
+
+            Assert.That(server.Capabilities.RequiresIntegrityMode, Is.False);
         }
 
         [Test]
