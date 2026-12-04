@@ -540,21 +540,17 @@ namespace osu.Game
         [BackgroundDependencyLoader]
         private void load(ReadableKeyCombinationProvider keyCombinationProvider, FrameworkConfigManager frameworkConfig)
         {
-            string localVersionHash;
-
             try
             {
                 using (var str = File.OpenRead(typeof(OsuGameBase).Assembly.Location))
-                    localVersionHash = str.ComputeMD5Hash();
+                    VersionHash = str.ComputeMD5Hash();
             }
             catch
             {
                 // special case for android builds, which can't read DLLs from a packed apk.
                 // should eventually be handled in a better way.
-                localVersionHash = $"{Version}-{RuntimeInfo.OS}".ComputeMD5Hash();
+                VersionHash = $"{Version}-{RuntimeInfo.OS}".ComputeMD5Hash();
             }
-
-            VersionHash = localVersionHash;
 
             Resources.AddStore(new DllResourceStore(OsuResources.ResourceAssembly));
 
@@ -603,12 +599,6 @@ namespace osu.Game
             // to wire the subsystem; otherwise we fall back to the legacy CreateEndpoints() path.
             var serverRegistry = CreateServerRegistry(Storage);
             var serverManager = CreateServerManager(serverRegistry);
-
-            // g0v0-compatible servers verify the reported client hash. Use the server's
-            // configured value when it has one, otherwise report this build's assembly hash.
-            VersionHash = serverManager?.ActiveServer.Value.Endpoints.ClientVersionHash;
-            if (string.IsNullOrEmpty(VersionHash))
-                VersionHash = localVersionHash;
 
             if (serverManager != null)
             {

@@ -2,6 +2,8 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using osu.Game.Online;
 using osu.Game.Online.Server;
@@ -137,28 +139,18 @@ namespace osu.Game.Tests.Online.Server
         }
 
         [Test]
-        public void TestClientVersionHashComesFromProfile()
+        public void TestLegacyClientVersionHashIsIgnored()
         {
-            IServer server = ServerFactory.Create(new ServerProfile
-            {
-                Id = "hashed",
-                APIUrl = "https://example.com",
-                ClientVersionHash = "0123456789abcdef0123456789abcdef",
-            });
+            var profile = JsonConvert.DeserializeObject<ServerProfile>("""
+                {
+                    "id": "legacy",
+                    "apiUrl": "https://example.com",
+                    "clientVersionHash": "0123456789abcdef0123456789abcdef"
+                }
+                """)!;
 
-            Assert.That(server.Endpoints.ClientVersionHash, Is.EqualTo("0123456789abcdef0123456789abcdef"));
-        }
-
-        [Test]
-        public void TestClientVersionHashDefaultsToEmpty()
-        {
-            IServer server = ServerFactory.Create(new ServerProfile
-            {
-                Id = "local-hash",
-                APIUrl = "https://example.com",
-            });
-
-            Assert.That(server.Endpoints.ClientVersionHash, Is.Empty);
+            Assert.That(ServerFactory.Create(profile).Id, Is.EqualTo("legacy"));
+            Assert.That(JObject.FromObject(profile)["clientVersionHash"], Is.Null);
         }
 
         [Test]
