@@ -13,8 +13,8 @@ namespace osu.Game.Overlays.Settings.Sections.Special
     {
         protected override LocalisableString Header => @"Layout";
 
-        [BackgroundDependencyLoader]
-        private void load(SpecialConfigManager config)
+        [BackgroundDependencyLoader(true)]
+        private void load(SpecialConfigManager config, OsuGame? game)
         {
             AddRange(new Drawable[]
             {
@@ -40,6 +40,9 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     Current = config.GetBindable<bool>(SpecialSetting.IconOnlySettingsSidebar),
                 }),
             });
+
+            if (game?.Toolbar is Toolbar.Toolbar toolbar)
+                Add(new ToolbarLayoutEditor(toolbar));
         }
     }
 }
