@@ -6,6 +6,7 @@
 using System.Collections.Generic;
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Moq;
 using NUnit.Framework;
@@ -23,6 +24,8 @@ using osu.Game.Configuration;
 using osu.Game.Graphics.Containers;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Notifications;
+using osu.Game.Overlays.Settings.Sections.Special;
+using osu.Game.Graphics.UserInterface;
 using osu.Game.Overlays.Toolbar;
 using osu.Game.Rulesets;
 using osu.Game.Users.Drawables;
@@ -144,6 +147,24 @@ namespace osu.Game.Tests.Visual.Menus
         }
 
         [Test]
+        public void TestPluginShutdownCanUnregisterWidgetOffUpdateThread()
+        {
+            ToolbarWidgetService service = null;
+            var widget = new Box { Size = new Vector2(32) };
+            AddStep("register widget", () =>
+            {
+                service = new ToolbarWidgetService(toolbar, "shutdown");
+                service.RegisterWidget(new ToolbarWidgetDefinition("widget", "Widget", ToolbarGroup.Start, _ => widget));
+            });
+            AddAssert("widget is attached", () => widget.Parent != null);
+            AddStep("hide the toolbar", () => toolbar.Hide());
+            AddUntilStep("toolbar is hidden", () => toolbar.Alpha == 0);
+            AddStep("dispose plugin service off the update thread", () => Task.Run(service.Dispose).GetAwaiter().GetResult());
+            AddUntilStep("widget is removed", () =>
+                !toolbar.WidgetLayout.Items.Any(item => item.Id == "plugin:shutdown:widget") && widget.Parent == null);
+        }
+
+        [Test]
         public void TestPluginServiceOnlyControlsItsOwnWidgets()
         {
             ToolbarWidgetService first = null;
@@ -198,6 +219,26 @@ namespace osu.Game.Tests.Visual.Menus
         }
 
         [Test]
+        public void TestEditorKeepsWidgetRowWhenMovingAndHiding()
+        {
+            ToolbarLayoutEditor editor = null;
+            ToolbarLayoutEditor.WidgetRow home = null;
+
+            AddStep("open toolbar editor", () => Add(editor = new ToolbarLayoutEditor(toolbar) { Width = 0.6f, Y = 60 }));
+            AddUntilStep("editor rows loaded", () => editor.ChildrenOfType<ToolbarLayoutEditor.WidgetRow>().Count() == toolbar.WidgetLayout.Items.Count);
+            AddStep("find home widget", () => home = editor.ChildrenOfType<ToolbarLayoutEditor.WidgetRow>().Single(r => r.WidgetId == "builtin:home"));
+            AddStep("move home to centre", () => home.ChildrenOfType<OsuDropdown<ToolbarGroup>>().Single().Current.Value = ToolbarGroup.Center);
+            AddAssert("home moved", () => toolbar.WidgetLayout.Items.Single(item => item.Id == home.WidgetId).Group == ToolbarGroup.Center);
+            AddAssert("editor retained home row", () => editor.ChildrenOfType<ToolbarLayoutEditor.WidgetRow>().Single(r => r.WidgetId == home.WidgetId) == home);
+            AddStep("hide home", () => home.ChildrenOfType<IconButton>().Single(button => button.TooltipText.ToString() == "Hide widget").TriggerClick());
+            AddUntilStep("home is hidden and can be shown again", () =>
+                !toolbar.WidgetLayout.Items.Single(item => item.Id == home.WidgetId).Visible &&
+                home.ChildrenOfType<IconButton>().Any(button => button.TooltipText.ToString() == "Show widget"));
+            AddStep("reset layout", () => toolbar.LayoutPreferences.Reset());
+            AddAssert("home is restored", () => toolbar.WidgetLayout.Items.Single(item => item.Id == home.WidgetId) is { Group: ToolbarGroup.Start, Visible: true });
+        }
+
+        [Test]
         public void TestHiddenToolbarDoesNotReserveInset()
         {
             AddStep("replace with hidden toolbar", () =>
@@ -217,6 +258,31 @@ namespace osu.Game.Tests.Visual.Menus
                 AddWaitStep("wait for layout", 5);
                 AddAssert("toolbar reserves no space", () => Precision.AlmostEquals(toolbar.CurrentInset, 0));
             }
+        }
+
+        [TestCase(ToolbarPosition.Left, ToolbarPosition.Top)]
+        [TestCase(ToolbarPosition.Right, ToolbarPosition.Bottom)]
+        public void TestStartsVerticalAndSwitchesToHorizontal(ToolbarPosition initial, ToolbarPosition destination)
+        {
+            AddStep("create toolbar with saved vertical orientation", () =>
+            {
+                Remove(toolbar, true);
+                toolbarPosition.Value = initial;
+                Add(toolbar = new TestToolbar { State = { Value = Visibility.Visible } });
+            });
+            AddUntilStep("vertical toolbar loaded", () => toolbar.IsLoaded && toolbar.Placement == initial);
+            AddStep("switch to horizontal", () => toolbarPosition.Value = destination);
+            AddUntilStep("horizontal widgets do not overlap", () =>
+            {
+                var bounds = toolbar.ChildrenOfType<ToolbarButton>().Cast<Drawable>()
+                                    .Concat(toolbar.ChildrenOfType<ToolbarClock>())
+                                    .Select(widget => widget.ScreenSpaceDrawQuad.AABBFloat)
+                                    .OrderBy(rect => rect.Left)
+                                    .ToArray();
+                return bounds.Length > 2
+                       && bounds.All(rect => rect.Width > 0 && rect.Height > 0)
+                       && bounds.Zip(bounds.Skip(1), (left, right) => left.Right <= right.Left + 0.5f).All(separate => separate);
+            });
         }
 
         [Test]
