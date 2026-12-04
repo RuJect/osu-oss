@@ -1,0 +1,54 @@
+name: Sync branches to GitHub
+
+on:
+  push:
+    branches:
+      - master
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview GitHub updates
+        type: boolean
+        default: true
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Push selected branches
+        shell: bash
+        env:
+          MIRROR_GITHUB_TOKEN: ${{ secrets.MIRROR_GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          : "${MIRROR_GITHUB_TOKEN:?Set the MIRROR_GITHUB_TOKEN repository secret in Forgejo}"
+
+          mirror_dir=$(mktemp -d)
+          trap 'rm -rf -- "$mirror_dir"' EXIT
+
+          git init --bare "$mirror_dir"
+          cd "$mirror_dir"
+
+          branch_refs=(
+            'refs/heads/master:refs/heads/master'
+            'refs/heads/feat/*:refs/heads/feat/*'
+            'refs/heads/release/*:refs/heads/release/*'
+          )
+          git fetch --no-tags https://git.ruject.fun/RuJect/osu-oss.git "${branch_refs[@]}"
+
+          push_options=(--atomic)
+          if [[ "$DRY_RUN" == true ]]; then
+            push_options+=(--dry-run)
+          fi
+
+          github_auth=$(printf 'x-access-token:%s' "$MIRROR_GITHUB_TOKEN" | base64 -w 0)
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=http.https://github.com/RuJect/osu-oss.git.extraHeader \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $github_auth" \
+            git -c push.followTags=false push "${push_options[@]}" \
+            https://github.com/RuJect/osu-oss.git "${branch_refs[@]}"
