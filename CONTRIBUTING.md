@@ -10,7 +10,11 @@ Report security issues privately at [rus07tam+contact@ruject.fun](mailto:rus07ta
 
 ## Pull requests
 
-Use a topic branch and keep the change focused. Link the related issue if there is one and say how you verified the change. The [build guide](docs/building.md) covers the development setup.
+Use a topic branch and give each pull request a clearly defined scope. Submit substantial features separately. A batch of very small features may share a pull request if the combined diff is easy to review.
+
+Make small, atomic commits that each represent one coherent change and are easy to review on their own. Link the related issue if there is one and say how you verified the change. The [build guide](docs/building.md) covers the development setup, and [AGENTS.md](AGENTS.md) describes the project's expectations for configuration, feature defaults, code, and tests.
+
+AI-assisted contributions are welcome and must meet the same quality standards as any other contribution. Review and understand the changes you submit, verify their behavior, and provide appropriate test coverage. You are responsible for the correctness and maintainability of the submitted code.
 
 Contributions that add cheats, gameplay automation, or unfair gameplay advantages are out of scope.
 

@@ -1,0 +1,21 @@
+# osu!oss development guidelines
+
+## Configuration and feature defaults
+
+- Add new settings to `SpecialConfigManager`. Use another configuration store only when a specific technical requirement makes it necessary, and explain the choice in the pull request. Reserve `OsuConfigManager` and the stock configuration for upstream settings.
+- Every new feature must have an off switch. Turning it off must restore the corresponding stock osu! behavior. Cover the disabled path wherever the feature affects existing behavior.
+- Enable features by default when they improve the everyday experience for most users. Keep potentially disruptive or preference-sensitive features opt-in. For example, leave gameplay camera cursor following off by default because it changes how the playfield moves during gameplay.
+
+## Code and tests
+
+- Follow the repository's `.editorconfig`, the applicable upstream style guides, and the conventions of the surrounding code.
+- Reuse existing code and configuration where they fit. Use abstractions and interfaces when they provide a useful boundary or support an actual extension point. Keep implementation details local and use named constants or configuration for values with domain meaning.
+- Keep logic, state, and feature gates limited to what the behavior requires. Use comments to explain intent, constraints, or tradeoffs that the code cannot express on its own.
+- Cover every new feature with automated tests. Exercise its main behavior and verify that disabling it restores stock behavior.
+
+## Commits and pull requests
+
+- Make small, atomic commits. Each commit should represent one coherent change and be easy to review on its own.
+- Give each pull request a clearly defined scope. Separate substantial features into their own pull requests. A batch of very small features may share a pull request if the combined diff is easy to review.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution process.
