@@ -33,4 +33,15 @@ dotnet test osu.Desktop.slnf --no-build -m:1
 
 For a smaller run, target the relevant test project and pass a `--filter` expression to `dotnet test`. For Android and iOS, install the matching .NET workload and use `osu.Android.slnf` or `osu.iOS.slnf`.
 
+## Android debug APK
+
+With the .NET 10 SDK, a JDK, and the Android SDK installed, run:
+
+```sh
+dotnet workload install android
+dotnet build osu.Android/osu.Android.csproj -c Debug -t:SignAndroidPackage -p:AndroidPackageFormats=apk
+```
+
+The debug-signed APK is under `osu.Android/bin/Debug/`. CI makes it available as the `osuoss-android-arm64-debug` artifact. This ARM64 build does not use or bundle auth blobs. It is an Actions artifact, not a release or a supported login build.
+
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for where to send changes.
