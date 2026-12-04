@@ -15,8 +15,6 @@ namespace osu.Game.API.Server
     /// </summary>
     public class ServerManager : IServerManager
     {
-        private const string DEFAULT_SERVER_ID = "bancho";
-
         private static readonly Logger logger = Logger.GetLogger("servers");
 
         private readonly IServerRegistry registry;
@@ -88,7 +86,7 @@ namespace osu.Game.API.Server
 
         private void onSelectedServerIdChanged(ValueChangedEvent<string> e)
         {
-            var resolved = registry.GetServer(e.NewValue) ?? registry.GetServer(DEFAULT_SERVER_ID);
+            var resolved = registry.GetServer(e.NewValue) ?? registry.GetServer(registry.DefaultServerId);
             if (resolved == null)
                 throw new InvalidOperationException("No servers are registered in the registry.");
 
@@ -99,7 +97,7 @@ namespace osu.Game.API.Server
         {
             // If the selected server was removed from the registry, fall back to the default.
             if (registry.GetServer(selectedServerId.Value) == null)
-                config.SetValue(SpecialSetting.SelectedServerId, DEFAULT_SERVER_ID);
+                config.SetValue(SpecialSetting.SelectedServerId, registry.DefaultServerId);
             else
                 RefreshActiveServer();
         }
@@ -107,8 +105,8 @@ namespace osu.Game.API.Server
         private IServer resolveActiveServer()
         {
             return registry.GetServer(selectedServerId.Value)
-                ?? registry.GetServer(DEFAULT_SERVER_ID)
-                ?? throw new InvalidOperationException("The default 'bancho' server is not registered.");
+                ?? registry.GetServer(registry.DefaultServerId)
+                ?? throw new InvalidOperationException("The default server is not registered.");
         }
 
         private IServer resolveStartupServer()
@@ -122,7 +120,7 @@ namespace osu.Game.API.Server
             // before the game is constructed. Fail closed if the two ever disagree.
             logger.Add($"Selected server \"{resolved.Id}\" requires Integrity Mode, but this session was not started with it. Keeping the default server active until the next restart.", LogLevel.Important);
 
-            return registry.GetServer(DEFAULT_SERVER_ID) ?? resolved;
+            return registry.GetServer(registry.DefaultServerId) ?? resolved;
         }
 
         private void activateIfAllowed(IServer server)

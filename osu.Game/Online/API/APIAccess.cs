@@ -121,7 +121,7 @@ namespace osu.Game.Online.API
             APIVersion = game.AssemblyVersion.Major * 10000 + game.AssemblyVersion.Minor;
 
             activeServer = serverManager.ActiveServer.Value;
-            activeServerConfiguration = activeServer.Endpoints;
+            activeServerConfiguration = new ServerConfiguration(activeServer.Endpoints);
             endpoints = new Bindable<EndpointConfiguration>(activeServerConfiguration);
 
             serverManager.ActiveServerChanged += onActiveServerChanged;
@@ -203,7 +203,7 @@ namespace osu.Game.Online.API
             }
 
             activeServer = server;
-            activeServerConfiguration = server.Endpoints;
+            activeServerConfiguration = new ServerConfiguration(server.Endpoints);
             endpoints.Value = activeServerConfiguration;
 
             // Update the OAuth provider to use the new server's credentials.
