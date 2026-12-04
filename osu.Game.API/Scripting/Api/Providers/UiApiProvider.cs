@@ -139,6 +139,9 @@ namespace osu.Game.API.Scripting.Api.Providers
             var output = Context.Plugin.Services.Output;
             var text = new Bindable<string>(label);
             var group = readGroup(options?.IsObject() == true ? options.AsObject().Get("group").ToString() : "End");
+            int? defaultIndex = options?.IsObject() == true && options.AsObject().Get("index") is { } index && index.IsNumber()
+                ? Math.Max(0, (int)index.AsNumber())
+                : null;
             string widgetId = $"script:{instance.Definition.FileName ?? $"session:{instance.StartedAt.Ticks}"}:{id}";
             bool active = true;
             var registration = toolbar.RegisterWidget(new ToolbarWidgetDefinition(widgetId, label, group, layout =>
@@ -165,7 +168,7 @@ namespace osu.Game.API.Scripting.Api.Providers
                 };
                 text.BindValueChanged(change => button.Text = change.NewValue);
                 return button;
-            }, (drawable, layout) => drawable.Size = buttonSize(layout)));
+            }, (drawable, layout) => drawable.Size = buttonSize(layout)) { DefaultIndex = defaultIndex });
 
             instance.ToolbarButtonCount++;
 
@@ -180,9 +183,6 @@ namespace osu.Game.API.Scripting.Api.Providers
             }
 
             instance.OnTearDown(dispose);
-
-            if (options?.IsObject() == true && options.AsObject().Get("index") is { } index && index.IsNumber())
-                toolbar.Move(widgetId, group, (int)index.AsNumber());
 
             JsObject handle = Context.CreateObject();
             Context.AddFunction(handle, "setLabel", (_, args) =>

@@ -32,7 +32,10 @@ namespace osu.Game.Overlays.Toolbar
     public readonly record struct ToolbarLayoutContext(ToolbarPosition Placement, ToolbarOrientation Orientation, bool IsInverted);
 
     public sealed record ToolbarWidgetDefinition(string Id, string Name, ToolbarGroup Group, Func<ToolbarLayoutContext, Drawable> Create,
-                                                 Action<Drawable, ToolbarLayoutContext>? UpdateLayout = null);
+                                                 Action<Drawable, ToolbarLayoutContext>? UpdateLayout = null)
+    {
+        public int? DefaultIndex { get; init; }
+    }
 
     public sealed record ToolbarWidgetLayout(string Id, ToolbarGroup Group, int Index, bool Visible);
 
@@ -63,12 +66,25 @@ namespace osu.Game.Overlays.Toolbar
 
         public IReadOnlyCollection<ToolbarWidgetDefinition> Definitions => definitions.Values;
 
-        public IReadOnlyList<ToolbarWidgetLayout> Items => registrationOrder
-                                                                     .Select(definition => overrides.GetValueOrDefault(definition.Id)
-                                                                                                    ?? new ToolbarWidgetLayout(definition.Id, definition.Group, int.MaxValue, true))
-                                                                     .OrderBy(item => item.Group)
-                                                                     .ThenBy(item => item.Index)
-                                                                     .ToArray();
+        public IReadOnlyList<ToolbarWidgetLayout> Items => registrationOrder.Select(effectiveLayout)
+                                                                          .GroupBy(item => item.Group)
+                                                                          .OrderBy(group => group.Key)
+                                                                          .SelectMany(orderGroup)
+                                                                          .ToArray();
+
+        private IEnumerable<ToolbarWidgetLayout> orderGroup(IGrouping<ToolbarGroup, ToolbarWidgetLayout> group)
+        {
+            if (group.Any(item => item.Index != int.MaxValue))
+                return group.OrderBy(item => item.Index);
+
+            return group.Select((item, index) => (Item: item, Position: definitions[item.Id].DefaultIndex ?? index))
+                        .OrderBy(entry => entry.Position)
+                        .ThenByDescending(entry => definitions[entry.Item.Id].DefaultIndex.HasValue)
+                        .Select(entry => entry.Item);
+        }
+
+        private ToolbarWidgetLayout effectiveLayout(ToolbarWidgetDefinition definition)
+            => overrides.GetValueOrDefault(definition.Id) ?? new ToolbarWidgetLayout(definition.Id, definition.Group, int.MaxValue, true);
 
         internal void Register(ToolbarWidgetDefinition definition)
         {

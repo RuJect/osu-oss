@@ -15,6 +15,7 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
+using osu.Framework.Logging;
 using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Backdrops;
@@ -343,8 +344,16 @@ namespace osu.Game.Overlays.Toolbar
 
             foreach (string id in widgets.Keys.Where(id => !definitions.ContainsKey(id)).ToArray())
             {
-                widgets[id].Dispose();
+                var removedWidget = widgets[id];
                 widgets.Remove(id);
+                try
+                {
+                    removedWidget.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    Logger.Error(exception, $"Failed to dispose toolbar widget '{id}'.");
+                }
             }
 
             var items = WidgetLayout.Items;
@@ -371,7 +380,14 @@ namespace osu.Game.Overlays.Toolbar
                         break;
                 }
 
-                definition.UpdateLayout?.Invoke(drawable, context);
+                try
+                {
+                    definition.UpdateLayout?.Invoke(drawable, context);
+                }
+                catch (Exception exception)
+                {
+                    Logger.Error(exception, $"Failed to update toolbar widget '{item.Id}'.");
+                }
                 if (!item.Visible)
                 {
                     hiddenWidgets.Add(drawable);
