@@ -103,16 +103,35 @@ namespace osu.Game.Tests.Online.Server
             })));
         }
 
-        [Test]
-        public void TestBuiltInEndpointCannotBeRegisteredUnderAnotherId()
+        [TestCase("https://g0v0.top")]
+        [TestCase("https://G0V0.TOP.:8443/api")]
+        [TestCase("https://api.g0v0.top.")]
+        public void TestBuiltInEndpointCannotBeRegisteredUnderAnotherId(string apiUrl)
         {
             var registry = ServerRegistry.CreateDefault();
 
             Assert.Throws<InvalidOperationException>(() => registry.Register(ServerFactory.Create(new ServerProfile
             {
                 Id = "g0v0-mirror",
-                APIUrl = new G0v0Server().Endpoints.APIUrl,
+                APIUrl = apiUrl,
+                RequiresIntegrityMode = false,
             })));
+            Assert.That(registry.GetServer("g0v0-mirror"), Is.Null);
+        }
+
+        [Test]
+        public void TestSeparateDomainCanBeRegistered()
+        {
+            var registry = ServerRegistry.CreateDefault();
+            var server = ServerFactory.Create(new ServerProfile
+            {
+                Id = "custom",
+                APIUrl = "https://not-g0v0.top.",
+            });
+
+            registry.Register(server);
+
+            Assert.That(registry.GetServer("custom"), Is.SameAs(server));
         }
 
         [Test]
@@ -136,7 +155,7 @@ namespace osu.Game.Tests.Online.Server
                 new ServerProfile
                 {
                     Id = "g0v0-mirror",
-                    APIUrl = new G0v0Server().Endpoints.APIUrl,
+                    APIUrl = "https://g0v0.top.",
                 },
             });
 

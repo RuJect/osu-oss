@@ -197,7 +197,7 @@ namespace osu.Game.API.Server
             foreach (string? url in urls)
             {
                 if (!string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
-                    yield return uri.Host;
+                    yield return uri.IdnHost.TrimEnd('.');
             }
 
             if (endpoints.TrustedAssetHosts == null)
@@ -206,7 +206,7 @@ namespace osu.Game.API.Server
             foreach (string host in endpoints.TrustedAssetHosts)
             {
                 if (!string.IsNullOrWhiteSpace(host))
-                    yield return host;
+                    yield return host.TrimEnd('.');
             }
         }
 
