@@ -34,6 +34,30 @@ namespace osu.Game.Tests.Database
         }
 
         [Test]
+        public void TestBuiltInRulesetsOnly()
+        {
+            RunTestWithRealm((realm, storage) =>
+            {
+                LoadTestRuleset.HasImplementations = true;
+                LoadTestRuleset.Version = Ruleset.CURRENT_RULESET_API_VERSION;
+                LoadTestRuleset.OnlineID = -1;
+
+                var customRuleset = new LoadTestRuleset();
+                realm.Write(r => r.Add(customRuleset.RulesetInfo.Clone()));
+
+                using (var restrictedStore = new RealmRulesetStore(realm, storage, allowCustomRulesets: false))
+                {
+                    Assert.That(restrictedStore.AvailableRulesets.Select(r => r.ShortName),
+                        Is.EquivalentTo(new[] { "osu", "taiko", "fruits", "mania" }));
+                    Assert.That(realm.Run(r => r.Find<RulesetInfo>(customRuleset.ShortName)!.Available), Is.False);
+                }
+
+                using var normalStore = new RealmRulesetStore(realm, storage);
+                Assert.That(normalStore.GetRuleset(customRuleset.ShortName), Is.Not.Null);
+            });
+        }
+
+        [Test]
         public void TestCreateStoreTwiceDoesntAddRulesetsAgain()
         {
             RunTestWithRealm((realm, storage) =>
