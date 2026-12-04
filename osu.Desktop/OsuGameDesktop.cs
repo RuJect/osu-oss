@@ -123,6 +123,8 @@ namespace osu.Desktop
 
         public static bool IsPackageManaged => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OSU_EXTERNAL_UPDATE_PROVIDER"));
 
+        protected override ReleaseStream DefaultReleaseStream => VelopackUpdateManager.IsNightlyVersion(Version) ? ReleaseStream.Tachyon : ReleaseStream.Lazer;
+
         protected override UpdateManager CreateUpdateManager()
         {
             // If this is the first time we've run the game, ie it is being installed,
@@ -131,7 +133,7 @@ namespace osu.Desktop
             // This ensures that if a user is trying to recover from a failed startup, it will keep them
             // on the stream which is imminently being reinstalled.
             if (IsFirstRun)
-                LocalConfig.SetValue(OsuSetting.ReleaseStream, Version.Contains("-tachyon") ? ReleaseStream.Tachyon : ReleaseStream.Lazer);
+                LocalConfig.SetValue(OsuSetting.ReleaseStream, DefaultReleaseStream);
 
             if (IsPackageManaged)
                 return new NoActionUpdateManager();

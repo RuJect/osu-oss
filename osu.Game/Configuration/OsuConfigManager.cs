@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using osu.Framework;
 using osu.Framework.Bindables;
 using osu.Framework.Configuration;
@@ -30,8 +31,8 @@ namespace osu.Game.Configuration
 {
     public class OsuConfigManager : IniConfigManager<OsuSetting>, IGameplaySettings
     {
-        public OsuConfigManager(Storage storage)
-            : base(storage)
+        public OsuConfigManager(Storage storage, ReleaseStream defaultReleaseStream = ReleaseStream.Lazer)
+            : base(storage, new Dictionary<OsuSetting, object> { [OsuSetting.ReleaseStream] = defaultReleaseStream })
         {
         }
 

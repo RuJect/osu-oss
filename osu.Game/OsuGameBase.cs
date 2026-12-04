@@ -204,6 +204,8 @@ namespace osu.Game
         /// </summary>
         protected virtual Edges SafeAreaOverrideEdges => Edges.None;
 
+        protected virtual ReleaseStream DefaultReleaseStream => ReleaseStream.Lazer;
+
         protected OsuConfigManager LocalConfig { get; private set; }
 
         /// <summary>
@@ -910,8 +912,8 @@ namespace osu.Game
             Storage ??= host.Storage;
 
             LocalConfig ??= DebugUtils.IsDebugBuild
-                ? new DevelopmentOsuConfigManager(Storage)
-                : new OsuConfigManager(Storage);
+                ? new DevelopmentOsuConfigManager(Storage, DefaultReleaseStream)
+                : new OsuConfigManager(Storage, DefaultReleaseStream);
 
             if (Storage is OsuStorage { SpecialStorageRoot: not null })
                 SpecialStorage.MigrateLegacyStorage(host, SpecialStorage.GetRoot(Storage), Storage.GetFullPath(string.Empty));
