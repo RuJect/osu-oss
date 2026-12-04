@@ -151,9 +151,51 @@ jobs:
           path: tools/osu-deploy/releases/*
           if-no-files-found: error
 
+  build-android:
+    name: Build android-arm64 debug APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Android workload and SDK packages
+        run: |
+          dotnet workload install android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+
+      - name: Build and sign debug APK
+        run: |
+          dotnet build osu.Android/osu.Android.csproj -c Debug -r android-arm64 \
+            -t:SignAndroidPackage -p:AndroidPackageFormats=apk -p:ApplicationDisplayVersion="$VERSION"
+          mkdir -p android-release
+          cp osu.Android/bin/Debug/net10.0-android/android-arm64/sh.ppy.osulazer-Signed.apk \
+            android-release/osuoss-android-arm64-debug.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: osuoss-android-arm64
+          path: android-release/osuoss-android-arm64-debug.apk
+          if-no-files-found: error
+
   publish:
     name: Publish GitHub release
-    needs: [prepare, build]
+    needs: [prepare, build, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
