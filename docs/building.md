@@ -42,6 +42,8 @@ dotnet workload install android
 dotnet build osu.Android/osu.Android.csproj -c Debug -t:SignAndroidPackage -p:AndroidPackageFormats=apk
 ```
 
-The debug-signed APK is under `osu.Android/bin/Debug/`. CI makes it available as the `osuoss-android-arm64-debug` artifact. This ARM64 build does not use or bundle auth blobs. It is an Actions artifact, not a release or a supported login build.
+The debug-signed APK is under `osu.Android/bin/Debug/`. CI makes it available as the `osuoss-android-arm64-debug` artifact. GitHub releases and nightly prereleases also include `osuoss-android-arm64-debug.apk` alongside the desktop downloads. The ARM64 APK does not use or bundle auth blobs and is not a supported login build.
+
+The APK is for manual installation. A debug signing key can differ between builds, so Android may require uninstalling an existing build before installing a newer APK. Back up any local data before uninstalling.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for where to send changes.

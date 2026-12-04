@@ -50,3 +50,7 @@ for rid, channel, installer_suffix, installer_name in platforms:
         (output / "RELEASES").write_text(
             "{SHA1} {FileName} {Size}".format(**package), encoding="utf-8-sig"
         )
+
+# Android is a standalone APK, not a Velopack package with an update feed.
+apk_name = "osuoss-android-arm64-debug.apk"
+shutil.move(builds / "osuoss-android-arm64" / apk_name, output / apk_name)
