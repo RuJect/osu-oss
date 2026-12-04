@@ -152,6 +152,16 @@ jobs:
       - name: Compile
         run: dotnet build -c Debug osu.Android.slnf
 
+      - name: Package Android APK
+        run: dotnet build osu.Android/osu.Android.csproj -c Debug -t:SignAndroidPackage -p:AndroidPackageFormats=apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: osuoss-android-arm64-debug
+          path: osu.Android/bin/Debug/**/*-Signed.apk
+          if-no-files-found: error
+
   build-only-ios:
     name: Build only (iOS)
     runs-on: xcode-27
