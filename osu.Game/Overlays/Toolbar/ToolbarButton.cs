@@ -186,6 +186,12 @@ namespace osu.Game.Overlays.Toolbar
         /// </summary>
         protected virtual void UpdateLayout()
         {
+            // The clickable content is sized at load time and must follow later orientation changes.
+            Content.AutoSizeAxes = Axes.None;
+            Content.RelativeSizeAxes = Vertical ? Axes.Both : Axes.Y;
+            Content.Size = Vertical ? Vector2.One : new Vector2(0, 1);
+            Content.AutoSizeAxes = Vertical ? Axes.None : Axes.X;
+
             if (Vertical)
             {
                 AutoSizeAxes = Axes.None;

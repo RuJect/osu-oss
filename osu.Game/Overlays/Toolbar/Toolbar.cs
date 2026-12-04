@@ -5,9 +5,11 @@
 
 using System;
 using System.Linq;
+using System.Threading;
 using System.Collections.Generic;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
+using osu.Framework.Development;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Colour;
@@ -16,6 +18,8 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
 using osu.Framework.Logging;
+using osu.Framework.Platform;
+using osu.Framework.Threading;
 using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Backdrops;
@@ -40,6 +44,8 @@ namespace osu.Game.Overlays.Toolbar
         private bool hiddenByUser;
 
         private bool suppressedByScreen;
+        private volatile bool disposed;
+        private Scheduler updateScheduler;
 
         public Action OnHome;
 
@@ -152,8 +158,9 @@ namespace osu.Game.Overlays.Toolbar
         private Bindable<RulesetInfo> ruleset { get; set; }
 
         [BackgroundDependencyLoader(true)]
-        private void load(OsuGame osuGame)
+        private void load(OsuGame osuGame, GameHost host)
         {
+            updateScheduler = host.UpdateThread.Scheduler;
             HoverInterceptor interceptor;
 
             Children = new Drawable[]
@@ -206,19 +213,35 @@ namespace osu.Game.Overlays.Toolbar
         private void registerBuiltIn(string id, string name, ToolbarGroup group, Func<Drawable> create)
             => WidgetLayout.Register(new ToolbarWidgetDefinition($"builtin:{id}", name, group, _ => create()));
 
-        /// <summary>Registers a widget on the update thread. Dispose the returned handle on that thread to unregister it.</summary>
+        /// <summary>Registers a widget on the update thread. The returned handle can be disposed from any thread.</summary>
         public IDisposable RegisterWidget(ToolbarWidgetDefinition definition)
         {
             WidgetLayout.Register(definition);
-            return new WidgetRegistration(WidgetLayout, definition.Id);
+            return new WidgetRegistration(this, definition.Id);
+        }
+
+        private void unregisterWidget(string id)
+        {
+            if (disposed)
+                return;
+
+            if (!ThreadSafety.IsUpdateThread && updateScheduler != null)
+            {
+                // A plugin can be disposed after the game loop exits. In that case the
+                // toolbar's disposal releases its children without running this callback.
+                updateScheduler.Add(() => unregisterWidget(id));
+                return;
+            }
+
+            WidgetLayout.Remove(id);
         }
 
         private sealed class WidgetRegistration : IDisposable
         {
-            private ToolbarLayout owner;
+            private Toolbar owner;
             private readonly string id;
 
-            public WidgetRegistration(ToolbarLayout owner, string id)
+            public WidgetRegistration(Toolbar owner, string id)
             {
                 this.owner = owner;
                 this.id = id;
@@ -226,9 +249,7 @@ namespace osu.Game.Overlays.Toolbar
 
             public void Dispose()
             {
-                var layout = owner;
-                owner = null;
-                layout?.Remove(id);
+                Interlocked.Exchange(ref owner, null)?.unregisterWidget(id);
             }
         }
 
@@ -768,6 +789,7 @@ namespace osu.Game.Overlays.Toolbar
         {
             if (isDisposing)
             {
+                disposed = true;
                 WidgetLayout.Changed -= rebuildWidgets;
                 foreach (var widget in widgets.Values.Where(widget => widget.Parent == null))
                     widget.Dispose();
