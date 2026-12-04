@@ -5,6 +5,7 @@
 
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
@@ -42,8 +43,6 @@ namespace osu.Game.Overlays.Toolbar
         public Action OnHome;
 
         private ToolbarUserButton userButton;
-        private ToolbarRulesetSelector rulesetSelector;
-        private ToolbarClock clock;
 
         private Container layout;
         private Container leftButtons;
@@ -59,7 +58,13 @@ namespace osu.Game.Overlays.Toolbar
 
         private ToolbarPosition placement = ToolbarPosition.Top;
         private bool inverted;
-        private bool flowOrderInverted;
+        private FillFlowContainer centerFlow;
+        private OsuScrollContainer centerScroll;
+        private OsuScrollContainer leftScroll;
+        private OsuScrollContainer rightScroll;
+        private readonly Container hiddenWidgets = new Container { Alpha = 0 };
+        private readonly Dictionary<string, Drawable> widgets = new Dictionary<string, Drawable>();
+        public ToolbarLayout WidgetLayout { get; } = new ToolbarLayout();
 
         private Bindable<ToolbarPosition> placementBindable;
         private Bindable<bool> invertBindable;
@@ -142,86 +147,36 @@ namespace osu.Game.Overlays.Toolbar
                 }
             };
 
-            var settingsButton = new ToolbarSettingsButton();
-            var homeButton = new ToolbarHomeButton
+            leftButtons = createEdgeGroup(out leftFlow);
+            rightButtons = createEdgeGroup(out rightFlow);
+            rulesetContainer = new Container { Name = "Toolbar centre" };
+            centerFlow = new FillFlowContainer();
+            registerBuiltIn("settings", "Settings", ToolbarGroup.Start, () => new ToolbarSettingsButton());
+            registerBuiltIn("home", "Home", ToolbarGroup.Start, () => new ToolbarHomeButton { Action = () => OnHome?.Invoke() });
+            registerBuiltIn("rulesets", "Rulesets", ToolbarGroup.Center, () =>
             {
-                Action = () => OnHome?.Invoke()
-            };
-
-            leftButtons = new Container
-            {
-                Name = "Left buttons",
-                Depth = float.MinValue,
-                Children = new Drawable[]
-                {
-                    new Box
-                    {
-                        Colour = background.UsesGlass ? Color4.Transparent : background.BackgroundColour,
-                        RelativeSizeAxes = Axes.Both,
-                    },
-                    leftFlow = new FillFlowContainer
-                    {
-                        Direction = FillDirection.Horizontal,
-                        RelativeSizeAxes = Axes.Y,
-                        AutoSizeAxes = Axes.X,
-                        Children = new Drawable[]
-                        {
-                            settingsButton,
-                            homeButton,
-                        },
-                    },
-                }
-            };
-
-            rulesetContainer = new Container
-            {
-                Name = "Ruleset selector",
-            };
-
-            rightButtons = new Container
-            {
-                Name = "Right buttons",
-                Children = new Drawable[]
-                {
-                    new Box
-                    {
-                        Colour = background.UsesGlass ? Color4.Transparent : background.BackgroundColour,
-                        RelativeSizeAxes = Axes.Both,
-                    },
-                    rightFlow = new FillFlowContainer
-                    {
-                        Anchor = Anchor.TopRight,
-                        Origin = Anchor.TopRight,
-                        Direction = FillDirection.Horizontal,
-                        RelativeSizeAxes = Axes.Y,
-                        AutoSizeAxes = Axes.X,
-                        Children = new Drawable[]
-                        {
-                            new ToolbarNewsButton(),
-                            new ToolbarChangelogButton(),
-                            new ToolbarWikiButton(),
-                            new ToolbarRankingsButton(),
-                            new ToolbarBeatmapListingButton(),
-                            new ToolbarChatButton(),
-                            new ToolbarSocialButton(),
-                            new ToolbarMusicButton(),
-                            //new ToolbarButton
-                            //{
-                            //    Icon = FontAwesome.Solid.search
-                            //},
-                            userButton = new ToolbarUserButton(),
-                            clock = new ToolbarClock(),
-                            new ToolbarNotificationButton(),
-                        }
-                    },
-                }
-            };
+                var rulesetSelector = new ToolbarRulesetSelector();
+                rulesetSelector.Current.BindTo(ruleset);
+                return rulesetSelector;
+            });
+            registerBuiltIn("news", "News", ToolbarGroup.End, () => new ToolbarNewsButton());
+            registerBuiltIn("changelog", "Changelog", ToolbarGroup.End, () => new ToolbarChangelogButton());
+            registerBuiltIn("wiki", "Wiki", ToolbarGroup.End, () => new ToolbarWikiButton());
+            registerBuiltIn("rankings", "Rankings", ToolbarGroup.End, () => new ToolbarRankingsButton());
+            registerBuiltIn("beatmaps", "Beatmaps", ToolbarGroup.End, () => new ToolbarBeatmapListingButton());
+            registerBuiltIn("chat", "Chat", ToolbarGroup.End, () => new ToolbarChatButton());
+            registerBuiltIn("social", "Social", ToolbarGroup.End, () => new ToolbarSocialButton());
+            registerBuiltIn("music", "Music", ToolbarGroup.End, () => new ToolbarMusicButton());
+            registerBuiltIn("user", "User", ToolbarGroup.End, () => userButton = new ToolbarUserButton());
+            registerBuiltIn("clock", "Clock", ToolbarGroup.End, () => new ToolbarClock());
+            registerBuiltIn("notifications", "Notifications", ToolbarGroup.End, () => new ToolbarNotificationButton());
 
             layout.Children = new Drawable[]
             {
                 leftButtons,
                 rulesetContainer,
                 rightButtons,
+                hiddenWidgets,
             };
 
             ((IBindable<bool>)background.ShowGradient).BindTo(interceptor.ReceivedHover);
@@ -230,9 +185,56 @@ namespace osu.Game.Overlays.Toolbar
                 OverlayActivationMode.BindTo(osuGame.OverlayActivationMode);
         }
 
+        private Container createEdgeGroup(out FillFlowContainer flow)
+        {
+            flow = new FillFlowContainer();
+            return new Container
+            {
+                Children = new Drawable[]
+                {
+                    new Box
+                    {
+                        Colour = background.UsesGlass ? Color4.Transparent : background.BackgroundColour,
+                        RelativeSizeAxes = Axes.Both,
+                    },
+                },
+            };
+        }
+
+        private void registerBuiltIn(string id, string name, ToolbarGroup group, Func<Drawable> create)
+            => WidgetLayout.Register(new ToolbarWidgetDefinition($"builtin:{id}", name, group, _ => create()));
+
+        /// <summary>Registers a widget on the update thread. Dispose the returned handle on that thread to unregister it.</summary>
+        public IDisposable RegisterWidget(ToolbarWidgetDefinition definition)
+        {
+            WidgetLayout.Register(definition);
+            return new WidgetRegistration(WidgetLayout, definition.Id);
+        }
+
+        private sealed class WidgetRegistration : IDisposable
+        {
+            private ToolbarLayout owner;
+            private readonly string id;
+
+            public WidgetRegistration(ToolbarLayout owner, string id)
+            {
+                this.owner = owner;
+                this.id = id;
+            }
+
+            public void Dispose()
+            {
+                var layout = owner;
+                owner = null;
+                layout?.Remove(id);
+            }
+        }
+
         protected override void LoadComplete()
         {
             base.LoadComplete();
+
+            WidgetLayout.Changed += rebuildWidgets;
 
             if (specialConfig != null)
             {
@@ -300,15 +302,9 @@ namespace osu.Game.Overlays.Toolbar
             // to and reverses the button order within each group (the framework does not support relocating
             // already-loaded drawables between containers).
             leftButtons.AutoSizeAxes = Axes.None;
-            leftButtons.RelativeSizeAxes = vertical ? Axes.X : Axes.Y;
-            setRelativeSizeToFill(leftButtons, vertical);
-            leftButtons.AutoSizeAxes = vertical ? Axes.Y : Axes.X;
             leftButtons.Anchor = leftButtons.Origin = Anchor.TopLeft;
 
             rightButtons.AutoSizeAxes = Axes.None;
-            rightButtons.RelativeSizeAxes = vertical ? Axes.X : Axes.Y;
-            setRelativeSizeToFill(rightButtons, vertical);
-            rightButtons.AutoSizeAxes = vertical ? Axes.Y : Axes.X;
             rightButtons.Anchor = rightButtons.Origin = Anchor.TopLeft;
 
             leftFlow.AutoSizeAxes = Axes.None;
@@ -325,48 +321,68 @@ namespace osu.Game.Overlays.Toolbar
             setRelativeSizeToFill(rightFlow, vertical);
             rightFlow.AutoSizeAxes = vertical ? Axes.Y : Axes.X;
 
-            applyFlowOrder();
-
-            // Background gradient.
             background.SetPlacement(placement);
-
-            // Ruleset selector (recreated as its scroll direction cannot change at runtime).
             applyRulesetContainer(vertical);
             updateRulesetGradient(vertical);
-            rulesetSelector.SetPlacement(placement);
-            rulesetSelector.SetInverted(inverted);
-
-            // Buttons.
-            foreach (var button in leftFlow.Children.OfType<ToolbarButton>())
-                button.SetPlacement(placement);
-            foreach (var button in rightFlow.Children.OfType<ToolbarButton>())
-                button.SetPlacement(placement);
-
-            clock.SetPlacement(placement);
+            rebuildWidgets();
 
             if (State.Value == Visibility.Visible)
                 PopIn();
         }
 
-        private void applyFlowOrder()
+        private void rebuildWidgets()
         {
-            if (flowOrderInverted == inverted)
-                return;
+            var definitions = WidgetLayout.Definitions.ToDictionary(definition => definition.Id);
+            var context = new ToolbarLayoutContext(placement, isVertical ? ToolbarOrientation.Vertical : ToolbarOrientation.Horizontal, inverted);
+            leftFlow.Clear(false);
+            centerFlow.Clear(false);
+            hiddenWidgets.Clear(false);
+            rightFlow.Clear(false);
 
-            flowOrderInverted = inverted;
+            foreach (string id in widgets.Keys.Where(id => !definitions.ContainsKey(id)).ToArray())
+            {
+                widgets[id].Dispose();
+                widgets.Remove(id);
+            }
 
-            reverseChildren(leftFlow);
-            reverseChildren(rightFlow);
-        }
+            var items = WidgetLayout.Items;
+            foreach (var item in inverted ? items.Reverse() : items)
+            {
+                if (!item.Visible && !item.Id.StartsWith("builtin:", StringComparison.Ordinal))
+                    continue;
 
-        private static void reverseChildren(Container<Drawable> container)
-        {
-            var children = container.Children.ToArray();
+                var definition = definitions[item.Id];
+                if (!widgets.TryGetValue(item.Id, out Drawable drawable))
+                    widgets.Add(item.Id, drawable = definition.Create(context));
 
-            container.Clear(false);
+                switch (drawable)
+                {
+                    case ToolbarButton button:
+                        button.SetPlacement(placement);
+                        break;
+                    case ToolbarClock toolbarClock:
+                        toolbarClock.SetPlacement(placement);
+                        break;
+                    case ToolbarRulesetSelector selector:
+                        selector.SetPlacement(placement);
+                        selector.SetInverted(inverted);
+                        break;
+                }
 
-            for (int i = children.Length - 1; i >= 0; i--)
-                container.Add(children[i]);
+                definition.UpdateLayout?.Invoke(drawable, context);
+                if (!item.Visible)
+                {
+                    hiddenWidgets.Add(drawable);
+                    continue;
+                }
+
+                (item.Group switch
+                {
+                    ToolbarGroup.Start => leftFlow,
+                    ToolbarGroup.End => rightFlow,
+                    _ => centerFlow
+                }).Add(drawable);
+            }
         }
 
         private static void setRelativeSizeToFill(Drawable drawable, bool vertical)
@@ -380,36 +396,47 @@ namespace osu.Game.Overlays.Toolbar
 
         private void updateGroupPositions()
         {
-            if (isVertical)
+            if (leftScroll == null)
+                return;
+
+            float length = isVertical ? DrawHeight : DrawWidth;
+            float startLength = isVertical ? leftFlow.DrawHeight : leftFlow.DrawWidth;
+            float endLength = isVertical ? rightFlow.DrawHeight : rightFlow.DrawWidth;
+            float scale = startLength + endLength > length ? length / (startLength + endLength) : 1;
+            startLength *= scale;
+            endLength *= scale;
+
+            setGroupBounds(leftButtons, inverted ? length - startLength : 0, startLength);
+            setGroupBounds(rightButtons, inverted ? 0 : length - endLength, endLength);
+            setGroupBounds(rulesetContainer, inverted ? endLength : startLength, Math.Max(0, length - startLength - endLength));
+
+            leftScroll.Masking = rightScroll.Masking = scale < 1;
+        }
+
+        private void setGroupBounds(Container group, float offset, float length)
+        {
+            group.Position = isVertical ? new Vector2(0, offset) : new Vector2(offset, 0);
+            group.Size = isVertical ? new Vector2(DrawWidth, length) : new Vector2(length, DrawHeight);
+        }
+
+        private OsuScrollContainer replaceEdgeScroll(Container group, OsuScrollContainer scroll, FillFlowContainer flow, bool vertical)
+        {
+            if (scroll != null)
             {
-                Container top = inverted ? rightButtons : leftButtons;
-                Container bottom = inverted ? leftButtons : rightButtons;
-
-                top.X = 0;
-                top.Y = 0;
-                bottom.X = 0;
-                bottom.Y = top.DrawHeight + Math.Max(0, DrawHeight - top.DrawHeight - bottom.DrawHeight);
-
-                rulesetContainer.X = 0;
-                rulesetContainer.Y = top.DrawHeight;
-                rulesetContainer.Width = DrawWidth;
-                rulesetContainer.Height = Math.Max(0, bottom.Y - top.DrawHeight);
+                scroll.Remove(flow, false);
+                group.Remove(scroll, true);
             }
-            else
+
+            var replacement = new OsuScrollContainer(vertical ? Direction.Vertical : Direction.Horizontal)
             {
-                Container left = inverted ? rightButtons : leftButtons;
-                Container right = inverted ? leftButtons : rightButtons;
+                RelativeSizeAxes = Axes.Both,
+                ScrollbarVisible = false,
+                Masking = false,
+                Child = flow,
+            };
 
-                left.X = 0;
-                left.Y = 0;
-                right.X = left.DrawWidth + Math.Max(0, DrawWidth - left.DrawWidth - right.DrawWidth);
-                right.Y = 0;
-
-                rulesetContainer.X = left.DrawWidth;
-                rulesetContainer.Y = 0;
-                rulesetContainer.Width = Math.Max(0, right.X - left.DrawWidth);
-                rulesetContainer.Height = DrawHeight;
-            }
+            group.Add(replacement);
+            return replacement;
         }
 
         private void applyRulesetContainer(bool vertical)
@@ -418,20 +445,25 @@ namespace osu.Game.Overlays.Toolbar
             if (rulesetBuilt && rulesetVertical == vertical)
                 return;
 
+            leftScroll = replaceEdgeScroll(leftButtons, leftScroll, leftFlow, vertical);
+            rightScroll = replaceEdgeScroll(rightButtons, rightScroll, rightFlow, vertical);
+            centerScroll?.Remove(centerFlow, false);
             rulesetContainer.Clear(true);
+            centerFlow.AutoSizeAxes = Axes.None;
+            centerFlow.Direction = vertical ? FillDirection.Vertical : FillDirection.Horizontal;
+            centerFlow.RelativeSizeAxes = vertical ? Axes.X : Axes.Y;
+            setRelativeSizeToFill(centerFlow, vertical);
+            centerFlow.AutoSizeAxes = vertical ? Axes.Y : Axes.X;
 
-            rulesetSelector = new ToolbarRulesetSelector();
-            rulesetSelector.Current.BindTo(ruleset);
-
-            var scroll = new OsuScrollContainer(vertical ? Direction.Vertical : Direction.Horizontal)
+            centerScroll = new OsuScrollContainer(vertical ? Direction.Vertical : Direction.Horizontal)
             {
                 ScrollbarVisible = false,
                 RelativeSizeAxes = Axes.Both,
                 Masking = false,
-                Children = new Drawable[] { rulesetSelector },
+                Child = centerFlow,
             };
 
-            rulesetContainer.Add(scroll);
+            rulesetContainer.Add(centerScroll);
             rulesetContainer.Add(rulesetGradient = new Box
             {
                 Width = vertical ? 1 : 50,
@@ -636,7 +668,7 @@ namespace osu.Game.Overlays.Toolbar
 
         protected override void PopOut()
         {
-            userButton.StateContainer?.Hide();
+            userButton?.StateContainer?.Hide();
 
             switch (placement)
             {
@@ -664,6 +696,12 @@ namespace osu.Game.Overlays.Toolbar
         {
             if (OverlayActivationMode.Value == OverlayActivation.Disabled)
                 return false;
+
+            foreach (var button in hiddenWidgets.Children.OfType<ToolbarButton>())
+            {
+                if (button.OnPressed(e))
+                    return true;
+            }
 
             switch (e.Action)
             {
