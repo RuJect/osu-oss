@@ -47,14 +47,21 @@ namespace osu.Game.API.Plugins
 
         public PluginContext(ApiServices services, PluginEventService events, SchedulerService scheduler,
                              PluginLogger logger, PluginManifest manifest, Storage? configStorage = null)
+            : this(services, events, scheduler, logger, manifest, null, configStorage)
+        {
+        }
+
+        internal PluginContext(ApiServices services, PluginEventService events, SchedulerService scheduler,
+                               PluginLogger logger, PluginManifest manifest, ToolbarWidgetService? toolbar, Storage? configStorage = null)
         {
             Services = services;
             Events = events;
             Scheduler = scheduler;
             Logger = logger;
             Manifest = manifest;
-            if (services.Game?.Toolbar is { } toolbar)
-                Toolbar = new ToolbarWidgetService(toolbar, manifest.Id);
+            Toolbar = toolbar;
+            if (Toolbar == null && services.Game?.Toolbar is { } gameToolbar)
+                Toolbar = new ToolbarWidgetService(gameToolbar, manifest.Id);
             this.configStorage = configStorage;
         }
 
