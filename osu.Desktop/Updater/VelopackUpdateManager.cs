@@ -12,7 +12,6 @@ using osu.Game.Overlays;
 using osu.Game.Overlays.Notifications;
 using osu.Game.Screens.Play;
 using Velopack;
-using Velopack.Sources;
 using UpdateManager = osu.Game.Updater.UpdateManager;
 
 namespace osu.Desktop.Updater
@@ -31,6 +30,9 @@ namespace osu.Desktop.Updater
         private bool isInGameplay => localUserInfo?.PlayingState.Value != LocalUserPlayingState.NotPlaying;
 
         private ScheduledDelegate? scheduledBackgroundCheck;
+
+        internal static bool IsNightlyVersion(string version) => version.Contains("-nightly.", StringComparison.OrdinalIgnoreCase)
+                                                                 || version.EndsWith("-tachyon", StringComparison.OrdinalIgnoreCase);
 
         private void scheduleNextUpdateCheck()
         {
@@ -55,10 +57,10 @@ namespace osu.Desktop.Updater
 
             try
             {
-                IUpdateSource updateSource = new GithubSource(@"https://github.com/RuJect/osu-oss", null, ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon);
-                Velopack.UpdateManager updateManager = new Velopack.UpdateManager(updateSource, new UpdateOptions
+                bool includePrereleases = ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon;
+                var updateManager = new Velopack.UpdateManager(new OsuOssGithubSource(includePrereleases), new UpdateOptions
                 {
-                    AllowVersionDowngrade = true
+                    AllowVersionDowngrade = !includePrereleases && IsNightlyVersion(game.Version)
                 });
 
                 UpdateInfo? update = await updateManager.CheckForUpdatesAsync().ConfigureAwait(false);
