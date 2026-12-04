@@ -4,6 +4,7 @@
 using osu.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Localisation;
 using osu.Framework.Platform;
 using osu.Game.IO;
@@ -41,10 +42,17 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
             if (game?.IntegrityModeActive == true)
             {
-                Add(new SettingsNote
+                Add(new Container
                 {
                     RelativeSizeAxes = Axes.X,
-                    Current = { Value = new SettingsNote.Data("Plugins are unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
+                    AutoSizeAxes = Axes.Y,
+                    Padding = SettingsPanel.CONTENT_PADDING,
+                    Child = new SettingsNote
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        Margin = new MarginPadding { Top = -SettingsSection.ITEM_SPACING_V2 },
+                        Current = { Value = new SettingsNote.Data("Plugins are unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
+                    },
                 });
             }
         }

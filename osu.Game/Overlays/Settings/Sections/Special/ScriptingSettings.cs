@@ -28,9 +28,11 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             Bindable<bool> scriptingEnabled = config.GetBindable<bool>(SpecialSetting.ScriptingEnabled);
             Bindable<bool> allowClrAccess = config.GetBindable<bool>(SpecialSetting.AllowClrAccess);
 
+            SettingsItemV2 scriptingEnabledItem;
+
             AddRange(new Drawable[]
             {
-                new SettingsItemV2(new FormCheckBox
+                scriptingEnabledItem = new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Enable JavaScript scripting",
                     HintText = "Allow scripts to run. Turning this off stops any running scripts.",
@@ -62,11 +64,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 scriptingEnabled.Disabled = true;
                 allowClrAccess.Disabled = true;
 
-                Add(new SettingsNote
-                {
-                    RelativeSizeAxes = Axes.X,
-                    Current = { Value = new SettingsNote.Data("Scripting is unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
-                });
+                scriptingEnabledItem.Note.Value = new SettingsNote.Data("Scripting is unavailable in Integrity Mode.", SettingsNote.Type.Informational);
             }
         }
 

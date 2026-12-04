@@ -7,6 +7,7 @@ using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterfaceV2;
@@ -66,6 +67,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             var integrityNote = new SettingsNote
             {
                 RelativeSizeAxes = Axes.X,
+                Margin = new MarginPadding { Top = -SettingsSection.ITEM_SPACING_V2 },
             };
 
             selectedServer.BindValueChanged(e => integrityNote.Current.Value = e.NewValue?.Capabilities.RequiresIntegrityMode == true
@@ -75,7 +77,13 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             Children = new Drawable[]
             {
                 item,
-                integrityNote,
+                new Container
+                {
+                    RelativeSizeAxes = Axes.X,
+                    AutoSizeAxes = Axes.Y,
+                    Padding = SettingsPanel.CONTENT_PADDING,
+                    Child = integrityNote,
+                },
             };
         }
     }
