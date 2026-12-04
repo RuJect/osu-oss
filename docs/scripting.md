@@ -18,3 +18,19 @@ To edit scripts outside the client, use **Open scripts folder**. Save files in `
 - [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js)
 
 **Allow scripts to use .NET (CLR)** makes .NET types available to scripts. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. For scripts distributed as part of a plugin, see the [plugin package layout](plugins.md).
+
+### Toolbar buttons
+
+```js
+const button = osu.ui.toolbarButton("status", "Status", () => console.log("clicked"), {
+    group: "End",
+    index: 0,
+});
+button.setLabel("Ready");
+button.move("Start", 0);
+button.setVisible(true);
+```
+
+The groups are `Start`, `Center`, and `End`. A registered button keeps its
+script running so that it can receive clicks. Call `button.dispose()` to
+remove it early. Stopping the script also removes its buttons.

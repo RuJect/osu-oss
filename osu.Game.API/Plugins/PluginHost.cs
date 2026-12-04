@@ -167,6 +167,7 @@ namespace osu.Game.API.Plugins
             if (!loaded.Remove(entry))
                 return;
 
+            entry.Context.Toolbar?.Dispose();
             events.Publish(new PluginUnloadingEvent(entry.Manifest));
 
             // Remove patches before the plugin is torn down so no game code can call into it while unloading.
@@ -291,6 +292,7 @@ namespace osu.Game.API.Plugins
         private void fail(LoadedPlugin entry, Exception e)
         {
             entry.State = PluginState.Error;
+            entry.Context.Toolbar?.Dispose();
 
             try
             {

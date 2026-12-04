@@ -203,7 +203,7 @@ namespace osu.Game.API.Scripting
         }
 
         private bool isIdle(ScriptInstance instance)
-            => !instance.Scheduler.HasPendingCallbacks && !services.Events.HasSubscriptions(instance);
+            => instance.ToolbarButtonCount == 0 && !instance.Scheduler.HasPendingCallbacks && !services.Events.HasSubscriptions(instance);
 
         private static Exception moduleException(ModuleImportOperation import)
         {

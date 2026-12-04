@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Collections.Generic;
+using System;
 using System.Linq;
 using JetBrains.Annotations;
 using Moq;
@@ -17,6 +18,7 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Framework.Utils;
+using osu.Game.API.Services;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Containers;
 using osu.Game.Overlays;
@@ -76,6 +78,7 @@ namespace osu.Game.Tests.Visual.Menus
         {
             toolbarPosition.Value = ToolbarPosition.Top;
             invertToolbar.Value = false;
+            specialConfig.SetValue(SpecialSetting.ToolbarWidgetLayout, "[]");
 
             Remove(nowPlayingOverlay, false);
             Remove(volumeOverlay, false);
@@ -113,6 +116,82 @@ namespace osu.Game.Tests.Visual.Menus
                     b.ScreenSpaceDrawQuad.TopLeft.X >= toolbar.ScreenSpaceDrawQuad.TopLeft.X - 0.5f
                     && b.ScreenSpaceDrawQuad.TopRight.X <= toolbar.ScreenSpaceDrawQuad.TopRight.X + 0.5f));
             }
+        }
+
+        [Test]
+        public void TestWidgetMoveOrientationAndRemoval()
+        {
+            var widget = new Box { Size = new Vector2(32) };
+            ToolbarLayoutContext context = default;
+            IDisposable registration = null;
+            AddStep("register widget", () => registration = toolbar.RegisterWidget(new ToolbarWidgetDefinition(
+                "test:widget", "Test widget", ToolbarGroup.Start, _ => widget, (_, layout) => context = layout)));
+            AddAssert("registered widget is attached", () => widget.Parent != null);
+            AddStep("move to end", () => toolbar.WidgetLayout.Move("test:widget", ToolbarGroup.End, 0));
+            AddAssert("widget is first in end group", () => toolbar.WidgetLayout.Items.First(item => item.Group == ToolbarGroup.End).Id == "test:widget");
+            AddStep("dock on left", () => toolbarPosition.Value = ToolbarPosition.Left);
+            AddAssert("widget knows it is vertical", () => context.Orientation == ToolbarOrientation.Vertical);
+            AddStep("hide widget", () => toolbar.WidgetLayout.SetVisible("test:widget", false));
+            AddAssert("widget is detached", () => widget.Parent == null);
+            AddStep("show widget", () => toolbar.WidgetLayout.SetVisible("test:widget", true));
+            AddAssert("original widget is attached again", () => widget.Parent != null);
+            AddStep("unregister twice", () =>
+            {
+                registration.Dispose();
+                registration.Dispose();
+            });
+            AddAssert("widget is removed", () => !toolbar.WidgetLayout.Items.Any(item => item.Id == "test:widget") && widget.Parent == null);
+        }
+
+        [Test]
+        public void TestPluginServiceOnlyControlsItsOwnWidgets()
+        {
+            ToolbarWidgetService first = null;
+            ToolbarWidgetService second = null;
+            AddStep("register two scoped widgets", () =>
+            {
+                first = new ToolbarWidgetService(toolbar, "first");
+                second = new ToolbarWidgetService(toolbar, "second");
+                var definition = new ToolbarWidgetDefinition("status", "Status", ToolbarGroup.End, _ => new Box { Size = new Vector2(32) });
+                first.RegisterWidget(definition);
+                second.RegisterWidget(definition);
+                Assert.Throws<ArgumentException>(() => first.RegisterWidget(definition));
+                Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => first.SetVisible("plugin:second:status", false));
+            });
+            AddStep("unload first plugin", () => first.Dispose());
+            AddAssert("second widget is still registered", () => toolbar.WidgetLayout.Items.Any(item => item.Id == "plugin:second:status"));
+            AddAssert("first widget is gone", () => toolbar.WidgetLayout.Items.All(item => item.Id != "plugin:first:status"));
+            AddStep("unload second plugin", () => second.Dispose());
+        }
+
+        [Test]
+        public void TestLayoutRestoresUserPreferencesAndIgnoresSessionChanges()
+        {
+            AddStep("save user changes", () =>
+            {
+                toolbar.LayoutPreferences.Move("builtin:home", ToolbarGroup.End, 0);
+                toolbar.LayoutPreferences.SetVisible("builtin:home", false);
+            });
+
+            AddStep("change the same widget for this session", () =>
+            {
+                toolbar.WidgetLayout.Move("builtin:home", ToolbarGroup.Start, 0);
+                toolbar.WidgetLayout.SetVisible("builtin:home", true);
+            });
+
+            AddAssert("session changes beat saved preferences", () =>
+                toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:home") is { Group: ToolbarGroup.Start, Visible: true });
+
+            AddStep("reload toolbar", () =>
+            {
+                Remove(toolbar, true);
+                Add(toolbar = new TestToolbar { State = { Value = Visibility.Visible } });
+            });
+            AddUntilStep("saved preferences restored", () => toolbar.IsLoaded &&
+                toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:home") is { Group: ToolbarGroup.End, Index: 0, Visible: false });
+            AddStep("reset preferences", () => toolbar.LayoutPreferences.Reset());
+            AddAssert("defaults restored", () =>
+                toolbar.WidgetLayout.Items.Single(item => item.Id == "builtin:home") is { Group: ToolbarGroup.Start, Visible: true });
         }
 
         [Test]

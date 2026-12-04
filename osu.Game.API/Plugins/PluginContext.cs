@@ -37,6 +37,8 @@ namespace osu.Game.API.Plugins
         /// <summary>Registration of custom cursor trail effects, scoped to this plugin's lifetime.</summary>
         public CursorTrailService? CursorTrails => Services.CursorTrails;
 
+        public ToolbarWidgetService? Toolbar { get; }
+
         /// <summary>This plugin's configuration, or <c>null</c> if it has not created one.</summary>
         public IPluginConfig? Config => config;
 
@@ -51,6 +53,8 @@ namespace osu.Game.API.Plugins
             Scheduler = scheduler;
             Logger = logger;
             Manifest = manifest;
+            if (services.Game?.Toolbar is { } toolbar)
+                Toolbar = new ToolbarWidgetService(toolbar, manifest.Id);
             this.configStorage = configStorage;
         }
 
@@ -80,6 +84,7 @@ namespace osu.Game.API.Plugins
         {
             config?.Dispose();
             CursorTrails?.Dispose();
+            Toolbar?.Dispose();
             Events.Dispose();
             Scheduler.Clear();
         }

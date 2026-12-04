@@ -5,6 +5,8 @@ using System;
 using Jint;
 using Jint.Native;
 using osu.Framework.Graphics;
+using osu.Framework.Bindables;
+using osu.Game.Overlays.Toolbar;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Platform;
 using osu.Game.Graphics.Sprites;
@@ -123,6 +125,97 @@ namespace osu.Game.API.Scripting.Api.Providers
 
             return handle;
         }
+
+        /// <summary>Registers a toolbar button owned by the current script.</summary>
+        [ScriptApi(Target = "ui")]
+        public JsValue ToolbarButton(string id, string label, JsValue callback, JsValue? options = null)
+        {
+            var toolbar = Context.Plugin.Toolbar;
+            if (toolbar == null || !callback.IsCallable())
+                return JsValue.Undefined;
+
+            var instance = Context.Instance;
+            var engine = Context.Engine;
+            var output = Context.Plugin.Services.Output;
+            var text = new Bindable<string>(label);
+            var group = readGroup(options?.IsObject() == true ? options.AsObject().Get("group").ToString() : "End");
+            string widgetId = $"script:{instance.Definition.FileName ?? $"session:{instance.StartedAt.Ticks}"}:{id}";
+            bool active = true;
+            var registration = toolbar.RegisterWidget(new ToolbarWidgetDefinition(widgetId, label, group, layout =>
+            {
+                var button = new BasicButton
+                {
+                    Size = buttonSize(layout),
+                    Text = text.Value,
+                    Action = () =>
+                    {
+                        if (!active)
+                            return;
+
+                        try
+                        {
+                            engine.Invoke(callback);
+                            engine.Advanced.ProcessTasks();
+                        }
+                        catch (Exception e)
+                        {
+                            output.Log(OutputLevel.Error, instance.Name, e.Message);
+                        }
+                    },
+                };
+                text.BindValueChanged(change => button.Text = change.NewValue);
+                return button;
+            }, (drawable, layout) => drawable.Size = buttonSize(layout)));
+
+            instance.ToolbarButtonCount++;
+
+            void dispose()
+            {
+                if (!active)
+                    return;
+
+                active = false;
+                instance.ToolbarButtonCount--;
+                registration.Dispose();
+            }
+
+            instance.OnTearDown(dispose);
+
+            if (options?.IsObject() == true && options.AsObject().Get("index") is { } index && index.IsNumber())
+                toolbar.Move(widgetId, group, (int)index.AsNumber());
+
+            JsObject handle = Context.CreateObject();
+            Context.AddFunction(handle, "setLabel", (_, args) =>
+            {
+                if (active)
+                    text.Value = toText(args, 0);
+                return JsValue.Undefined;
+            });
+            Context.AddFunction(handle, "move", (_, args) =>
+            {
+                if (active && args.Length >= 2 && args[1].IsNumber())
+                    toolbar.Move(widgetId, readGroup(toText(args, 0)), (int)args[1].AsNumber());
+                return JsValue.Undefined;
+            });
+            Context.AddFunction(handle, "setVisible", (_, args) =>
+            {
+                if (active && args.Length > 0 && args[0].IsBoolean())
+                    toolbar.SetVisible(widgetId, args[0].AsBoolean());
+                return JsValue.Undefined;
+            });
+            Context.AddFunction(handle, "dispose", (_, _) =>
+            {
+                dispose();
+                return JsValue.Undefined;
+            });
+            return handle;
+        }
+
+        private static ToolbarGroup readGroup(string value)
+            => Enum.TryParse(value, true, out ToolbarGroup group) && Enum.IsDefined(group) ? group : ToolbarGroup.End;
+
+        private static Vector2 buttonSize(ToolbarLayoutContext context)
+            => context.Orientation == ToolbarOrientation.Vertical ? new Vector2(40, 40) : new Vector2(100, 40);
 
         private static string toText(JsValue[] args, int index)
             => index < args.Length && !args[index].IsUndefined() && !args[index].IsNull() ? args[index].ToString() : string.Empty;
