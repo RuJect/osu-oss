@@ -840,6 +840,11 @@ namespace osu.Game.Graphics.Carousel
         /// </summary>
         private readonly Cached selectionValid = new Cached();
 
+        /// <summary>
+        /// Requests a layout refresh after changing panel visibility outside selection or filtering.
+        /// </summary>
+        protected void InvalidateItemLayout() => selectionValid.Invalidate();
+
         private Selection currentKeyboardSelection = new Selection();
         private Selection currentSelection = new Selection();
 
