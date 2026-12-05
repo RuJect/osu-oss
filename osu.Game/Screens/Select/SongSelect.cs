@@ -702,6 +702,7 @@ namespace osu.Game.Screens.Select
         private void recreateModSelectOverlay()
         {
             ModSelectOverlay previous = modSelectOverlay;
+            bool wasVisible = previous.State.Value == Visibility.Visible || legacyModSelectOverlay.State.Value == Visibility.Visible;
 
             modSelectOverlayRegistration?.Dispose();
             modSelectOverlayRegistration = null;
@@ -734,6 +735,14 @@ namespace osu.Game.Screens.Select
 
                 // rebuild footer buttons so the mods button points at the new overlay.
                 FooterContent.TriggerChange();
+
+                if (wasVisible)
+                {
+                    if (useLegacyModSelect)
+                        legacyModSelectOverlay.Show();
+                    else
+                        modSelectOverlay.Show();
+                }
             }
         }
 
