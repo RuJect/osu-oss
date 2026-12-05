@@ -1,0 +1,112 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using osu.Framework.Bindables;
+using osu.Game.Rulesets.Mods;
+
+namespace osu.Game.Rulesets.Blender
+{
+    /// <summary>
+    /// The layer and mod selection state presented by <see cref="BlenderModOverlay"/>.
+    /// </summary>
+    internal sealed class BlenderSelection
+    {
+        public readonly Bindable<RulesetInfo?>[] Slots = Enumerable.Range(0, BlenderConfiguration.MAX_LAYERS)
+                                                                    .Select(_ => new Bindable<RulesetInfo?>())
+                                                                    .ToArray();
+
+        private readonly Dictionary<(string Ruleset, string Acronym), Mod> mods = new Dictionary<(string, string), Mod>();
+        private readonly HashSet<(string Ruleset, string Acronym)> selectedMods = new HashSet<(string, string)>();
+
+        /// <summary>
+        /// Rebuilds the catalog for the currently selected layers while preserving selected mod settings.
+        /// </summary>
+        public IReadOnlyList<BlenderModCatalog.Group> RefreshCatalog()
+        {
+            var rulesets = Slots.Select(slot => slot.Value).OfType<RulesetInfo>().ToArray();
+            var selectedAcronyms = selectedMods.Select(key => key.Acronym).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var activeRulesets = rulesets.Select(ruleset => ruleset.ShortName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var key in mods.Keys.Where(key => !activeRulesets.Contains(key.Ruleset)).ToArray())
+            {
+                mods.Remove(key);
+                selectedMods.Remove(key);
+            }
+
+            var groups = BlenderModCatalog.Create(rulesets.Select(ruleset => ruleset.CreateInstance()))
+                                    .Select(group => new BlenderModCatalog.Group(group.Acronym, group.Members.Select(member =>
+                                    {
+                                        var key = (member.Ruleset.ShortName, member.Mod.Acronym);
+                                        mods.TryAdd(key, member.Mod);
+                                        return new BlenderModCatalog.Member(member.Ruleset, mods[key]);
+                                    }).ToArray())).ToArray();
+
+            foreach (var group in groups)
+                SetSelected(group, group.UnavailableReason == null && selectedAcronyms.Contains(group.Acronym));
+
+            return groups;
+        }
+
+        public bool IsSelected(BlenderModCatalog.Member member) => selectedMods.Contains((member.Ruleset.ShortName, member.Mod.Acronym));
+
+        public void SetSelected(BlenderModCatalog.Group group, bool selected)
+        {
+            foreach (var member in group.Members)
+            {
+                var key = (member.Ruleset.ShortName, member.Mod.Acronym);
+
+                if (selected)
+                    selectedMods.Add(key);
+                else
+                    selectedMods.Remove(key);
+            }
+        }
+
+        /// <summary>
+        /// Replaces the selection with the layers and mods described by <paramref name="configuration"/>.
+        /// </summary>
+        public void Apply(BlenderConfiguration configuration)
+        {
+            Clear();
+
+            for (int i = 0; i < Slots.Length; i++)
+                Slots[i].Value = i < configuration.Layers.Count ? configuration.Layers[i].Ruleset : null;
+
+            foreach (var layer in configuration.Layers)
+            {
+                foreach (var mod in layer.Mods)
+                {
+                    var key = (layer.Ruleset.ShortName, mod.Acronym);
+                    mods[key] = mod.DeepClone();
+                    selectedMods.Add(key);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Removes all selected layers and mods.
+        /// </summary>
+        public void Clear()
+        {
+            mods.Clear();
+            selectedMods.Clear();
+
+            foreach (var slot in Slots)
+                slot.Value = null;
+        }
+
+        /// <summary>
+        /// Creates a configuration snapshot for gameplay.
+        /// </summary>
+        public BlenderConfiguration Snapshot() => new BlenderConfiguration(Slots.Select(slot => slot.Value)
+                                                                                 .OfType<RulesetInfo>()
+                                                                                 .Select(ruleset => new BlenderLayer(ruleset, selectedMods
+                                                                                     .Where(key => key.Ruleset.Equals(ruleset.ShortName, StringComparison.OrdinalIgnoreCase))
+                                                                                     .Select(key => mods[key].DeepClone())
+                                                                                     .ToArray()))
+                                                                                 .ToArray());
+    }
+}
