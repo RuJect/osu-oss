@@ -260,6 +260,22 @@ jobs:
           python3 tools/osu-deploy/scripts/generate-release-notes.py \
             "$range" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" > release-notes.md
 
+      - name: Limit release description
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("release-notes.md")
+          notes = path.read_bytes()
+          # GitHub caps release descriptions at 125,000 characters.
+          limit = 100_000
+          if len(notes) > limit:
+              Path("release-assets/changelog-full.md").write_bytes(notes)
+              footer = b"\n\nFull changelog: see the changelog-full.md release asset.\n"
+              preview = notes[:limit - len(footer)].rpartition(b"\n")[0]
+              path.write_bytes(preview + footer)
+          PY
+
       - name: Publish release with all assets
         shell: bash
         run: |
