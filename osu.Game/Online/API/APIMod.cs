@@ -6,9 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using MessagePack;
 using Newtonsoft.Json;
-using osu.Framework.Bindables;
 using osu.Game.Configuration;
-using osu.Game.Extensions;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
 
@@ -34,14 +32,12 @@ namespace osu.Game.Online.API
 
         public APIMod(Mod mod)
         {
-            Acronym = mod.Acronym;
+            Acronym = mod.SerializationAcronym;
 
-            foreach (var (_, property) in mod.GetSettingsSourceProperties())
+            foreach (var (name, bindable) in mod.SettingsMap)
             {
-                var bindable = (IBindable)property.GetValue(mod)!;
-
                 if (!bindable.IsDefault)
-                    Settings.Add(property.Name.ToSnakeCase(), bindable.GetUnderlyingSettingValue());
+                    Settings.Add(name, bindable.GetUnderlyingSettingValue());
             }
         }
 

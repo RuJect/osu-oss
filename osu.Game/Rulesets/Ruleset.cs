@@ -112,7 +112,7 @@ namespace osu.Game.Rulesets
         /// <param name="acronym">The acronym to query for .</param>
         public Mod? CreateModFromAcronym(string acronym)
         {
-            return AllMods.FirstOrDefault(m => string.Equals(m.Acronym, acronym, StringComparison.OrdinalIgnoreCase))?.CreateInstance();
+            return AllMods.FirstOrDefault(m => string.Equals((m as Mod)?.SerializationAcronym ?? m.Acronym, acronym, StringComparison.OrdinalIgnoreCase))?.CreateInstance();
         }
 
         /// <summary>
@@ -256,6 +256,11 @@ namespace osu.Game.Rulesets
         /// Takes an independent snapshot of the mods to use for a play and its score.
         /// </summary>
         public virtual Mod[] CreateGameplayMods(IReadOnlyList<Mod> mods) => mods.Select(mod => mod.DeepClone()).ToArray();
+
+        /// <summary>
+        /// Resolves a stored mod selection using this ruleset's provider.
+        /// </summary>
+        public virtual Mod[] ResolveConfiguredMods(IEnumerable<IConfiguredMod> mods) => mods.Select(mod => mod.ToMod(this)).ToArray();
 
         /// <summary>
         /// The optional replay format for a ruleset that cannot use the legacy .osr format.

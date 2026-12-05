@@ -17,6 +17,8 @@ namespace osu.Game.Overlays.Mods
     {
         private readonly BindableBool incompatible = new BindableBool();
 
+        internal bool IsIncompatible => incompatible.Value;
+
         private Bindable<bool>? allowIncompatibleMods;
 
         [Resolved]

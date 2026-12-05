@@ -123,6 +123,18 @@ namespace osu.Game.Rulesets.Mods
         [JsonIgnore]
         public virtual Type[] IncompatibleMods => Array.Empty<Type>();
 
+        /// <summary>
+        /// The stable identifier used in configured mods when display acronyms alone are ambiguous.
+        /// </summary>
+        [JsonIgnore]
+        public virtual string SerializationAcronym => Acronym;
+
+        public bool IsIncompatibleWith(Mod other) => IncompatibleMods.Any(type => type.IsInstanceOfType(other)) || IsIncompatibleWithCore(other);
+
+        protected virtual bool IsIncompatibleWithCore(Mod other) => false;
+
+        public virtual Mod CreateInstance() => (Mod)Activator.CreateInstance(GetType())!;
+
         private IReadOnlyDictionary<string, IBindable>? settingsBacking;
 
         /// <summary>
@@ -137,8 +149,11 @@ namespace osu.Game.Rulesets.Mods
         /// <summary>
         /// Provides mapping of names to <see cref="IBindable"/>s of all settings within this mod.
         /// </summary>
-        internal IReadOnlyDictionary<string, IBindable> SettingsMap =>
-            settingsBacking ??= this.GetSettingsSourceProperties()
+        [JsonIgnore]
+        public IReadOnlyDictionary<string, IBindable> SettingsMap => settingsBacking ??= CreateSettingsMap();
+
+        protected virtual IReadOnlyDictionary<string, IBindable> CreateSettingsMap() =>
+            this.GetSettingsSourceProperties()
                                     .Select(p => p.Item2)
                                     .ToDictionary(property => property.Name.ToSnakeCase(), property => (IBindable)property.GetValue(this)!);
 
@@ -152,7 +167,7 @@ namespace osu.Game.Rulesets.Mods
         /// </summary>
         public virtual Mod DeepClone()
         {
-            var result = (Mod)Activator.CreateInstance(GetType())!;
+            var result = CreateInstance();
             result.CopyFrom(this);
             return result;
         }
@@ -166,12 +181,10 @@ namespace osu.Game.Rulesets.Mods
             if (source.GetType() != GetType())
                 throw new ArgumentException($"Expected mod of type {GetType()}, got {source.GetType()}.", nameof(source));
 
-            foreach (var (_, property) in this.GetSettingsSourceProperties())
+            foreach (var (name, targetBindable) in SettingsMap)
             {
-                var targetBindable = (IBindable)property.GetValue(this)!;
-                var sourceBindable = (IBindable)property.GetValue(source)!;
-
-                CopyAdjustedSetting(targetBindable, sourceBindable);
+                if (source.SettingsMap.TryGetValue(name, out var sourceBindable) && !ReferenceEquals(targetBindable, sourceBindable))
+                    CopyAdjustedSetting(targetBindable, sourceBindable);
             }
         }
 
@@ -243,7 +256,9 @@ namespace osu.Game.Rulesets.Mods
         /// </summary>
         protected virtual string? DefinitionVariant => null;
 
-        internal bool HasSameDefinition(Mod other) => GetType() == other.GetType() && DefinitionVariant == other.DefinitionVariant;
+        internal (Type, string?) DefinitionIdentity => (GetType(), DefinitionVariant);
+
+        internal bool HasSameDefinition(Mod other) => DefinitionIdentity == other.DefinitionIdentity;
 
         public bool Equals(IMod? other) => other is Mod them && Equals(them);
 
@@ -272,7 +287,7 @@ namespace osu.Game.Rulesets.Mods
         /// <summary>
         /// Reset all custom settings for this mod back to their defaults.
         /// </summary>
-        public virtual void ResetSettingsToDefaults() => CopyFrom((Mod)Activator.CreateInstance(GetType())!);
+        public virtual void ResetSettingsToDefaults() => CopyFrom(CreateInstance());
 
         private class ModSettingsEqualityComparer : IEqualityComparer<IBindable>
         {
