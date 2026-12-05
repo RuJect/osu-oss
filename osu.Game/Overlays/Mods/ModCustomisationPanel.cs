@@ -188,7 +188,7 @@ namespace osu.Game.Overlays.Mods
             // which breaks user expectations when interacting with the overlay.
             foreach (var mod in SelectedMods.Value)
             {
-                var settings = mod.CreateSettingsControls().ToList();
+                var settings = (mod is IModSettingsControls custom ? custom.CreateControls() : mod.CreateSettingsControls()).ToList();
 
                 if (settings.Count > 0)
                     sectionsFlow.Add(new ModCustomisationSection(mod, settings));

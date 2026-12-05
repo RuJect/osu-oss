@@ -1887,7 +1887,7 @@ namespace osu.Game.Screens.Select
                 OpenLegacyBeatmapOptions();
         }
 
-        public void ToggleModSelection()
+        public virtual void ToggleModSelection()
         {
             if (modSelectOverlay.State.Value == Visibility.Visible)
             {
