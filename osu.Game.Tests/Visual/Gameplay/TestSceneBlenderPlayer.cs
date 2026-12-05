@@ -4,8 +4,11 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
+using osu.Framework.Allocation;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
+using osu.Game.Configuration;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Blender.Mods;
@@ -19,12 +22,17 @@ using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Rulesets.Osu.UI;
 using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Play;
+using osu.Game.Screens.Play.HUD;
+using osu.Game.Skinning;
 
 namespace osu.Game.Tests.Visual.Gameplay
 {
     [HeadlessTest]
     public partial class TestSceneBlenderPlayer : PlayerTestScene
     {
+        [Resolved]
+        private SkinManager skins { get; set; } = null!;
+
         protected override bool HasCustomSteps => true;
 
         protected override Ruleset CreatePlayerRuleset() => new BlenderRuleset();
@@ -88,6 +96,95 @@ namespace osu.Game.Tests.Visual.Gameplay
 
             AddUntilStep("combined score is positive", () => Player.ScoreProcessor.TotalScore.Value > 0);
             AddUntilStep("combined score completed", () => Player.ScoreProcessor.HasCompleted.Value);
+        }
+
+        [Test]
+        public void TestKeyOverlayShowsEveryLayer()
+        {
+            AddStep("enable key overlay", () => LocalConfig.SetValue(OsuSetting.KeyOverlay, true));
+
+            AddStep("start autoplay mix", () =>
+            {
+                var osu = new OsuRuleset();
+                var mania = new ManiaRuleset();
+
+                Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
+                Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
+
+                SelectedMods.Value = new Mod[]
+                {
+                    new BlenderMixMod
+                    {
+                        Configuration = new BlenderConfiguration(new[]
+                        {
+                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
+                            new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
+                        }),
+                    },
+                };
+
+                Player = CreatePlayer(CreatePlayerRuleset());
+                LoadScreen(Player);
+            });
+
+            AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+            assertKeyOverlayShows();
+        }
+
+        [Test]
+        public void TestKeyOverlayShowsWithLegacySkin()
+        {
+            AddStep("use legacy skin", () => skins.CurrentSkinInfo.Value = skins.DefaultClassicSkin.SkinInfo);
+            AddStep("enable key overlay", () => LocalConfig.SetValue(OsuSetting.KeyOverlay, true));
+
+            AddStep("start autoplay mix", () =>
+            {
+                var osu = new OsuRuleset();
+                var mania = new ManiaRuleset();
+
+                Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
+                Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
+
+                SelectedMods.Value = new Mod[]
+                {
+                    new BlenderMixMod
+                    {
+                        Configuration = new BlenderConfiguration(new[]
+                        {
+                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
+                            new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
+                        }),
+                    },
+                };
+
+                Player = CreatePlayer(CreatePlayerRuleset());
+                LoadScreen(Player);
+            });
+
+            AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+            assertKeyOverlayShows();
+        }
+
+        private void assertKeyOverlayShows()
+        {
+            AddUntilStep("key counter display exists", () => Player.ChildrenOfType<KeyCounterDisplay>().Any());
+            AddUntilStep("key counters are populated", () =>
+                Player.ChildrenOfType<KeyCounterDisplay>().Any(display => display.ChildrenOfType<KeyCounter>().Count() >= 2));
+            AddUntilStep("key counter content is visible", () =>
+                Player.ChildrenOfType<KeyCounterDisplay>()
+                      .Any(display => display.ChildrenOfType<Container>().Any(container => container.GetType() == typeof(Container) && container.Alpha == 1)));
+            AddUntilStep("key counters are on screen", () =>
+            {
+                var playerQuad = Player.ScreenSpaceDrawQuad;
+
+                return Player.ChildrenOfType<KeyCounter>().Any(counter =>
+                {
+                    var quad = counter.ScreenSpaceDrawQuad;
+                    return quad.Width > 0 && quad.Height > 0
+                           && quad.TopLeft.X >= playerQuad.TopLeft.X && quad.TopLeft.Y >= playerQuad.TopLeft.Y
+                           && quad.BottomRight.X <= playerQuad.BottomRight.X && quad.BottomRight.Y <= playerQuad.BottomRight.Y;
+                });
+            });
         }
     }
 }
