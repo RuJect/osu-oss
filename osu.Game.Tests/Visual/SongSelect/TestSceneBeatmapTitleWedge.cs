@@ -29,6 +29,7 @@ using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Resources.Localisation.Web;
 using osu.Game.Rulesets;
+using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Objects.Legacy;
 using osu.Game.Rulesets.Osu;
@@ -100,6 +101,28 @@ namespace osu.Game.Tests.Visual.SongSelect
                 setRuleset(rulesetInfo);
                 selectBeatmap(testBeatmap);
             }
+        }
+
+        [Test]
+        public void TestUnavailableObjectCountsRecover()
+        {
+            var osu = new OsuRuleset().RulesetInfo;
+            var blender = new BlenderRuleset().RulesetInfo;
+
+            BeatmapTitleWedge.DifficultyStatisticsDisplay counts() =>
+                difficultyDisplay.ChildrenOfType<BeatmapTitleWedge.DifficultyStatisticsDisplay>().First();
+
+            setRuleset(osu);
+            selectBeatmap(createTestBeatmapFromRuleset(osu));
+            AddUntilStep("object counts visible", () => counts().Alpha == 1 && counts().Statistics.Count > 0);
+
+            setRuleset(blender);
+            selectBeatmap(createTestBeatmapFromRuleset(blender));
+            AddUntilStep("unavailable object counts cleared", () => counts().Alpha == 0 && counts().Statistics.Count == 0);
+
+            setRuleset(osu);
+            selectBeatmap(createTestBeatmapFromRuleset(osu));
+            AddUntilStep("object counts visible again", () => counts().Alpha == 1 && counts().Statistics.Count > 0);
         }
 
         [Test]
