@@ -11,6 +11,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Input;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
+using osu.Game.Extensions;
 using osu.Game.Online.Spectator;
 using osu.Game.Rulesets.Replays;
 using osu.Game.Scoring;
@@ -94,7 +95,8 @@ namespace osu.Game.Rulesets.UI
 
                 // the above de-duplication is done at `FrameDataBundle` level in `SpectatorClient`.
                 // it's not 100% matching because of the possibility of duplicated frames crossing a bundle boundary, but it's close and simple enough.
-                spectatorClient?.HandleFrame(frame);
+                if (target.ScoreInfo.Ruleset.IsLegacyRuleset())
+                    spectatorClient?.HandleFrame(frame);
             }
         }
 

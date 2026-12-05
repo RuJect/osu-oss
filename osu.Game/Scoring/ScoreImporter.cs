@@ -11,7 +11,9 @@ using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps;
 using osu.Game.Database;
+using osu.Game.Extensions;
 using osu.Game.IO.Archives;
+using osu.Game.Replays;
 using osu.Game.Rulesets;
 using osu.Game.Scoring.Legacy;
 using osu.Game.Online.API;
@@ -27,6 +29,9 @@ namespace osu.Game.Scoring
         public override IEnumerable<string> HandledExtensions => new[] { ".osr" };
 
         protected override string[] HashableFileTypes => new[] { ".osr" };
+
+        private IEnumerable<RulesetReplayFormat> replayFormats => rulesets.AvailableRulesets.Select(info => info.CreateInstance().ReplayFormat)
+                                                                           .OfType<RulesetReplayFormat>();
 
         private readonly RulesetStore rulesets;
         private readonly Func<BeatmapManager> beatmaps;
@@ -49,6 +54,20 @@ namespace osu.Game.Scoring
             {
                 try
                 {
+                    Span<byte> prefix = stackalloc byte[4];
+                    int length = stream.ReadAtLeast(prefix, prefix.Length, throwOnEndOfStream: false);
+                    stream.Position -= length;
+
+                    // The first byte of a standard .osr is its vanilla ruleset ID (0–3).
+                    if (length == prefix.Length && prefix[0] > 3)
+                    {
+                        foreach (var format in replayFormats)
+                        {
+                            if (format.Matches(prefix))
+                                return format.Read(stream, rulesets, findBeatmap).ScoreInfo;
+                        }
+                    }
+
                     return new DatabasedLegacyScoreDecoder(rulesets, beatmaps()).Parse(stream).ScoreInfo;
                 }
                 catch (LegacyScoreDecoder.BeatmapNotFoundException notFound)
@@ -73,7 +92,31 @@ namespace osu.Game.Scoring
             }
         }
 
-        public Score GetScore(ScoreInfo score) => new LegacyDatabasedScore(score, rulesets, beatmaps(), Files.Store);
+        public Score GetScore(ScoreInfo score)
+        {
+            if (!score.Ruleset.Available)
+                return new Score { ScoreInfo = score };
+
+            if (score.Ruleset.IsLegacyRuleset() || score.Ruleset.CreateInstance().ReplayFormat is not { } format)
+                return new LegacyDatabasedScore(score, rulesets, beatmaps(), Files.Store);
+
+            var replayFile = score.Files.SingleOrDefault(file => file.Filename.EndsWith(".osr", StringComparison.OrdinalIgnoreCase));
+            if (replayFile == null)
+                return new Score { ScoreInfo = score };
+
+            using var stream = Files.Store.GetStream(replayFile.File.GetStoragePath());
+            if (stream == null)
+                return new Score { ScoreInfo = score };
+
+            var replayScore = format.Read(stream, rulesets, findBeatmap);
+            var playbackInfo = score.DeepClone();
+            playbackInfo.Mods = replayScore.ScoreInfo.Mods;
+            playbackInfo.Passed = replayScore.ScoreInfo.Passed;
+            replayScore.ScoreInfo = playbackInfo;
+            return replayScore;
+        }
+
+        private BeatmapInfo? findBeatmap(string hash) => beatmaps().QueryBeatmap(beatmap => beatmap.MD5Hash == hash);
 
         protected override void Populate(ScoreInfo model, ArchiveReader? archive, Realm realm, CancellationToken cancellationToken = default)
         {

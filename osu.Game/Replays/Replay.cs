@@ -18,7 +18,7 @@ namespace osu.Game.Replays
 
         public List<ReplayFrame> Frames = new List<ReplayFrame>();
 
-        public Replay DeepClone()
+        public virtual Replay DeepClone()
         {
             return new Replay
             {

@@ -25,6 +25,7 @@ using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Edit;
 using osu.Game.Rulesets.Filter;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Replays;
 using osu.Game.Rulesets.Replays.Types;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
@@ -250,6 +251,16 @@ namespace osu.Game.Rulesets
         /// <param name="mods">The <see cref="Mod"/>s to apply.</param>
         /// <exception cref="BeatmapInvalidForRulesetException">Unable to successfully load the beatmap to be usable with this ruleset.</exception>
         public abstract DrawableRuleset CreateDrawableRulesetWith(IBeatmap beatmap, IReadOnlyList<Mod>? mods = null);
+
+        /// <summary>
+        /// Takes an independent snapshot of the mods to use for a play and its score.
+        /// </summary>
+        public virtual Mod[] CreateGameplayMods(IReadOnlyList<Mod> mods) => mods.Select(mod => mod.DeepClone()).ToArray();
+
+        /// <summary>
+        /// The optional replay format for a ruleset that cannot use the legacy .osr format.
+        /// </summary>
+        public virtual RulesetReplayFormat? ReplayFormat => null;
 
         /// <summary>
         /// Creates a <see cref="ScoreProcessor"/> for this <see cref="Ruleset"/>.
