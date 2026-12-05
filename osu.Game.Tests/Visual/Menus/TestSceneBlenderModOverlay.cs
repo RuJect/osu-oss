@@ -4,7 +4,9 @@
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
+using osu.Framework.Graphics;
 using osu.Framework.Testing;
+using osu.Game.Overlays;
 using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets;
@@ -15,6 +17,9 @@ namespace osu.Game.Tests.Visual.Menus
     [HeadlessTest]
     public partial class TestSceneBlenderModOverlay : OsuTestScene
     {
+        [Cached]
+        private readonly OverlayColourProvider colourProvider = new OverlayColourProvider(OverlayColourScheme.Green);
+
         [Resolved]
         private IRulesetStore rulesets { get; set; } = null!;
 
@@ -27,7 +32,13 @@ namespace osu.Game.Tests.Visual.Menus
 
             AddStep("open the vanilla mod panel for Blender", () =>
             {
-                Child = overlay = new BlenderModOverlay(selection, rulesets);
+                var standard = rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.OnlineID == 0);
+                overlay = new BlenderModOverlay(selection, rulesets)
+                {
+                    Ruleset = { Value = standard },
+                    Beatmap = { Value = CreateWorkingBeatmap(standard) },
+                };
+                Children = new Drawable[] { overlay, overlay.CreateFooterContent() };
                 overlay.Show();
             });
 
