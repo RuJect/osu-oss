@@ -20,7 +20,7 @@ using static osu.Game.Input.Handlers.ReplayInputHandler;
 
 namespace osu.Game.Rulesets.Osu.Mods
 {
-    public class OsuModRelax : ModRelax, IUpdatableByPlayfield, IApplicableToDrawableRuleset<OsuHitObject>, IApplicableToPlayer, IHasNoTimedInputs
+    public class OsuModRelax : ModRelax, IUpdatableByPlayfield, IApplicableToDrawableRuleset<OsuHitObject>, IApplicableToBlenderLayer, IApplicableToPlayer, IHasNoTimedInputs
     {
         [SettingSource("Perfect timing", "Make things harder by only triggering hits precisely at objects' start times.")]
         public Bindable<bool> PerfectTiming { get; } = new BindableBool();
@@ -58,7 +58,9 @@ namespace osu.Game.Rulesets.Osu.Mods
             osuInputManager = ruleset.KeyBindingInputManager;
         }
 
-        public void ApplyToPlayer(Player player)
+        public void ApplyToPlayer(Player player) => ApplyToLayer(player.IsBreakTime);
+
+        public void ApplyToLayer(IBindable<bool> breakTime)
         {
             if (osuInputManager.ReplayInputHandler != null)
             {

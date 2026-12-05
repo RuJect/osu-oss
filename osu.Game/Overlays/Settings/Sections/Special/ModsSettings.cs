@@ -29,6 +29,11 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     Caption = "Show system mods",
                     Current = config.GetBindable<bool>(SpecialSetting.ShowSystemMods),
                 }),
+                new SettingsItemV2(new FormCheckBox
+                {
+                    Caption = "Enable osu!blender",
+                    Current = config.GetBindable<bool>(SpecialSetting.EnableBlender),
+                }),
             });
 
             foreach (var ruleset in rulesets.AvailableRulesets)

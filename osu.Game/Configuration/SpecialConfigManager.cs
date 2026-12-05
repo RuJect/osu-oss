@@ -46,6 +46,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.ShowDevBuildBanner, false);
             SetDefault(SpecialSetting.AllowIncompatibleMods, false);
             SetDefault(SpecialSetting.ShowSystemMods, false);
+            SetDefault(SpecialSetting.EnableBlender, true);
             SetDefault(SpecialSetting.DefaultModPresets, "{}");
             SetDefault(SpecialSetting.RulesetSkins, "{}");
             SetDefault(SpecialSetting.ShowFavouriteBeatmapsDownloadButton, false);
@@ -211,6 +212,9 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether system mods are displayed as a selectable column in mod select overlays.</summary>
         ShowSystemMods,
+
+        /// <summary>Whether osu!blender is available for local play.</summary>
+        EnableBlender,
 
         /// <summary>Default mod preset IDs keyed by ruleset short name.</summary>
         DefaultModPresets,

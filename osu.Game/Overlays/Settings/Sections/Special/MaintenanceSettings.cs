@@ -43,6 +43,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 config.GetBindable<bool>(SpecialSetting.ShowDevBuildBanner).Value = false;
                 config.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods).Value = false;
                 config.GetBindable<bool>(SpecialSetting.ShowSystemMods).Value = false;
+                config.GetBindable<bool>(SpecialSetting.EnableBlender).Value = true;
                 config.GetBindable<bool>(SpecialSetting.ShowFavouriteBeatmapsDownloadButton).Value = false;
                 config.GetBindable<bool>(SpecialSetting.AllowBreakSkip).Value = false;
                 config.GetBindable<AutoSkipMode>(SpecialSetting.AutoSkip).Value = AutoSkipMode.None;

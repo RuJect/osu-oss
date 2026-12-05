@@ -65,6 +65,7 @@ using osu.Game.Overlays.Settings.Sections;
 using osu.Game.Overlays.Settings.Sections.Input;
 using osu.Game.Resources;
 using osu.Game.Rulesets;
+using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
 using osu.Game.Skinning;
@@ -276,6 +277,8 @@ namespace osu.Game
         public Bindable<Language> CurrentLanguage { get; } = new Bindable<Language>();
 
         protected Bindable<WorkingBeatmap> Beatmap { get; private set; } // cached via load() method
+
+        internal readonly BlenderSelection Blender = new BlenderSelection();
 
         /// <summary>
         /// The current ruleset selection for the local user.
@@ -578,6 +581,11 @@ namespace osu.Game
             dependencies.CacheAs<IGameplaySettings>(LocalConfig);
 
             dependencies.CacheAs(SpecialConfig);
+            SpecialConfig.GetBindable<bool>(SpecialSetting.EnableBlender).BindValueChanged(change =>
+            {
+                if (!change.NewValue)
+                    Blender.Active.Value = false;
+            });
 
             dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
             dependencies.Cache(TrailSettings = new CursorTrailSettings(SpecialConfig));

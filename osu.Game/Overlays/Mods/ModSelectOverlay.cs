@@ -105,6 +105,22 @@ namespace osu.Game.Overlays.Mods
 
         protected virtual IReadOnlyList<Mod> ComputeActiveMods() => SelectedMods.Value;
 
+        protected virtual bool UseGlobalModCatalog => true;
+
+        protected virtual bool MatchMod(Mod left, Mod right) => left.GetType() == right.GetType();
+
+        protected virtual Mod CreateLocalMod(Mod mod) => mod.DeepClone();
+
+        protected virtual bool CanConfigureMod(Mod mod) => mod.GetSettingsSourceProperties().Any();
+
+        protected void SetLocalModCatalog(Dictionary<ModType, IReadOnlyList<Mod>> mods) => globalAvailableMods.Value = mods;
+
+        protected void FlushPendingModSelections()
+        {
+            foreach (var column in columnFlow.Columns.OfType<ModColumn>())
+                column.FlushPendingSelections();
+        }
+
         private readonly Bindable<Dictionary<ModType, IReadOnlyList<Mod>>> globalAvailableMods = new Bindable<Dictionary<ModType, IReadOnlyList<Mod>>>();
 
         public IEnumerable<ModState> AllAvailableMods => AvailableMods.Value.SelectMany(pair => pair.Value);
@@ -213,7 +229,8 @@ namespace osu.Game.Overlays.Mods
                 }
             });
 
-            globalAvailableMods.BindTo(game.AvailableMods);
+            if (UseGlobalModCatalog)
+                globalAvailableMods.BindTo(game.AvailableMods);
 
             textSearchStartsActive = configManager.GetBindable<bool>(OsuSetting.ModSelectTextSearchStartsActive);
         }
@@ -368,12 +385,12 @@ namespace osu.Game.Overlays.Mods
             foreach (var (modType, mods) in globalAvailableMods.Value)
             {
                 var modStates = mods.SelectMany(ModUtils.FlattenMod)
-                                    .Select(mod => new ModState(mod.DeepClone()))
+                                    .Select(mod => new ModState(CreateLocalMod(mod)))
                                     .ToArray();
 
                 foreach (var modState in modStates)
                 {
-                    modState.Active.Value = SelectedMods.Value.Any(selected => selected.GetType() == modState.Mod.GetType());
+                    modState.Active.Value = SelectedMods.Value.Any(selected => MatchMod(selected, modState.Mod));
                     modState.Active.BindValueChanged(_ => updateFromInternalSelection());
                 }
 
@@ -429,7 +446,7 @@ namespace osu.Game.Overlays.Mods
 
             foreach (var modState in AllAvailableMods)
             {
-                anyCustomisableModActive |= modState.Active.Value && modState.Mod.GetSettingsSourceProperties().Any();
+                anyCustomisableModActive |= modState.Active.Value && CanConfigureMod(modState.Mod);
                 anyModPendingConfiguration |= modState.PendingConfiguration;
                 modState.PendingConfiguration = false;
             }
@@ -482,7 +499,7 @@ namespace osu.Game.Overlays.Mods
 
             foreach (var modState in AllAvailableMods)
             {
-                var matchingSelectedMod = SelectedMods.Value.SingleOrDefault(selected => selected.GetType() == modState.Mod.GetType());
+                var matchingSelectedMod = SelectedMods.Value.SingleOrDefault(selected => MatchMod(selected, modState.Mod));
 
                 if (matchingSelectedMod != null)
                 {

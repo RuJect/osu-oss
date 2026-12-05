@@ -18,7 +18,7 @@ using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Mania.Mods
 {
-    public partial class ManiaModHidden : ManiaModWithPlayfieldCover, IApplicableToPlayer, IUpdatableByPlayfield
+    public partial class ManiaModHidden : ManiaModWithPlayfieldCover, IApplicableToBlenderLayer, IApplicableToPlayer, IUpdatableByPlayfield
     {
         /// <summary>
         /// osu!stable is referenced to 768px.
@@ -51,10 +51,12 @@ namespace osu.Game.Rulesets.Mania.Mods
             combo.BindTo(scoreProcessor.Combo);
         }
 
-        public void ApplyToPlayer(Player player)
+        public void ApplyToPlayer(Player player) => ApplyToLayer(player.IsBreakTime);
+
+        public void ApplyToLayer(IBindable<bool> breakTime)
         {
             isBreakTime.UnbindAll();
-            isBreakTime.BindTo(player.IsBreakTime);
+            isBreakTime.BindTo(breakTime);
         }
 
         public void Update(Playfield playfield)
