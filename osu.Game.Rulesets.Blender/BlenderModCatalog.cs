@@ -18,13 +18,15 @@ namespace osu.Game.Rulesets.Blender
     internal static class BlenderModCatalog
     {
         public static IReadOnlyList<Group> Create(IEnumerable<Ruleset> rulesets) =>
-            rulesets.SelectMany(ruleset => ruleset.CreateAllMods()
-                                                  .Where(mod => mod.HasImplementation && mod.Type != ModType.System)
-                                                  .DistinctBy(mod => mod.Acronym, StringComparer.OrdinalIgnoreCase)
-                                                  .Select(mod => new Member(ruleset.RulesetInfo, mod)))
-                    .Select(member => new { Member = member, Key = getGroupKey(member) })
+            GroupMembers(rulesets.SelectMany(ruleset => ruleset.CreateAllMods()
+                                                              .Where(mod => mod.HasImplementation && mod.Type != ModType.System)
+                                                              .DistinctBy(mod => mod.Acronym, StringComparer.OrdinalIgnoreCase)
+                                                              .Select(mod => new Member(ruleset.RulesetInfo, mod))));
+
+        public static IReadOnlyList<Group> GroupMembers(IEnumerable<Member> members) =>
+            members.Select(member => new { Member = member, Key = getGroupKey(member) })
                     .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
-                    .Select(group => new Group(group.First().Member.Mod.Acronym, group.Select(entry => entry.Member).ToArray()))
+                    .Select(group => new Group(group.First().Member.Mod.Acronym, group.Select(entry => entry.Member).ToArray()) { Key = group.Key })
                     .ToArray();
 
         private static string getGroupKey(Member member) => member.Mod.Type == ModType.Automation
@@ -35,6 +37,8 @@ namespace osu.Game.Rulesets.Blender
 
         internal sealed record Group(string Acronym, IReadOnlyList<Member> Members)
         {
+            public string Key { get; init; } = Acronym;
+
             public string Name => Members.Count == 1
                 ? $"{Members[0].Mod.Name} ({Members[0].Ruleset.Name})"
                 : Members[0].Mod.Name;

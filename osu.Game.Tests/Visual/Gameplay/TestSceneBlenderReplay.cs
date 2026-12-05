@@ -13,7 +13,6 @@ using osu.Framework.Timing;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mania.Mods;
 using osu.Game.Rulesets.Mods;
@@ -68,17 +67,11 @@ namespace osu.Game.Tests.Visual.Gameplay
             HitResult[] recordedResults = Array.Empty<HitResult>();
             long recordedScore = 0;
 
-            AddStep("start manual osu and autoplay mania", () => LoadPlayer(new Mod[]
-            {
-                new BlenderMixMod
-                {
-                    Configuration = new BlenderConfiguration(new[]
+            AddStep("start manual osu and autoplay mania", () => LoadPlayer(BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
                     {
                         new BlenderLayer(new OsuRuleset().RulesetInfo, Array.Empty<Mod>()),
                         new BlenderLayer(new ManiaRuleset().RulesetInfo, new Mod[] { new ManiaModAutoplay() }),
-                    }),
-                },
-            }));
+                    }))));
 
             AddUntilStep("recording player loaded", () => Player.IsLoaded && Player.Alpha == 1);
             hitCircle(1000);

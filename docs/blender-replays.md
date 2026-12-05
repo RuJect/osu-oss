@@ -10,7 +10,7 @@ The format is local to osu!oss. Ordinary osu!lazer and third-party legacy replay
 
 ## Version 1 layout
 
-All numeric fields are little-endian. The file begins with the four bytes `OSBR`, a 32-bit version, a 32-bit byte length, and that many bytes of UTF-8 metadata JSON. The metadata includes the beatmap MD5, local result, and ordered layer settings. A 32-bit frame count follows, then that many frames:
+All numeric fields are little-endian. The file begins with the four bytes `OSBR`, a 32-bit version, a 32-bit byte length, and that many bytes of UTF-8 metadata JSON. The metadata includes the beatmap MD5, local result, and the same configured mod list used to store scores. The R1–R4 mods establish the ordered layers. A grouped mod stores each native setting as an ordinary value under its layer-prefixed name. A 32-bit frame count follows, then that many frames:
 
 - One byte: zero-based layer index.
 - One 64-bit floating-point number: time in milliseconds on the beatmap timeline.
