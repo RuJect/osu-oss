@@ -17,6 +17,8 @@ using osu.Framework.Utils;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Overlays;
 using osu.Game.Overlays.Settings;
 using osu.Game.Overlays.Settings.Sections.Special;
 using osu.Game.Rulesets.Osu;
@@ -32,6 +34,9 @@ namespace osu.Game.Tests.Visual.UserInterface
     {
         private readonly GlobalCursorDisplay globalCursorDisplay;
         private readonly CustomCursorBox[] cursorBoxes = new CustomCursorBox[6];
+
+        [Cached]
+        private readonly OverlayColourProvider colourProvider = new OverlayColourProvider(OverlayColourScheme.Purple);
 
         [Resolved]
         private SpecialConfigManager specialConfig { get; set; } = null!;
@@ -353,7 +358,8 @@ namespace osu.Game.Tests.Visual.UserInterface
         public void TestResetCursorTrailEffect(string effectId)
         {
             CursorTrailSettingsSubsection subsection = null!;
-            SettingsDropdown<CursorTrailEffect> dropdown = null!;
+            SettingsItemV2 effectSetting = null!;
+            FormDropdown<CursorTrailEffect> dropdown = null!;
             IDisposable? pluginEffect = null;
 
             AddStep("select effect and load settings", () =>
@@ -363,10 +369,11 @@ namespace osu.Game.Tests.Visual.UserInterface
 
                 specialConfig.SetValue(SpecialSetting.CursorTrailEffect, effectId);
                 Add(subsection = new CursorTrailSettingsSubsection());
-                dropdown = subsection.ChildrenOfType<SettingsDropdown<CursorTrailEffect>>().Single();
+                effectSetting = subsection.ChildrenOfType<SettingsItemV2>().Single(item => item.Control is FormDropdown<CursorTrailEffect>);
+                dropdown = (FormDropdown<CursorTrailEffect>)effectSetting.Control;
             });
             AddAssert("effect selected", () => dropdown.Current.Value.Id, () => Is.EqualTo(effectId));
-            AddStep("reset effect", () => dropdown.ApplyDefault());
+            AddStep("reset effect", () => effectSetting.ApplyDefault());
             AddAssert("Skin displayed", () => dropdown.Current.Value?.Id, () => Is.EqualTo(CursorTrailEffectRegistry.SKIN));
             AddAssert("Skin saved", () => specialConfig.Get<string>(SpecialSetting.CursorTrailEffect), () => Is.EqualTo(CursorTrailEffectRegistry.SKIN));
             AddStep("remove settings", () =>

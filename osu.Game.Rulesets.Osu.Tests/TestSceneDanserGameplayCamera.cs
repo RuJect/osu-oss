@@ -49,7 +49,7 @@ namespace osu.Game.Rulesets.Osu.Tests
 
             AddStep("disable camera", () => enableCamera(false));
             CreateTest();
-            AddAssert("two passes", () => passes.Length == 2);
+            AddAssert("playfield, cursor and HUD passes", () => passes.Length, () => Is.EqualTo(3));
             AddAssert("camera bypassed", () => !camera.Enabled);
             AddStep("record logical mapping", () =>
             {
@@ -59,8 +59,8 @@ namespace osu.Game.Rulesets.Osu.Tests
             });
             AddStep("enable effects live", () => enableCamera(true));
             AddUntilStep("camera follows cursor", () => camera.Enabled && camera.Position.LengthSquared > 0.01f);
-            AddAssert("both passes share state", () => ReferenceEquals(passes[0].Camera, passes[1].Camera));
-            AddAssert("matching capture rectangles", () => passes[0].ScreenSpaceDrawQuad.AABBFloat.Equals(passes[1].ScreenSpaceDrawQuad.AABBFloat));
+            AddAssert("all passes share state", () => passes.All(pass => ReferenceEquals(pass.Camera, camera)));
+            AddAssert("matching capture rectangles", () => passes.All(pass => pass.ScreenSpaceDrawQuad.AABBFloat.Equals(passes[0].ScreenSpaceDrawQuad.AABBFloat)));
             AddAssert("logical mapping unchanged", () => Vector2.Distance(originalLogical, Player.DrawableRuleset.Playfield.ScreenSpaceToGamefield(probe)) < 0.001f);
 
             if (!auto)
@@ -100,7 +100,7 @@ namespace osu.Game.Rulesets.Osu.Tests
 
         [TestCase(1.7f, 1)]
         [TestCase(0.65f, 1.3f)]
-        public void TestLayoutChangesUpdateBothPasses(float width, float height)
+        public void TestLayoutChangesUpdateAllPasses(float width, float height)
         {
             autoplay = false;
 
@@ -114,7 +114,7 @@ namespace osu.Game.Rulesets.Osu.Tests
             AddAssert("viewport size applied", () => Player.Size == new Vector2(width, height));
             AddAssert("field width matches layout", () => Math.Abs(camera.FieldWidth - Player.DrawableRuleset.Playfield.ScreenSpaceDrawQuad.Width) < 0.001f);
             AddAssert("centre matches layout", () => Vector2.Distance(camera.Centre, Player.DrawableRuleset.Playfield.ToScreenSpace(Player.DrawableRuleset.Playfield.DrawSize / 2)) < 0.001f);
-            AddAssert("both captures match after resize", () => passes[0].ScreenSpaceDrawQuad.AABBFloat.Equals(passes[1].ScreenSpaceDrawQuad.AABBFloat));
+            AddAssert("all captures match after resize", () => passes.All(pass => pass.ScreenSpaceDrawQuad.AABBFloat.Equals(passes[0].ScreenSpaceDrawQuad.AABBFloat)));
             AddAssert("capture dimensions remain finite", () => passes.All(p => float.IsFinite(p.ScreenSpaceDrawQuad.Width) && float.IsFinite(p.ScreenSpaceDrawQuad.Height)));
             AddStep("restore player size", () => Player.Size = Vector2.One);
         }
