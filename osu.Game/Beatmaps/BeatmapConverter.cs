@@ -68,27 +68,38 @@ namespace osu.Game.Beatmaps
         {
             var beatmap = CreateBeatmap();
 
-            beatmap.BeatmapInfo = original.BeatmapInfo;
-            beatmap.ControlPointInfo = original.ControlPointInfo;
+            CopyCommonProperties(original, beatmap);
             beatmap.HitObjects = convertHitObjects(original.HitObjects, original, cancellationToken).OrderBy(s => s.StartTime).ToList();
-            beatmap.Breaks = original.Breaks;
-            beatmap.AudioLeadIn = original.AudioLeadIn;
-            beatmap.StackLeniency = original.StackLeniency;
-            beatmap.SpecialStyle = original.SpecialStyle;
-            beatmap.LetterboxInBreaks = original.LetterboxInBreaks;
-            beatmap.WidescreenStoryboard = original.WidescreenStoryboard;
-            beatmap.EpilepsyWarning = original.EpilepsyWarning;
-            beatmap.SamplesMatchPlaybackRate = original.SamplesMatchPlaybackRate;
-            beatmap.DistanceSpacing = original.DistanceSpacing;
-            beatmap.GridSize = original.GridSize;
-            beatmap.TimelineZoom = original.TimelineZoom;
-            beatmap.Countdown = original.Countdown;
-            beatmap.CountdownOffset = original.CountdownOffset;
-            beatmap.Bookmarks = original.Bookmarks;
-            beatmap.SliderVelocityPresets = original.SliderVelocityPresets;
-            beatmap.BeatmapVersion = original.BeatmapVersion;
 
             return beatmap;
+        }
+
+        /// <summary>
+        /// Copies the properties shared by all beatmap implementations from <paramref name="original"/> to <paramref name="target"/>.
+        /// </summary>
+        /// <remarks>
+        /// Intended for rulesets which compose multiple playable beatmaps and therefore create their own target beatmap.
+        /// </remarks>
+        protected void CopyCommonProperties(IBeatmap original, Beatmap<T> target)
+        {
+            target.BeatmapInfo = original.BeatmapInfo;
+            target.ControlPointInfo = original.ControlPointInfo;
+            target.Breaks = original.Breaks;
+            target.AudioLeadIn = original.AudioLeadIn;
+            target.StackLeniency = original.StackLeniency;
+            target.SpecialStyle = original.SpecialStyle;
+            target.LetterboxInBreaks = original.LetterboxInBreaks;
+            target.WidescreenStoryboard = original.WidescreenStoryboard;
+            target.EpilepsyWarning = original.EpilepsyWarning;
+            target.SamplesMatchPlaybackRate = original.SamplesMatchPlaybackRate;
+            target.DistanceSpacing = original.DistanceSpacing;
+            target.GridSize = original.GridSize;
+            target.TimelineZoom = original.TimelineZoom;
+            target.Countdown = original.Countdown;
+            target.CountdownOffset = original.CountdownOffset;
+            target.Bookmarks = original.Bookmarks;
+            target.SliderVelocityPresets = original.SliderVelocityPresets;
+            target.BeatmapVersion = original.BeatmapVersion;
         }
 
         private List<T> convertHitObjects(IReadOnlyList<HitObject> hitObjects, IBeatmap beatmap, CancellationToken cancellationToken)
