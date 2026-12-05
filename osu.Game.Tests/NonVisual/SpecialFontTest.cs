@@ -202,7 +202,7 @@ namespace osu.Game.Tests.NonVisual
             const int thread_count = 16;
 
             var loads = new Task[thread_count];
-            var start = new ManualResetEventSlim();
+            using var start = new ManualResetEventSlim();
             var threads = new Thread[thread_count];
 
             for (int i = 0; i < thread_count; i++)
@@ -212,7 +212,7 @@ namespace osu.Game.Tests.NonVisual
                 threads[i] = new Thread(() =>
                 {
                     start.Wait(TimeSpan.FromSeconds(30));
-                    loads[index] = store.LoadFontAsync();
+                    loads[index] = index % 2 == 0 ? store.LoadFontAsync() : ((IGlyphStore)store).LoadFontAsync();
                 });
             }
 
@@ -224,6 +224,7 @@ namespace osu.Game.Tests.NonVisual
             foreach (Thread thread in threads)
                 thread.Join();
 
+            Assert.That(loads.All(load => ReferenceEquals(load, loads[0])), Is.True);
             Assert.DoesNotThrow(() => Task.WaitAll(loads));
             Assert.That(store.Baseline, Is.Not.Null);
         }
