@@ -183,7 +183,7 @@ namespace osu.Game.API.Server
 
         private static IEnumerable<string> getEndpointHosts(ServerConfiguration endpoints)
         {
-            var urls = new[]
+            string?[] urls =
             {
                 endpoints.WebsiteUrl,
                 endpoints.APIUrl,
