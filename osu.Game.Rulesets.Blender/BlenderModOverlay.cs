@@ -102,22 +102,7 @@ namespace osu.Game.Rulesets.Blender
             });
         }
 
-        protected override bool MatchMod(Mod left, Mod right)
-        {
-            if (left.GetType() != right.GetType() || left.Type != right.Type || !left.Acronym.Equals(right.Acronym, StringComparison.OrdinalIgnoreCase))
-                return false;
-
-            if (left is GroupMod leftGroup && right is GroupMod rightGroup)
-            {
-                return leftGroup.Group.Members.Select(member => member.Ruleset.ShortName)
-                                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-                                .SequenceEqual(rightGroup.Group.Members.Select(member => member.Ruleset.ShortName)
-                                                                       .OrderBy(name => name, StringComparer.OrdinalIgnoreCase),
-                                                      StringComparer.OrdinalIgnoreCase);
-            }
-
-            return true;
-        }
+        protected override bool MatchMod(Mod left, Mod right) => left.Equals(right);
 
         protected override Mod CreateLocalMod(Mod mod) => mod;
 
@@ -254,6 +239,7 @@ namespace osu.Game.Rulesets.Blender
 
             public override string Name => $"Ruleset #{index + 1}";
             public override string Acronym => $"R{index + 1}";
+            protected override string DefinitionVariant => Acronym;
             public override LocalisableString Description => "Choose which ruleset this slot adds to the mix.";
             public override ModType Type => ModType.Conversion;
             public override bool RequiresConfiguration => true;
@@ -310,10 +296,13 @@ namespace osu.Game.Rulesets.Blender
 
             private Mod first => Group.Members[0].Mod;
 
+            protected override string DefinitionVariant { get; }
+
             public GroupMod(BlenderSelection selection, BlenderModCatalog.Group group)
                 : base(selection)
             {
                 Group = group;
+                DefinitionVariant = $"{group.Acronym}:{string.Join(",", group.Members.Select(member => member.Ruleset.ShortName).OrderBy(name => name, StringComparer.Ordinal))}";
             }
 
             public override string Name => Group.Name;
