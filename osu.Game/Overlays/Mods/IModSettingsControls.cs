@@ -6,7 +6,7 @@ using osu.Framework.Graphics;
 
 namespace osu.Game.Overlays.Mods
 {
-    internal interface IModSettingsControls
+    public interface IModSettingsControls
     {
         IEnumerable<Drawable> CreateControls();
     }
