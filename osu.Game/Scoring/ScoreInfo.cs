@@ -321,7 +321,8 @@ namespace osu.Game.Scoring
                 if (mods != null)
                     return mods;
 
-                return APIMods.Select(m => m.ToMod(Ruleset.CreateInstance())).ToArray();
+                APIMod[] configured = APIMods;
+                return configured.Length == 0 ? Array.Empty<Mod>() : Ruleset.CreateInstance().ResolveConfiguredMods(configured);
             }
             set
             {
