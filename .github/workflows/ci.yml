@@ -74,6 +74,7 @@ jobs:
             # - { prettyname: macOS, fullname: macos-latest }
             - { prettyname: Linux, fullname: ubuntu-22.04 }
           threadingMode: ['SingleThread', 'MultiThreaded']
+          shard: [game-heavy-visual, game-remaining, other-projects]
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -87,8 +88,12 @@ jobs:
       - name: Compile
         run: dotnet build -c Debug -warnaserror osu.Desktop.slnf
 
-      - name: Test
-        run: dotnet test osu.Desktop.slnf --no-build -m:1 --logger "trx;LogFileName=TestResults-${{matrix.os.prettyname}}-${{matrix.threadingMode}}.trx" -- NUnit.ConsoleOut=0
+      - name: Test shard
+        shell: bash
+        env:
+          TEST_SHARD: ${{ matrix.shard }}
+          TEST_RESULT_SUFFIX: ${{ matrix.os.prettyname }}-${{ matrix.threadingMode }}-${{ matrix.shard }}
+        run: python .github/scripts/run-test-shard.py "$TEST_SHARD" --result-suffix "$TEST_RESULT_SUFFIX"
 
       # Attempt to upload results even if test fails.
       # https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#cancelled
@@ -96,8 +101,8 @@ jobs:
         uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: osu-test-results-${{matrix.os.prettyname}}-${{matrix.threadingMode}}
-          path: ${{github.workspace}}/**/TestResults/TestResults-${{matrix.os.prettyname}}-${{matrix.threadingMode}}.trx
+          name: osu-test-results-${{matrix.os.prettyname}}-${{matrix.threadingMode}}-${{matrix.shard}}
+          path: ${{github.workspace}}/**/TestResults/TestResults-${{matrix.os.prettyname}}-${{matrix.threadingMode}}-${{matrix.shard}}.trx
 
   test-results:
     name: Test results
