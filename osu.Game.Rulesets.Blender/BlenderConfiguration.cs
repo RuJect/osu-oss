@@ -19,7 +19,7 @@ namespace osu.Game.Rulesets.Blender
     {
         public const int MAX_LAYERS = 4;
 
-        public static readonly BlenderConfiguration Empty = new(Array.Empty<BlenderLayer>());
+        public static BlenderConfiguration Empty { get; } = new(Array.Empty<BlenderLayer>());
 
         /// <summary>
         /// Whether any layers have been selected.
@@ -51,7 +51,7 @@ namespace osu.Game.Rulesets.Blender
                     throw new InvalidOperationException($"{layer.Ruleset.Name} has incompatible mods: {string.Join(", ", invalid.Select(mod => mod.Name))}.");
             }
 
-            var rates = Layers.Select(layer => ModUtils.CalculateRateWithMods(layer.Mods)).ToArray();
+            double[] rates = Layers.Select(layer => ModUtils.CalculateRateWithMods(layer.Mods)).ToArray();
 
             if (rates.Any(rate => !double.IsFinite(rate) || rate <= 0) || rates.Distinct().Count() > 1)
             {
