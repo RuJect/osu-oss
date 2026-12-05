@@ -145,6 +145,16 @@ namespace osu.Game.Rulesets.UI
             }));
         }
 
+        /// <summary>
+        /// Raises <see cref="NewResult"/> for a result produced by a child or composite gameplay element.
+        /// </summary>
+        protected void TriggerNewResult(JudgementResult result) => NewResult?.Invoke(result);
+
+        /// <summary>
+        /// Raises <see cref="RevertResult"/> for a result reverted by a child or composite gameplay element.
+        /// </summary>
+        protected void TriggerRevertResult(JudgementResult result) => RevertResult?.Invoke(result);
+
         protected override void LoadComplete()
         {
             base.LoadComplete();
