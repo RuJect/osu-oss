@@ -33,6 +33,12 @@ dotnet test osu.Desktop.slnf --no-build -m:1
 
 For a smaller run, target the relevant test project and pass a `--filter` expression to `dotnet test`. For Android and iOS, install the matching .NET workload and use `osu.Android.slnf` or `osu.iOS.slnf`.
 
+CI runs three test shards on separate runners for each OS and threading mode.
+To reproduce one shard after building, run
+`python .github/scripts/run-test-shard.py game-heavy-visual` (or
+`game-remaining` / `other-projects`). Add `--list-tests` to see which tests it
+selects. The unfiltered local command above still runs the full desktop suite.
+
 ## Android debug APK
 
 With the .NET 10 SDK, a JDK, and the Android SDK installed, run:
