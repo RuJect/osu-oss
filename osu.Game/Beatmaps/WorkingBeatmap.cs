@@ -283,72 +283,7 @@ namespace osu.Game.Beatmaps
 
             IBeatmapConverter converter = CreateBeatmapConverter(Beatmap, rulesetInstance);
 
-            // Check if the beatmap can be converted
-            if (Beatmap.HitObjects.Count > 0 && !converter.CanConvert())
-                throw new BeatmapInvalidForRulesetException($"{nameof(Beatmaps.Beatmap)} can not be converted for the ruleset (ruleset: {ruleset.InstantiationInfo}, converter: {converter}).");
-
-            // Apply conversion mods
-            foreach (var mod in mods.OfType<IApplicableToBeatmapConverter>())
-            {
-                token.ThrowIfCancellationRequested();
-                mod.ApplyToBeatmapConverter(converter);
-            }
-
-            // Convert
-            IBeatmap converted = converter.Convert(token);
-
-            // Apply conversion mods to the result
-            foreach (var mod in mods.OfType<IApplicableAfterBeatmapConversion>())
-            {
-                token.ThrowIfCancellationRequested();
-                mod.ApplyToBeatmap(converted);
-            }
-
-            // Apply difficulty mods
-            if (mods.Any(m => m is IApplicableToDifficulty))
-            {
-                foreach (var mod in mods.OfType<IApplicableToDifficulty>())
-                {
-                    token.ThrowIfCancellationRequested();
-                    mod.ApplyToDifficulty(converted.Difficulty);
-                }
-            }
-
-            var processor = rulesetInstance.CreateBeatmapProcessor(converted);
-
-            if (processor != null)
-            {
-                foreach (var mod in mods.OfType<IApplicableToBeatmapProcessor>())
-                    mod.ApplyToBeatmapProcessor(processor);
-
-                processor.PreProcess();
-            }
-
-            // Compute default values for hitobjects, including creating nested hitobjects in-case they're needed
-            foreach (var obj in converted.HitObjects)
-            {
-                token.ThrowIfCancellationRequested();
-                obj.ApplyDefaults(converted.ControlPointInfo, converted.Difficulty, token);
-            }
-
-            foreach (var mod in mods.OfType<IApplicableToHitObject>())
-            {
-                foreach (var obj in converted.HitObjects)
-                {
-                    token.ThrowIfCancellationRequested();
-                    mod.ApplyToHitObject(obj);
-                }
-            }
-
-            processor?.PostProcess();
-
-            foreach (var mod in mods.OfType<IApplicableToBeatmap>())
-            {
-                token.ThrowIfCancellationRequested();
-                mod.ApplyToBeatmap(converted);
-            }
-
-            return converted;
+            return BeatmapConversion.Convert(Beatmap, rulesetInstance, converter, mods, token);
         }
 
         /// <summary>
