@@ -8,6 +8,7 @@ using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets;
+using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Catch;
 using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Mods;
@@ -21,6 +22,8 @@ namespace osu.Game.Tests.Database
 {
     public class RulesetStoreTests : RealmTest
     {
+        private static readonly string[] built_in_rulesets = { "osu", "taiko", "fruits", "mania", BlenderRuleset.SHORT_NAME };
+
         [Test]
         public void TestCreateStore()
         {
@@ -28,8 +31,8 @@ namespace osu.Game.Tests.Database
             {
                 using var rulesets = new RealmRulesetStore(realm, storage);
 
-                ClassicAssert.AreEqual(4, rulesets.AvailableRulesets.Count());
-                ClassicAssert.AreEqual(4, realm.Realm.All<RulesetInfo>().Count());
+                Assert.That(rulesets.AvailableRulesets.Select(r => r.ShortName), Is.EquivalentTo(built_in_rulesets));
+                Assert.That(realm.Realm.All<RulesetInfo>().AsEnumerable().Select(r => r.ShortName), Is.EquivalentTo(built_in_rulesets));
             });
         }
 
@@ -48,7 +51,7 @@ namespace osu.Game.Tests.Database
                 using (var restrictedStore = new RealmRulesetStore(realm, storage, allowCustomRulesets: false))
                 {
                     Assert.That(restrictedStore.AvailableRulesets.Select(r => r.ShortName),
-                        Is.EquivalentTo(new[] { "osu", "taiko", "fruits", "mania" }));
+                        Is.EquivalentTo(built_in_rulesets));
                     Assert.That(realm.Run(r => r.Find<RulesetInfo>(customRuleset.ShortName)!.Available), Is.False);
                 }
 
@@ -65,11 +68,11 @@ namespace osu.Game.Tests.Database
                 using var rulesets = new RealmRulesetStore(realm, storage);
                 using var rulesets2 = new RealmRulesetStore(realm, storage);
 
-                ClassicAssert.AreEqual(4, rulesets.AvailableRulesets.Count());
-                ClassicAssert.AreEqual(4, rulesets2.AvailableRulesets.Count());
+                Assert.That(rulesets.AvailableRulesets.Select(r => r.ShortName), Is.EquivalentTo(built_in_rulesets));
+                Assert.That(rulesets2.AvailableRulesets.Select(r => r.ShortName), Is.EquivalentTo(built_in_rulesets));
 
                 ClassicAssert.AreEqual(rulesets.AvailableRulesets.First(), rulesets2.AvailableRulesets.First());
-                ClassicAssert.AreEqual(4, realm.Realm.All<RulesetInfo>().Count());
+                Assert.That(realm.Realm.All<RulesetInfo>().AsEnumerable().Select(r => r.ShortName), Is.EquivalentTo(built_in_rulesets));
             });
         }
 

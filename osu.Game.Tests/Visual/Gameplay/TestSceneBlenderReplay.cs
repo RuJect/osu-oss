@@ -57,7 +57,8 @@ namespace osu.Game.Tests.Visual.Gameplay
         };
 
         protected override WorkingBeatmap CreateWorkingBeatmap(IBeatmap beatmap, Storyboard? storyboard = null) =>
-            new ClockBackedTestWorkingBeatmap(beatmap, storyboard, new FramedClock(new ManualClock { Rate = 1 }), audio);
+            // Seeks are the only source of time progression in this test. Disable interpolation between them.
+            new ClockBackedTestWorkingBeatmap(beatmap, storyboard, new FramedClock(new ManualClock { Rate = 0 }), audio);
 
         [Test]
         public void TestRecordWatchAndSeekMixedPlay()
