@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Testing;
@@ -17,6 +18,7 @@ using osu.Game.Rulesets.Osu.Mods;
 using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Rulesets.Osu.UI;
 using osu.Game.Rulesets.UI;
+using osu.Game.Screens.Play;
 
 namespace osu.Game.Tests.Visual.Gameplay
 {
@@ -73,6 +75,13 @@ namespace osu.Game.Tests.Visual.Gameplay
             {
                 var rulesets = Player.ChildrenOfType<BlenderDrawableRuleset>().Single().ChildrenOfType<DrawableRuleset>().ToArray();
                 return rulesets.OfType<DrawableOsuRuleset>().Count() == 1 && rulesets.OfType<DrawableManiaRuleset>().Count() == 1;
+            });
+
+            AddAssert("key counters cover all layers", () =>
+            {
+                var triggers = Player.ChildrenOfType<HUDOverlay>().Single().InputCountController.Triggers.ToArray();
+                return triggers.Any(trigger => trigger.Name.StartsWith("osu", StringComparison.Ordinal))
+                       && triggers.Any(trigger => trigger.Name.StartsWith("mania", StringComparison.Ordinal));
             });
 
             AddStep("advance past the last object", () => Player.GameplayClockContainer.Seek(5000));

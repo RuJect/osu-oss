@@ -20,6 +20,14 @@ namespace osu.Game.Screens.Play.HUD
 
         public IBindableList<InputTrigger> Triggers => triggers;
 
+        /// <summary>
+        /// All triggers currently registered with this controller.
+        /// </summary>
+        /// <remarks>
+        /// Used by composite rulesets which need to inspect or label triggers attached by their children.
+        /// </remarks>
+        public IReadOnlyList<InputTrigger> AllTriggers => triggers;
+
         public void AddRange(IEnumerable<InputTrigger> triggers) => triggers.ForEach(Add);
 
         public void Add(InputTrigger trigger)
