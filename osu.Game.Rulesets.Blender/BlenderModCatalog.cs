@@ -36,7 +36,7 @@ namespace osu.Game.Rulesets.Blender
         internal sealed record Group(string Acronym, IReadOnlyList<Member> Members)
         {
             public string Name => Members.Count == 1
-                ? $"{Members[0].Mod.Name} ({Members[0].Ruleset.ShortName})"
+                ? $"{Members[0].Mod.Name} ({Members[0].Ruleset.Name})"
                 : Members[0].Mod.Name;
 
             public string? UnavailableReason => Members.Select(member => GetUnavailableReason(member.Ruleset, member.Mod))
@@ -46,8 +46,8 @@ namespace osu.Game.Rulesets.Blender
         public static string? GetUnavailableReason(RulesetInfo ruleset, Mod mod) => mod switch
         {
             ModAutoplay and not ModCinema => null,
-            ICreateReplayData => $"{mod.Name} ({ruleset.ShortName}) requires a separate replay.",
-            ModAdaptiveSpeed or ModTimeRamp => $"{mod.Name} ({ruleset.ShortName}) changes speed during gameplay.",
+            ICreateReplayData => $"{mod.Name} ({ruleset.Name}) requires a separate replay.",
+            ModAdaptiveSpeed or ModTimeRamp => $"{mod.Name} ({ruleset.Name}) changes speed during gameplay.",
             _ => null,
         };
     }

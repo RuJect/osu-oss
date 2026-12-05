@@ -92,7 +92,7 @@ namespace osu.Game.Tests.Visual.Menus
                 overlay.AllAvailableMods.Count(state => state.Mod.Acronym == "RX") == 2);
 
             AddStep("select osu Relax", () =>
-                overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "RX" && state.Mod.Name.Contains("(osu)")).Active.Value = true);
+                overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "RX" && state.Mod.Name.Contains("(osu!)")).Active.Value = true);
 
             AddUntilStep("only osu Relax is selected", () =>
             {

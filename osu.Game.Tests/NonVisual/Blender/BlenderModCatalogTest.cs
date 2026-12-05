@@ -32,7 +32,7 @@ namespace osu.Game.Tests.NonVisual.Blender
         {
             var catalog = BlenderModCatalog.Create(new[] { new OsuRuleset() });
 
-            Assert.That(catalog.Single(group => group.Acronym == "RX").Name, Is.EqualTo("Relax (osu)"));
+            Assert.That(catalog.Single(group => group.Acronym == "RX").Name, Is.EqualTo("Relax (osu!)"));
             Assert.That(catalog.Single(group => group.Acronym == "AT").UnavailableReason, Is.Null);
             Assert.That(catalog.Single(group => group.Acronym == "CN").UnavailableReason, Is.Not.Null);
         }
@@ -49,6 +49,7 @@ namespace osu.Game.Tests.NonVisual.Blender
 
             Assert.That(relaxGroups, Has.Length.EqualTo(2));
             Assert.That(relaxGroups.Select(group => group.Members.Single().Ruleset.ShortName), Is.EquivalentTo(new[] { "osu", "fruits" }));
+            Assert.That(relaxGroups.Select(group => group.Name), Is.EquivalentTo(new[] { "Relax (osu!)", "Relax (osu!catch)" }));
         }
     }
 }
