@@ -58,7 +58,9 @@ namespace osu.Game.Rulesets.Scoring
         /// </summary>
         public double CalculateFor(IEnumerable<Mod> mods)
         {
-            var allModsByType = mods.ToDictionary(m => m.GetType());
+            // Rulesets may present multiple mods of the same type (for example, when composing several rulesets).
+            // Multipliers are defined per mod type, so only the first instance of each type is relevant.
+            var allModsByType = mods.DistinctBy(m => m.GetType()).ToDictionary(m => m.GetType());
 
             if (allModsByType.Count == 0)
                 return 1;
