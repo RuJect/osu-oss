@@ -32,7 +32,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         private SkinnableDrawable cursorSprite;
         private Container cursorScaleContainer = null!;
 
-        private SkinnableCursor skinnableCursor => (SkinnableCursor)cursorSprite.Drawable;
+        private SkinnableCursor skinnableCursor => cursorSprite?.Drawable as SkinnableCursor;
         private SkinnableCursor previousSkinCursor;
         private CursorScalingMode? previousScalingMode;
 
@@ -40,15 +40,15 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         /// The current expanded scale of the cursor.
         /// </summary>
         public Vector2 CurrentExpandedScale =>
-            effects.EffectScale * (skinnableCursor.ExpandTarget?.Scale ?? Vector2.One);
+            effects.EffectScale * (skinnableCursor?.ExpandTarget?.Scale ?? Vector2.One);
 
         /// <summary>
         /// The current rotation of the cursor.
         /// </summary>
-        public float CurrentRotation => effects.EffectRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
+        public float CurrentRotation => effects.EffectRotation + (skinnableCursor?.ExpandTarget?.Rotation ?? 0);
 
         public float DeformationRotation => effects.DeformationRotation;
-        public float InnerRotation => effects.InnerRotation + (skinnableCursor.ExpandTarget?.Rotation ?? 0);
+        public float InnerRotation => effects.InnerRotation + (skinnableCursor?.ExpandTarget?.Rotation ?? 0);
 
         public IBindable<float> CursorScale => cursorScale;
 
@@ -160,7 +160,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         public void ResetEffects()
         {
             effects.Reset();
-            (cursorSprite?.Drawable as SkinnableCursor)?.Contract();
+            skinnableCursor?.Contract();
         }
 
         public void Expand()
@@ -168,14 +168,14 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             effects.Pressed = true;
             if (!cursorExpand || effects.ScalingMode != CursorScalingMode.Skin) return;
 
-            skinnableCursor.Expand();
+            skinnableCursor?.Expand();
         }
 
         public void Contract()
         {
             effects.Pressed = false;
             if (effects.ScalingMode == CursorScalingMode.Skin)
-                skinnableCursor.Contract();
+                skinnableCursor?.Contract();
         }
 
         protected override void Update()
@@ -183,23 +183,24 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             base.Update();
             effects.LogicalPosition = Position;
 
-            if (previousSkinCursor != skinnableCursor || previousScalingMode != effects.ScalingMode)
+            var skinCursor = skinnableCursor;
+            if (previousSkinCursor != skinCursor || previousScalingMode != effects.ScalingMode)
             {
-                previousSkinCursor = skinnableCursor;
+                previousSkinCursor = skinCursor;
                 previousScalingMode = effects.ScalingMode;
 
-                if (effects.ScalingMode == CursorScalingMode.Skin)
+                if (skinCursor != null)
                 {
-                    if (effects.Pressed && cursorExpand)
-                        skinnableCursor.Expand();
+                    if (effects.ScalingMode != CursorScalingMode.Skin)
+                        skinCursor.ExpandTarget?.Scale = Vector2.One;
+                    else if (effects.Pressed && cursorExpand)
+                        skinCursor.Expand();
                     else
-                        skinnableCursor.Contract();
+                        skinCursor.Contract();
                 }
-                else
-                    skinnableCursor.ExpandTarget?.Scale = Vector2.One;
             }
 
-            if (skinnableCursor is LegacyCursor legacy)
+            if (skinCursor is LegacyCursor legacy)
                 legacy.SkinRotationEnabled = effects.RotationMode == CursorRotationMode.Skin;
         }
 

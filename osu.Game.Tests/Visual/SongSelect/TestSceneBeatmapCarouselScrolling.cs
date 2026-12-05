@@ -32,17 +32,16 @@ namespace osu.Game.Tests.Visual.SongSelect
 
             WaitForScrolling();
 
+            waitForSelectedPanel();
             AddStep("save selected screen position", () => positionBefore = Carousel.ChildrenOfType<PanelBeatmap>().FirstOrDefault(p => p.Selected.Value)!.ScreenSpaceDrawQuad);
 
             RemoveFirstBeatmap();
             WaitForFiltering();
+            WaitForScrolling();
+            waitForSelectedPanel();
 
             AddAssert("select screen position unchanged", () => Carousel.ChildrenOfType<PanelBeatmap>().Single(p => p.Selected.Value).ScreenSpaceDrawQuad,
-                () => Is.EqualTo(positionBefore).Using<Quad, Quad>((expected, actual)
-                    => Precision.AlmostEquals(expected.TopLeft, actual.TopLeft)
-                       && Precision.AlmostEquals(expected.TopRight, actual.TopRight)
-                       && Precision.AlmostEquals(expected.BottomLeft, actual.BottomLeft)
-                       && Precision.AlmostEquals(expected.BottomRight, actual.BottomRight)));
+                () => Is.EqualTo(positionBefore).Using<Quad, Quad>(screenQuadsMatch));
         }
 
         [Test]
@@ -60,13 +59,16 @@ namespace osu.Game.Tests.Visual.SongSelect
             });
             WaitForScrolling();
 
+            waitForSelectedPanel();
             AddStep("save selected screen position", () => positionBefore = Carousel.ChildrenOfType<PanelBeatmap>().FirstOrDefault(p => p.Selected.Value)!.ScreenSpaceDrawQuad);
 
             RemoveFirstBeatmap();
             WaitForFiltering();
+            WaitForScrolling();
+            waitForSelectedPanel();
 
             AddAssert("select screen position unchanged", () => Carousel.ChildrenOfType<PanelBeatmap>().Single(p => p.Selected.Value).ScreenSpaceDrawQuad,
-                () => Is.EqualTo(positionBefore));
+                () => Is.EqualTo(positionBefore).Using<Quad, Quad>(screenQuadsMatch));
         }
 
         [Test]
@@ -80,12 +82,15 @@ namespace osu.Game.Tests.Visual.SongSelect
 
             WaitForScrolling();
 
+            waitForSelectedPanel();
             AddStep("save selected screen position", () => positionBefore = Carousel.ChildrenOfType<PanelBeatmap>().FirstOrDefault(p => p.Selected.Value)!.ScreenSpaceDrawQuad);
 
             RemoveFirstBeatmap();
             WaitForFiltering();
+            WaitForScrolling();
+            waitForSelectedPanel();
             AddAssert("select screen position unchanged", () => Carousel.ChildrenOfType<PanelBeatmap>().Single(p => p.Selected.Value).ScreenSpaceDrawQuad,
-                () => Is.EqualTo(positionBefore));
+                () => Is.EqualTo(positionBefore).Using<Quad, Quad>(screenQuadsMatch));
         }
 
         [Test]
@@ -97,6 +102,7 @@ namespace osu.Game.Tests.Visual.SongSelect
 
             WaitForScrolling();
 
+            waitForSelectedPanel();
             AddStep("save selected screen position", () => positionBefore = Carousel.ChildrenOfType<PanelBeatmap>().FirstOrDefault(p => p.Selected.Value)!.ScreenSpaceDrawQuad);
 
             AddStep("scroll to end", () => Scroll.ScrollToEnd());
@@ -105,7 +111,7 @@ namespace osu.Game.Tests.Visual.SongSelect
             ApplyToFilterAndWaitForFilter("search", f => f.SearchText = "Some");
 
             AddUntilStep("select screen position returned to selection", () => Carousel.ChildrenOfType<PanelBeatmap>().Single(p => p.Selected.Value).ScreenSpaceDrawQuad,
-                () => Is.EqualTo(positionBefore));
+                () => Is.EqualTo(positionBefore).Using<Quad, Quad>(screenQuadsMatch));
         }
 
         [Test]
@@ -123,12 +129,31 @@ namespace osu.Game.Tests.Visual.SongSelect
             });
             WaitForScrolling();
 
+            waitForSelectedPanel();
             AddStep("save selected screen position", () => positionBefore = Carousel.ChildrenOfType<PanelBeatmap>().FirstOrDefault(p => p.Selected.Value)!.ScreenSpaceDrawQuad);
 
             ApplyToFilterAndWaitForFilter("search", f => f.SearchText = "Some");
 
             AddUntilStep("select screen position returned to selection", () => Carousel.ChildrenOfType<PanelBeatmap>().Single(p => p.Selected.Value).ScreenSpaceDrawQuad,
-                () => Is.EqualTo(positionBefore));
+                () => Is.EqualTo(positionBefore).Using<Quad, Quad>(screenQuadsMatch));
+        }
+
+        // A stopped scroll container does not imply that individual panels have finished moving.
+        private void waitForSelectedPanel() => AddUntilStep("selected panel settles", () =>
+        {
+            var panel = Carousel.ChildrenOfType<PanelBeatmap>().FirstOrDefault(p => p.Selected.Value && p.Item != null);
+            return panel is { Item: { } item } && Precision.AlmostEquals(panel.DrawYPosition, item.CarouselYPosition, 0.001);
+        });
+
+        // Scroll interpolation may leave subpixel differences between two visually identical positions.
+        private static bool screenQuadsMatch(Quad expected, Quad actual)
+        {
+            const float tolerance = 0.05f;
+
+            return Precision.AlmostEquals(expected.TopLeft, actual.TopLeft, tolerance)
+                   && Precision.AlmostEquals(expected.TopRight, actual.TopRight, tolerance)
+                   && Precision.AlmostEquals(expected.BottomLeft, actual.BottomLeft, tolerance)
+                   && Precision.AlmostEquals(expected.BottomRight, actual.BottomRight, tolerance);
         }
     }
 }
