@@ -76,7 +76,7 @@ namespace osu.Desktop
             => ServerRegistry.CreateDefault(new JsonServerProfileStore(SpecialStorage.GetServers(storage)));
 
         protected override IServerManager? CreateServerManager(IServerRegistry? registry)
-            => registry == null ? null : new ServerManager(registry, SpecialConfig);
+            => registry == null ? null : new ServerManager(registry, SpecialConfig, IntegrityModeActive);
 
         private string? getStableInstallPath()
         {

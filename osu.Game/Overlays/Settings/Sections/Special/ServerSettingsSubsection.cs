@@ -7,6 +7,7 @@ using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterfaceV2;
@@ -63,9 +64,26 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             // cannot be unloaded, so a switch only takes full effect after a restart.
             item.ShowRestartRequiredNoteWhenChanged(selectedServer, server => server != null && server.Id == initialServer.Id, OnlineSettingsStrings.RestartRequiredTooltip);
 
+            var integrityNote = new SettingsNote
+            {
+                RelativeSizeAxes = Axes.X,
+                Margin = new MarginPadding { Top = -SettingsSection.ITEM_SPACING_V2 },
+            };
+
+            selectedServer.BindValueChanged(e => integrityNote.Current.Value = e.NewValue?.Capabilities.RequiresIntegrityMode == true
+                ? new SettingsNote.Data("This server requires Integrity Mode. Restart the game in Integrity Mode to connect to it.", SettingsNote.Type.Informational)
+                : null, true);
+
             Children = new Drawable[]
             {
                 item,
+                new Container
+                {
+                    RelativeSizeAxes = Axes.X,
+                    AutoSizeAxes = Axes.Y,
+                    Padding = SettingsPanel.CONTENT_PADDING,
+                    Child = integrityNote,
+                },
             };
         }
     }

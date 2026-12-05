@@ -143,7 +143,6 @@ namespace osu.Game.API.Plugins
                     game.Dependencies.Get<OsuConfigManager>(),
                     game.Dependencies.Get<INotificationOverlay>(),
                     game.Dependencies.Get<IServerRegistry>(),
-                    game.Dependencies.Get<IServerManager>(),
                     () => input.Value,
                     game.Dependencies.Get<CursorTrailEffectRegistry>());
 

@@ -39,15 +39,13 @@ namespace osu.Game.API.Services
 
         public IServerRegistry Servers { get; }
 
-        public IServerManager ServerManager { get; }
-
         public Func<InputManager?> InputManager { get; }
 
         public CursorTrailEffectRegistry CursorTrailEffects { get; }
 
         public GameServices(OsuGame game, GameHost host, OutputLog output, Storage storage, Storage scriptsStorage,
                             MusicController music, OsuConfigManager config, INotificationOverlay notifications,
-                            IServerRegistry servers, IServerManager serverManager, Func<InputManager?> inputManager,
+                            IServerRegistry servers, Func<InputManager?> inputManager,
                             CursorTrailEffectRegistry cursorTrailEffects)
         {
             Game = game;
@@ -59,7 +57,6 @@ namespace osu.Game.API.Services
             Config = config;
             Notifications = notifications;
             Servers = servers;
-            ServerManager = serverManager;
             InputManager = inputManager;
             CursorTrailEffects = cursorTrailEffects;
         }
@@ -80,7 +77,7 @@ namespace osu.Game.API.Services
 
             return new ApiServices(Game, Host, output, storage,
                 new MusicService(Music, Host), new ConfigService(Config), new NotificationService(Notifications),
-                InputManager, Servers, ServerManager, resources, new CursorTrailService(CursorTrailEffects));
+                InputManager, Servers, resources, new CursorTrailService(CursorTrailEffects));
         }
 
         /// <summary>Creates a logger writing to the logs directory scoped to <paramref name="manifest"/>.</summary>

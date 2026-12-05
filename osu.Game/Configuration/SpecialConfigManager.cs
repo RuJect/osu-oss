@@ -98,6 +98,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.AggressiveTinting, forkDefaults);
             SetDefault(SpecialSetting.ScriptingEnabled, forkDefaults);
             SetDefault(SpecialSetting.AllowClrAccess, forkDefaults);
+            SetDefault(SpecialSetting.IntegrityMode, false);
             SetDefault(SpecialSetting.UseSkinModIcons, forkDefaults);
             SetDefault(SpecialSetting.ShowBeatmapSkinDownloadButton, forkDefaults);
             SetDefault(SpecialSetting.UseAdjustedStarRatingForSorting, forkDefaults);
@@ -319,6 +320,12 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether scripts may access arbitrary .NET types via the CLR bridge.</summary>
         AllowClrAccess,
+
+        /// <summary>
+        /// Whether the game should start in Integrity Mode, which disables plugins and the
+        /// JavaScript runtime for the whole session. Requires a restart.
+        /// </summary>
+        IntegrityMode,
 
         /// <summary>Whether any score submission to the online store should be disabled entirely.</summary>
         DisableScoreSubmission,

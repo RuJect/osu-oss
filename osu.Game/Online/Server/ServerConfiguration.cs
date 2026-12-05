@@ -41,40 +41,28 @@ namespace osu.Game.Online.Server
         /// <summary>
         /// The unique identifier of the server (e.g. <c>"bancho"</c>, <c>"dev"</c>).
         /// </summary>
-        public string Id { get; set; } = string.Empty;
+        public string Id { get; init; } = string.Empty;
 
         /// <summary>
         /// The display name of the server.
         /// </summary>
-        public string Name { get; set; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
 
         /// <summary>
         /// A short description of the server, shown in the settings UI.
         /// </summary>
-        public string Description { get; set; } = string.Empty;
+        public string Description { get; init; } = string.Empty;
 
         /// <summary>
         /// The capabilities of the server.
         /// </summary>
-        public ServerCapabilities Capabilities { get; set; } = ServerCapabilities.Default;
+        public ServerCapabilities Capabilities { get; init; } = ServerCapabilities.Default;
 
         /// <summary>
         /// Additional host names (and their subdomains) which may serve online assets for this
         /// server, beyond the standard <c>ppy.sh</c> domain. For example, g0v0 serves backgrounds
         /// from <c>lazer-data.g0v0.top</c>, so <c>g0v0.top</c> is trusted.
         /// </summary>
-        public IReadOnlyList<string> TrustedAssetHosts { get; set; } = System.Array.Empty<string>();
-
-        /// <summary>
-        /// The client version hash reported to this server. When empty, the hash of the running
-        /// game assembly is used.
-        /// </summary>
-        /// <remarks>
-        /// g0v0-compatible servers verify this value when accepting score submissions. The
-        /// official instance only accepts the hashes of official builds, so its profile reports
-        /// the hash of the corresponding official client instead of the local assembly hash.
-        /// The same value is sent in the <c>X-Osu-Version-Hash</c> hub header.
-        /// </remarks>
-        public string ClientVersionHash { get; set; } = string.Empty;
+        public IReadOnlyList<string> TrustedAssetHosts { get; init; } = System.Array.Empty<string>();
     }
 }

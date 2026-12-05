@@ -176,6 +176,12 @@ namespace osu.Game
         public string VersionHash { get; private set; }
 
         /// <summary>
+        /// Whether this session was started in Integrity Mode, which disables plugins and the
+        /// JavaScript runtime. Set before the game starts; changing it at runtime has no effect.
+        /// </summary>
+        public bool IntegrityModeActive { get; init; }
+
+        /// <summary>
         /// MD5 hashes of locally installed custom ruleset assemblies, sent to g0v0-compatible
         /// servers which verify ruleset versions.
         /// </summary>
@@ -536,27 +542,23 @@ namespace osu.Game
         [BackgroundDependencyLoader]
         private void load(ReadableKeyCombinationProvider keyCombinationProvider, FrameworkConfigManager frameworkConfig)
         {
-            string localVersionHash;
-
             try
             {
                 using (var str = File.OpenRead(typeof(OsuGameBase).Assembly.Location))
-                    localVersionHash = str.ComputeMD5Hash();
+                    VersionHash = str.ComputeMD5Hash();
             }
             catch
             {
                 // special case for android builds, which can't read DLLs from a packed apk.
                 // should eventually be handled in a better way.
-                localVersionHash = $"{Version}-{RuntimeInfo.OS}".ComputeMD5Hash();
+                VersionHash = $"{Version}-{RuntimeInfo.OS}".ComputeMD5Hash();
             }
-
-            VersionHash = localVersionHash;
 
             Resources.AddStore(new DllResourceStore(OsuResources.ResourceAssembly));
 
             dependencies.Cache(realm = new RealmAccess(Storage, CLIENT_DATABASE_FILENAME, Host.UpdateThread));
 
-            dependencies.CacheAs<RulesetStore>(RulesetStore = new RealmRulesetStore(realm, Storage));
+            dependencies.CacheAs<RulesetStore>(RulesetStore = new RealmRulesetStore(realm, Storage, allowCustomRulesets: !IntegrityModeActive));
             dependencies.CacheAs<IRulesetStore>(RulesetStore);
 
             dependencies.CacheAs(RulesetHashCache = new RulesetHashCache(RulesetStore));
@@ -599,12 +601,6 @@ namespace osu.Game
             // to wire the subsystem; otherwise we fall back to the legacy CreateEndpoints() path.
             var serverRegistry = CreateServerRegistry(Storage);
             var serverManager = CreateServerManager(serverRegistry);
-
-            // g0v0-compatible servers verify the reported client hash. Use the server's
-            // configured value when it has one, otherwise report this build's assembly hash.
-            VersionHash = serverManager?.ActiveServer.Value.Endpoints.ClientVersionHash;
-            if (string.IsNullOrEmpty(VersionHash))
-                VersionHash = localVersionHash;
 
             if (serverManager != null)
             {

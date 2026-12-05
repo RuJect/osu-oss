@@ -6,6 +6,7 @@ Open **Settings → Special** for osu!oss options. Search by setting name to jum
 - **Notifications** controls where the panel and pop-ups appear, whether pop-ups are muted, and transparency.
 - **Background Effects** controls beat-synced flashes. Adjust intensity, duration, sharpness, and the trigger independently.
 - **Skinning → Use skin cursor** applies your skin's cursor to the menu.
+- **Integrity Mode** starts the client without plugins or JavaScript. See [Integrity Mode](integrity-mode.md).
 - **Theme**, **Scripting**, and **Plugins** have their own guides. See [Themes](themes.md), [Scripting](scripting.md), and [Plugins](plugins.md).
 
 ## Cursor Trail

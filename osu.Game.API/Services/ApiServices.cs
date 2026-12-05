@@ -48,11 +48,9 @@ namespace osu.Game.API.Services
         public InputManager? InputManager => inputManager?.Invoke();
 
         /// <summary>The registry of all servers available at runtime. Plugins and scripts can register
-        /// custom servers here; they are never persisted to the user's configuration file.</summary>
+        /// custom servers here; they are never persisted to the user's configuration file. Built-in
+        /// server ids and endpoints cannot be registered or removed.</summary>
         public IServerRegistry? Servers { get; }
-
-        /// <summary>The manager that bridges the registry with the user's persisted server preference.</summary>
-        public IServerManager? ServerManager { get; }
 
         /// <summary>Plugin-scoped cursor trail effect registration. Exposed publicly through <see cref="Plugins.PluginContext"/> only.</summary>
         internal CursorTrailService? CursorTrails { get; }
@@ -60,7 +58,7 @@ namespace osu.Game.API.Services
         public ApiServices(OsuGame game, GameHost host, OutputLog output, StorageService? storage = null,
                            MusicService? music = null, ConfigService? config = null,
                            NotificationService? notifications = null, Func<InputManager?>? inputManager = null,
-                           IServerRegistry? servers = null, IServerManager? serverManager = null,
+                           IServerRegistry? servers = null,
                            ResourceStore? resources = null, CursorTrailService? cursorTrails = null)
         {
             Game = game;
@@ -72,7 +70,6 @@ namespace osu.Game.API.Services
             Notifications = notifications;
             this.inputManager = inputManager;
             Servers = servers;
-            ServerManager = serverManager;
             Resources = resources;
             CursorTrails = cursorTrails;
         }
@@ -92,7 +89,6 @@ namespace osu.Game.API.Services
             Notifications = other.Notifications;
             inputManager = other.inputManager;
             Servers = other.Servers;
-            ServerManager = other.ServerManager;
             Resources = other.Resources;
             CursorTrails = other.CursorTrails;
         }

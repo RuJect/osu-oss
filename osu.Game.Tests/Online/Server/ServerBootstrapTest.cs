@@ -80,6 +80,7 @@ namespace osu.Game.Tests.Online.Server
             writeSelectedServer(storage, "oauth-only");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.False);
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.False);
         }
 
         [Test]
@@ -110,12 +111,81 @@ namespace osu.Game.Tests.Online.Server
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.True);
         }
 
-        private static void writeSelectedServer(Storage storage, string serverId)
+        [Test]
+        public void TestIntegrityModeDefaultsOff()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-default");
+            writeSelectedServer(storage, "bancho");
+
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.False);
+        }
+
+        [Test]
+        public void TestDevDoesNotRequireIntegrityMode()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-dev");
+            writeSelectedServer(storage, "dev");
+
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.False);
+        }
+
+        [Test]
+        public void TestG0v0RequiresIntegrityMode()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-g0v0");
+            writeSelectedServer(storage, "g0v0");
+
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);
+        }
+
+        [Test]
+        public void TestProfileCanRequireIntegrityMode()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-profile-integrity");
+
+            var profileStore = new JsonServerProfileStore(storage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
+            profileStore.Save(new[]
+            {
+                new ServerProfile
+                {
+                    Id = "integrity",
+                    APIUrl = "https://integrity.example.com",
+                    RequiresIntegrityMode = true,
+                },
+            });
+
+            writeSelectedServer(storage, "integrity");
+
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);
+        }
+
+        [Test]
+        public void TestUserSettingEnablesIntegrityMode()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-setting");
+            writeSelectedServer(storage, "dev", integrityMode: true);
+
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);
+        }
+
+        [Test]
+        public void TestServerRequirementOverridesUserSetting()
+        {
+            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-override");
+            writeSelectedServer(storage, "g0v0", integrityMode: false);
+
+            Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);
+        }
+
+        private static void writeSelectedServer(Storage storage, string serverId, bool integrityMode = false)
         {
             using var stream = storage.CreateFileSafely("config.ini");
             using var writer = new StreamWriter(stream);
 
             writer.Write($"SelectedServerId = {serverId}\n");
+
+            if (integrityMode)
+                writer.Write("IntegrityMode = true\n");
         }
     }
 }

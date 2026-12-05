@@ -106,7 +106,7 @@ namespace osu.Game.Tests.API.Scripting
         public void TestExternalPluginOutputIsScoped()
         {
             var services = new GameServices(new OsuGame(), null!, output, scriptRoot, scriptRoot,
-                null!, null!, null!, null!, null!, () => null, new CursorTrailEffectRegistry());
+                null!, null!, null!, null!, () => null, new CursorTrailEffectRegistry());
 
             ApiServices system = services.CreatePluginServices(createManifest(PluginManifest.SYSTEM_ID, true));
             ApiServices external = services.CreatePluginServices(createManifest("test", false));
