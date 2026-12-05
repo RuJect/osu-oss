@@ -500,6 +500,9 @@ namespace osu.Game.Database
         /// </param>
         public static void PopulateFromReplay(this ScoreInfo score, RealmFileStore files, Action<SerializationReader> populationFunc)
         {
+            if (!score.Ruleset.IsLegacyRuleset())
+                return;
+
             string? replayFilename = score.Files.FirstOrDefault(f => f.Filename.EndsWith(@".osr", StringComparison.InvariantCultureIgnoreCase))?.File.GetStoragePath();
             if (replayFilename == null)
                 return;
