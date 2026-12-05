@@ -245,16 +245,8 @@ jobs:
             range="$base..$GITHUB_SHA"
           fi
 
-          {
-            echo '## Changes'
-            echo
-            git log --format="- [\`%h\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/%H) %s" "$range" --
-            echo
-            echo '## Contributors'
-            echo
-            git shortlog -s --group=author --group=trailer:co-authored-by "$range" -- |
-              sed -E 's/^[[:space:]]*[0-9]+[[:space:]]+/- /'
-          } > release-notes.md
+          python3 tools/osu-deploy/scripts/generate-release-notes.py \
+            "$range" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" > release-notes.md
 
       - name: Publish release with all assets
         shell: bash
