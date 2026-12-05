@@ -49,7 +49,7 @@ namespace osu.Game.Overlays.Profile.Sections.Beatmaps
 
         private readonly Bindable<UserProfileData?> user = new Bindable<UserProfileData?>();
 
-        private FavouriteBeatmapModelDownloader downloader = null!;
+        private BeatmapModelDownloader downloader = null!;
         private Bindable<bool> preferNoVideo = null!;
         private Bindable<bool> showDownloadButton = null!;
 
@@ -80,7 +80,7 @@ namespace osu.Game.Overlays.Profile.Sections.Beatmaps
         {
             preferNoVideo = config.GetBindable<bool>(OsuSetting.PreferNoVideo);
             showDownloadButton = specialConfig.GetBindable<bool>(SpecialSetting.ShowFavouriteBeatmapsDownloadButton);
-            downloader = new FavouriteBeatmapModelDownloader(beatmapManager, api);
+            downloader = new BeatmapModelDownloader(beatmapManager, api);
         }
 
         protected override void LoadComplete()
@@ -268,16 +268,18 @@ namespace osu.Game.Overlays.Profile.Sections.Beatmaps
 
             void onRequestCreated(ArchiveDownloadRequest<IBeatmapSetInfo> created)
             {
-                downloader.RequestCreated -= onRequestCreated;
+                downloader.DownloadBegan -= onRequestCreated;
                 request = created;
 
                 created.Success += _ => completion.TrySetResult(null);
                 created.Failure += e => completion.TrySetResult(e);
             }
 
-            downloader.RequestCreated += onRequestCreated;
+            downloader.DownloadBegan += onRequestCreated;
 
-            if (!downloader.Download(set, preferNoVideo.Value))
+            downloader.Download(set, noVideoOverride: preferNoVideo.Value);
+
+            if (request == null)
                 completion.TrySetResult(new InvalidOperationException("Download could not be started."));
 
             using (token.Register(() => request?.Cancel()))
@@ -352,26 +354,6 @@ namespace osu.Game.Overlays.Profile.Sections.Beatmaps
         {
             cancellationSource?.Cancel();
             base.Dispose(isDisposing);
-        }
-
-        private partial class FavouriteBeatmapModelDownloader : BeatmapModelDownloader
-        {
-            /// <summary>
-            /// Raised immediately before the download request for a beatmap is performed.
-            /// </summary>
-            public event Action<ArchiveDownloadRequest<IBeatmapSetInfo>>? RequestCreated;
-
-            public FavouriteBeatmapModelDownloader(IModelImporter<BeatmapSetInfo> beatmapImporter, IAPIProvider api)
-                : base(beatmapImporter, api)
-            {
-            }
-
-            protected override ArchiveDownloadRequest<IBeatmapSetInfo> CreateDownloadRequest(IBeatmapSetInfo set, bool minimiseDownloadSize)
-            {
-                var request = base.CreateDownloadRequest(set, minimiseDownloadSize);
-                RequestCreated?.Invoke(request);
-                return request;
-            }
         }
     }
 }
