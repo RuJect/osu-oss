@@ -3,11 +3,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Newtonsoft.Json;
 using osu.Framework.Audio;
+using osu.Framework.Bindables;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
+using osu.Game.Configuration;
 using osu.Game.Rulesets.Mods;
 
 namespace osu.Game.Rulesets.Blender.Mods
@@ -30,7 +34,58 @@ namespace osu.Game.Rulesets.Blender.Mods
         /// <summary>
         /// The selected layers. All selected instances share the same configuration.
         /// </summary>
-        public virtual BlenderConfiguration Configuration { get; set; } = BlenderConfiguration.Empty;
+        public virtual BlenderConfiguration Configuration
+        {
+            get => configuration;
+            set
+            {
+                writingSettings = true;
+                try
+                {
+                    mixSettings.Value = value.HasLayers && value.Layers.All(layer => BlenderReplayFormat.GetStockLayer(layer.Ruleset.ShortName) != null)
+                        ? JsonConvert.SerializeObject(new MixSettings(value.AllowIncompatibleMods, BlenderReplayFormat.GetLayerSettings(value)), BlenderReplayFormat.JsonSettings)
+                        : string.Empty;
+                    configuration = value;
+                }
+                finally
+                {
+                    writingSettings = false;
+                }
+            }
+        }
+
+        private bool writingSettings;
+        private BlenderConfiguration configuration = BlenderConfiguration.Empty;
+
+        // This is the score/preset representation. The overlay supplies its own controls.
+        [SettingSource("Mix configuration")]
+        public Bindable<string> MixSettingsData => mixSettings;
+
+        private readonly Bindable<string> mixSettings = new Bindable<string>(string.Empty);
+
+        public BlenderMixMod()
+        {
+            mixSettings.ValueChanged += change =>
+            {
+                if (writingSettings)
+                    return;
+
+                // A plain BlenderMixMod loaded from score metadata starts with no in-memory configuration.
+                configuration = BlenderConfiguration.Empty;
+                if (string.IsNullOrEmpty(change.NewValue))
+                    return;
+
+                if (change.NewValue.Length > 128 * 1024)
+                    throw new InvalidDataException("Blender mix settings are too large.");
+
+                var settings = JsonConvert.DeserializeObject<MixSettings>(change.NewValue, BlenderReplayFormat.JsonSettings)
+                               ?? throw new InvalidDataException("Invalid Blender mix settings.");
+                configuration = BlenderReplayFormat.ReadConfiguration(settings.Layers, settings.AllowIncompatibleMods,
+                    name => BlenderReplayFormat.GetStockLayer(name) ?? throw new InvalidDataException($"Unsupported layer '{name}'."));
+            };
+        }
+
+        private sealed record MixSettings(bool AllowIncompatibleMods, BlenderReplayFormat.LayerSettings[] Layers);
 
         public void ApplyToBeatmapConverter(IBeatmapConverter beatmapConverter)
         {

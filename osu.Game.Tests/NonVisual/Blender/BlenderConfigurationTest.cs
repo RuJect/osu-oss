@@ -116,6 +116,29 @@ namespace osu.Game.Tests.NonVisual.Blender
         }
 
         [Test]
+        public void TestReplaySnapshotIncludesGeneratedSeed()
+        {
+            var mania = new ManiaRuleset();
+            var source = new Beatmap
+            {
+                BeatmapInfo = { Ruleset = new OsuRuleset().RulesetInfo },
+                HitObjects = { new HitCircle { StartTime = 1000 } },
+            };
+            var random = new ManiaModRandom();
+            var converter = new BlenderBeatmapConverter(source, new BlenderRuleset())
+            {
+                Configuration = new BlenderConfiguration(new[] { new BlenderLayer(mania.RulesetInfo, new Mod[] { random }) }),
+            };
+
+            var converted = (BlenderBeatmap)converter.Convert();
+            int? usedSeed = ((ManiaModRandom)converted.PreparedLayers.Single().Mods.Single()).Seed.Value;
+
+            Assert.That(random.Seed.Value, Is.Null);
+            Assert.That(usedSeed, Is.Not.Null);
+            Assert.That(((ManiaModRandom)converted.Configuration.Layers.Single().Mods.Single()).Seed.Value, Is.EqualTo(usedSeed));
+        }
+
+        [Test]
         public void TestFromModsFallsBackToSourceRuleset()
         {
             var osu = new OsuRuleset();

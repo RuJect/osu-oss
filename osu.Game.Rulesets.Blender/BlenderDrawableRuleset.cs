@@ -2,18 +2,24 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Input;
+using osu.Game.Input.Handlers;
+using osu.Game.Replays;
+using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Objects.Drawables;
+using osu.Game.Rulesets.Replays;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Play;
 using osu.Game.Screens.Play.HUD;
+using osu.Game.Scoring;
 
 namespace osu.Game.Rulesets.Blender
 {
@@ -22,7 +28,10 @@ namespace osu.Game.Rulesets.Blender
     /// </summary>
     internal partial class BlenderDrawableRuleset : DrawableRuleset<HitObject>
     {
+        private readonly BlenderConfiguration configuration;
         private readonly IReadOnlyList<BlenderPreparedLayer> layers;
+        private Score? recordingTarget;
+        private Score[]? layerRecordings;
         private readonly List<DrawableRuleset> childRulesets = new List<DrawableRuleset>();
 
         [Resolved]
@@ -37,6 +46,7 @@ namespace osu.Game.Rulesets.Blender
         public BlenderDrawableRuleset(BlenderRuleset ruleset, BlenderBeatmap beatmap, IReadOnlyList<Mod>? mods = null)
             : base(ruleset, beatmap, mods)
         {
+            configuration = beatmap.Configuration;
             layers = beatmap.PreparedLayers;
 
             foreach (var layer in layers)
@@ -87,6 +97,86 @@ namespace osu.Game.Rulesets.Blender
 
         public override DrawableHitObject<HitObject>? CreateDrawableRepresentation(HitObject h) => null;
 
+        public override void SetRecordTarget(Score? score)
+        {
+            if (recordingTarget != null && layerRecordings != null)
+            {
+                double endTime = FrameStableClock.CurrentTime;
+                var frames = layerRecordings.Select(recording => (IReadOnlyList<ReplayFrame>)recording.Replay.Frames
+                                                                                                    .TakeWhile(frame => frame.Time <= endTime)
+                                                                                                    .ToArray()).ToArray();
+                recordingTarget.Replay = new BlenderReplay(configuration, frames, endTime);
+            }
+
+            if (score != null && configuration.HasLayers)
+                score.ScoreInfo.Mods = new Mod[] { new BlenderMixMod { Configuration = configuration } };
+
+            recordingTarget = score != null && layers.Count > 0 && layers.All(layer => BlenderReplayFormat.SupportsLayer(layer.Ruleset))
+                ? score
+                : null;
+            layerRecordings = recordingTarget != null ? new Score[layers.Count] : null;
+
+            for (int i = 0; i < layers.Count; i++)
+            {
+                var child = childRulesets[i];
+                child.SetRecordTarget(null);
+
+                if (score == null)
+                    continue;
+
+                var layer = layers[i];
+                var autoplay = layer.Mods.OfType<ModAutoplay>().FirstOrDefault();
+
+                if (autoplay != null)
+                {
+                    var autoplayScore = autoplay.CreateScoreFromReplayData(layer.Beatmap, layer.Mods);
+                    child.SetReplayScore(autoplayScore);
+
+                    if (layerRecordings != null)
+                        layerRecordings[i] = autoplayScore;
+
+                    continue;
+                }
+
+                if (layerRecordings != null)
+                {
+                    layerRecordings[i] = new Score();
+                    child.SetRecordTarget(layerRecordings[i]);
+                }
+            }
+        }
+
+        public override void SetReplayScore(Score? replayScore)
+        {
+            var replay = replayScore?.Replay as BlenderReplay;
+
+            if (replayScore != null && (replay == null || replay.LayerFrames.Count != layers.Count
+                                        || !replay.Configuration.Layers.Select(layer => layer.Ruleset.ShortName)
+                                                  .SequenceEqual(layers.Select(layer => layer.Ruleset.ShortName))))
+                throw new InvalidDataException("Replay layers do not match the Blender mix.");
+
+            base.SetReplayScore(replayScore!);
+
+            for (int i = 0; i < layers.Count; i++)
+            {
+                childRulesets[i].SetReplayScore(replay == null ? null! : new Score
+                {
+                    Replay = new Replay { Frames = replay.LayerFrames[i].ToList() },
+                });
+            }
+        }
+
+        // The child rulesets handle their own input. The outer clock still needs to know that
+        // it should allow replay seeks and propagate them to every layer.
+        protected override ReplayInputHandler CreateReplayInputHandler(Replay replay) => new BlenderReplayClockHandler();
+
+        private sealed class BlenderReplayClockHandler : ReplayInputHandler
+        {
+            public override bool IsActive => true;
+
+            public override double? SetFrameFromTime(double time) => time;
+        }
+
         protected override void LoadComplete()
         {
             base.LoadComplete();
@@ -115,14 +205,6 @@ namespace osu.Game.Rulesets.Blender
                         mod.ApplyToHUD(hudOverlay ??= Dependencies.Get<HUDOverlay>());
                 }
             });
-
-            for (int i = 0; i < layers.Count; i++)
-            {
-                var autoplay = layers[i].Mods.OfType<ModAutoplay>().FirstOrDefault();
-
-                if (autoplay != null)
-                    childRulesets[i].SetReplayScore(autoplay.CreateScoreFromReplayData(layers[i].Beatmap, layers[i].Mods));
-            }
         }
     }
 }
