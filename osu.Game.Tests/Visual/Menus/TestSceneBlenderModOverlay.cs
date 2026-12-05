@@ -179,7 +179,7 @@ namespace osu.Game.Tests.Visual.Menus
             AddStep("select Half Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "HT").Active.Value = true);
             AddUntilStep("both rate mods are selected", () =>
             {
-                var mods = overlay.Selection.Snapshot().Layers.Single().Mods.Select(mod => mod.Acronym).ToArray();
+                string[] mods = overlay.Selection.Snapshot().Layers.Single().Mods.Select(mod => mod.Acronym).ToArray();
                 return mods.Contains("DT") && mods.Contains("HT");
             });
 

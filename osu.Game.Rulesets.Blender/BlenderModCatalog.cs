@@ -22,12 +22,12 @@ namespace osu.Game.Rulesets.Blender
                                                   .Where(mod => mod.HasImplementation && mod.Type != ModType.System)
                                                   .DistinctBy(mod => mod.Acronym, StringComparer.OrdinalIgnoreCase)
                                                   .Select(mod => new Member(ruleset.RulesetInfo, mod)))
-                    .Select(member => new { Member = member, Key = GetGroupKey(member) })
+                    .Select(member => new { Member = member, Key = getGroupKey(member) })
                     .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
                     .Select(group => new Group(group.First().Member.Mod.Acronym, group.Select(entry => entry.Member).ToArray()))
                     .ToArray();
 
-        private static string GetGroupKey(Member member) => member.Mod.Type == ModType.Automation
+        private static string getGroupKey(Member member) => member.Mod.Type == ModType.Automation
             ? $"{member.Ruleset.ShortName}:{member.Mod.Acronym}"
             : member.Mod.Acronym;
 
