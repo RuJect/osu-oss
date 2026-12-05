@@ -4,10 +4,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using osu.Framework.Bindables;
 using osu.Framework.Logging;
 using osu.Game.Configuration;
-using osu.Game.Extensions;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 
@@ -52,18 +50,18 @@ namespace osu.Game.Scoring
 
             if (configuredMod.Settings.Count > 0)
             {
-                foreach (var (_, property) in resultMod.GetSettingsSourceProperties())
+                foreach (var (name, bindable) in resultMod.SettingsMap)
                 {
-                    if (!configuredMod.Settings.TryGetValue(property.Name.ToSnakeCase(), out object? settingValue))
+                    if (!configuredMod.Settings.TryGetValue(name, out object? settingValue))
                         continue;
 
                     try
                     {
-                        resultMod.CopyAdjustedSetting((IBindable)property.GetValue(resultMod)!, settingValue);
+                        resultMod.CopyAdjustedSetting(bindable, settingValue);
                     }
                     catch (Exception ex)
                     {
-                        Logger.Log($@"Failed to copy mod setting value '{settingValue}' to ""{property.Name}"": {ex.Message}");
+                        Logger.Log($@"Failed to copy mod setting value '{settingValue}' to ""{name}"": {ex.Message}");
                     }
                 }
             }
@@ -91,16 +89,13 @@ namespace osu.Game.Scoring
             {
                 var unhandledSettings = new Dictionary<string, object>(configuredMod.Settings);
 
-                foreach (var (_, property) in resultMod.GetSettingsSourceProperties())
+                foreach (var (name, bindable) in resultMod.SettingsMap)
                 {
-                    if (!unhandledSettings.Remove(property.Name.ToSnakeCase(), out object? settingValue))
+                    if (!unhandledSettings.Remove(name, out object? settingValue))
                         continue;
-
-                    IBindable bindable;
 
                     try
                     {
-                        bindable = (IBindable)property.GetValue(resultMod)!;
                         resultMod.CopyAdjustedSetting(bindable, settingValue);
                     }
                     catch (Exception)

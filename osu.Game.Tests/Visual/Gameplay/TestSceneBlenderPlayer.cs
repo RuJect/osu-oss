@@ -11,7 +11,6 @@ using osu.Game.Beatmaps;
 using osu.Game.Configuration;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mania.Mods;
 using osu.Game.Rulesets.Mania.UI;
@@ -68,17 +67,11 @@ namespace osu.Game.Tests.Visual.Gameplay
                 Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
                 Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
 
-                SelectedMods.Value = new Mod[]
-                {
-                    new BlenderMixMod
-                    {
-                        Configuration = new BlenderConfiguration(new[]
+                SelectedMods.Value = BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
                         {
                             new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }, osuOpacity),
                             new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
-                        }),
-                    },
-                };
+                        }));
 
                 Player = CreatePlayer(CreatePlayerRuleset());
                 LoadScreen(Player);
@@ -136,17 +129,11 @@ namespace osu.Game.Tests.Visual.Gameplay
             {
                 Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
                 Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
-                SelectedMods.Value = new Mod[]
-                {
-                    new BlenderMixMod
-                    {
-                        Configuration = new BlenderConfiguration(new[]
+                SelectedMods.Value = BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
                         {
                             new BlenderLayer(osu.RulesetInfo, Array.Empty<Mod>()),
                             new BlenderLayer(mania.RulesetInfo, Array.Empty<Mod>()),
-                        }),
-                    },
-                };
+                        }));
 
                 Player = CreatePlayer(CreatePlayerRuleset());
                 LoadScreen(Player);
@@ -201,17 +188,11 @@ namespace osu.Game.Tests.Visual.Gameplay
                 Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
                 Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
 
-                SelectedMods.Value = new Mod[]
-                {
-                    new BlenderMixMod
-                    {
-                        Configuration = new BlenderConfiguration(new[]
+                SelectedMods.Value = BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
                         {
                             new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
                             new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
-                        }),
-                    },
-                };
+                        }));
 
                 Player = CreatePlayer(CreatePlayerRuleset());
                 LoadScreen(Player);
@@ -236,17 +217,11 @@ namespace osu.Game.Tests.Visual.Gameplay
                 Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
                 Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
 
-                SelectedMods.Value = new Mod[]
-                {
-                    new BlenderMixMod
-                    {
-                        Configuration = new BlenderConfiguration(new[]
+                SelectedMods.Value = BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
                         {
                             new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
                             new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
-                        }),
-                    },
-                };
+                        }));
 
                 Player = CreatePlayer(CreatePlayerRuleset());
                 LoadScreen(Player);

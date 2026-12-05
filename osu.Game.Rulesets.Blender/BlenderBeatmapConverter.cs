@@ -29,9 +29,13 @@ namespace osu.Game.Rulesets.Blender
     public class BlenderBeatmapConverter : BeatmapConverter<HitObject>
     {
         /// <summary>
-        /// The layers to convert. Set by <see cref="Mods.BlenderMixMod"/>.
+        /// The default layer configuration when no mods were selected.
         /// </summary>
         public BlenderConfiguration Configuration { get; set; }
+
+        private readonly List<Mod> selectedMods = new List<Mod>();
+
+        internal void AddMod(Mod mod) => selectedMods.Add(mod);
 
         public BlenderBeatmapConverter(IBeatmap beatmap, Ruleset ruleset)
             : base(beatmap, ruleset)
@@ -45,7 +49,8 @@ namespace osu.Game.Rulesets.Blender
 
         protected override Beatmap<HitObject> ConvertBeatmap(IBeatmap original, CancellationToken cancellationToken)
         {
-            var prepared = Configuration.Prepare(original, cancellationToken);
+            var configuration = selectedMods.Count > 0 ? BlenderConfiguration.FromMods(selectedMods, original) : Configuration;
+            var prepared = configuration.Prepare(original, cancellationToken);
 
             var result = new BlenderBeatmap
             {
@@ -56,7 +61,7 @@ namespace osu.Game.Rulesets.Blender
                 // Conversion may choose settings such as the seed for Random. Preserve the actual mix
                 // without keeping references to the mod instances which will be attached to gameplay.
                 Configuration = new BlenderConfiguration(prepared.Select(layer => new BlenderLayer(layer.Ruleset.RulesetInfo,
-                    layer.Mods.Select(mod => mod.DeepClone()).ToArray(), layer.PlayfieldOpacity)).ToArray(), Configuration.AllowIncompatibleMods),
+                    layer.Mods.Select(mod => mod.DeepClone()).ToArray(), layer.PlayfieldOpacity)).ToArray(), configuration.AllowIncompatibleMods),
             };
 
             CopyCommonProperties(original, result);

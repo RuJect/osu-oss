@@ -95,6 +95,9 @@ namespace osu.Game.Rulesets.Mods
         {
             get
             {
+                if (this is Mod mod)
+                    return !mod.UsesDefaultConfiguration;
+
                 bool hasAdjustments = false;
 
                 foreach (var (_, property) in this.GetSettingsSourceProperties())

@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using osu.Game.Beatmaps;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.UI;
 using osu.Game.Utils;
@@ -106,10 +105,10 @@ namespace osu.Game.Rulesets.Blender
         /// </summary>
         public static BlenderConfiguration FromMods(IReadOnlyList<Mod> mods, IBeatmap source)
         {
-            var mixMod = mods.OfType<BlenderMixMod>().FirstOrDefault();
-
-            if (mixMod?.Configuration is { HasLayers: true } configured)
-                return configured;
+            // Compatibility is resolved at selection time by the regular mod checks.
+            var configured = BlenderModProvider.Describe(mods);
+            if (configured.HasLayers)
+                return configured with { AllowIncompatibleMods = configured.Layers.Any(layer => !ModUtils.CheckCompatibleSet(layer.Mods)) };
 
             RulesetInfo? sourceRuleset = source.BeatmapInfo.Ruleset;
 

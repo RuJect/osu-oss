@@ -488,12 +488,18 @@ namespace osu.Game.Overlays.Mods
         /// </summary>
         private bool externalSelectionUpdateInProgress;
 
+        protected virtual void PrepareModCatalog(IReadOnlyList<Mod> selection)
+        {
+        }
+
         private void updateFromExternalSelection()
         {
             if (externalSelectionUpdateInProgress)
                 return;
 
             externalSelectionUpdateInProgress = true;
+
+            PrepareModCatalog(SelectedMods.Value);
 
             var newSelection = new List<Mod>();
 
