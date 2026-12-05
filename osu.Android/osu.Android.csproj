@@ -5,6 +5,9 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>osu.Android</RootNamespace>
     <AssemblyName>osu.Android</AssemblyName>
+    <ApplicationId>org.ruject.osu</ApplicationId>
+    <ApplicationTitle>osu!oss</ApplicationTitle>
+    <AndroidManifestPlaceholders>osuPackageName=$(ApplicationId)</AndroidManifestPlaceholders>
     <Version>$(OsuGameVersion)</Version>
     <ApplicationVersion Condition=" '$(ApplicationVersion)' == '' ">1</ApplicationVersion>
     <ApplicationDisplayVersion Condition=" '$(ApplicationDisplayVersion)' == '' ">$(Version)</ApplicationDisplayVersion>
