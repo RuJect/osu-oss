@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Extensions;
@@ -18,6 +19,50 @@ namespace osu.Game.Tests.Database
     [TestFixture]
     public class RealmSubscriptionRegistrationTests : RealmTest
     {
+        [Test]
+        public void TestWorkerRealmDoesNotUseCallerNotificationContext()
+        {
+            RunTestWithRealm((realm, _) =>
+            {
+                Task.Run(() =>
+                {
+                    var previousContext = SynchronizationContext.Current;
+                    var callerContext = new NotificationProbeContext();
+                    SynchronizationContext.SetSynchronizationContext(callerContext);
+                    try
+                    {
+                        realm.Run(r =>
+                        {
+                            Assert.That(SynchronizationContext.Current, Is.SameAs(callerContext));
+                            Assert.That(r.All<BeatmapSetInfo>().Count(), Is.Zero);
+                            using var subscription = r.All<BeatmapSetInfo>().SubscribeForNotifications((_, _) => { });
+                            r.Refresh();
+
+                            Task.Run(() => realm.Write(writer => { writer.Add(TestResources.CreateTestBeatmapSetInfo()); }))
+                                .GetAwaiter().GetResult();
+
+                            Assert.That(SpinWait.SpinUntil(() => callerContext.ReceivedPost, 1000), Is.False);
+                            r.Refresh();
+                            Assert.That(r.All<BeatmapSetInfo>().Count(), Is.EqualTo(1));
+                        });
+                    }
+                    finally
+                    {
+                        SynchronizationContext.SetSynchronizationContext(previousContext);
+                    }
+                }).WaitSafely();
+            });
+        }
+
+        private class NotificationProbeContext : SynchronizationContext
+        {
+            private int receivedPost;
+
+            public bool ReceivedPost => Volatile.Read(ref receivedPost) != 0;
+
+            public override void Post(SendOrPostCallback d, object? state) => Interlocked.Exchange(ref receivedPost, 1);
+        }
+
         [Test]
         public void TestSubscriptionCollectionAndPropertyChanges()
         {
