@@ -19,6 +19,7 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Mods;
 using osu.Game.Rulesets.Osu.Objects;
+using osu.Game.Rulesets.Osu.Skinning.Legacy;
 using osu.Game.Rulesets.Osu.UI;
 using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Play;
@@ -135,6 +136,7 @@ namespace osu.Game.Tests.Visual.Gameplay
         public void TestKeyOverlayShowsWithLegacySkin()
         {
             AddStep("use legacy skin", () => skins.CurrentSkinInfo.Value = skins.DefaultClassicSkin.SkinInfo);
+            AddUntilStep("legacy skin active", () => skins.CurrentSkin.Value is LegacySkin);
             AddStep("enable key overlay", () => LocalConfig.SetValue(OsuSetting.KeyOverlay, true));
 
             AddStep("start autoplay mix", () =>
@@ -162,6 +164,10 @@ namespace osu.Game.Tests.Visual.Gameplay
             });
 
             AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+            AddAssert("osu layer uses the legacy skin transformer", () =>
+                Player.ChildrenOfType<RulesetSkinProvidingContainer>()
+                      .Any(provider => provider.ChildrenOfType<DrawableOsuRuleset>().Any()
+                                       && provider.AllSources.OfType<OsuLegacySkinTransformer>().Any()));
             assertKeyOverlayShows();
         }
 
