@@ -14,7 +14,7 @@ namespace osu.Game.Rulesets
     /// </summary>
     public class AssemblyRulesetStore : RulesetStore
     {
-        public override IEnumerable<RulesetInfo> AvailableRulesets => availableRulesets;
+        public override IEnumerable<RulesetInfo> AvailableRulesets => FilterRulesets(availableRulesets);
 
         private readonly List<RulesetInfo> availableRulesets = new List<RulesetInfo>();
 
