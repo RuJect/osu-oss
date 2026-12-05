@@ -273,8 +273,7 @@ namespace osu.Game.Rulesets.Blender
                 var setting = new SettingsDropdown<RulesetInfo>
                 {
                     LabelText = Name,
-                    Items = available.Where(ruleset => Selection.Slots.Where((_, slotIndex) => slotIndex != index)
-                                                                      .All(slot => slot.Value?.Equals(ruleset) != true)),
+                    Items = available,
                 };
 
                 if (Ruleset.Value != null)
@@ -283,7 +282,7 @@ namespace osu.Game.Rulesets.Blender
                 setting.Current.BindValueChanged(change =>
                 {
                     if (change.NewValue != null)
-                        Ruleset.Value = change.NewValue;
+                        Selection.SetRuleset(index, change.NewValue);
                 });
 
                 yield return setting;

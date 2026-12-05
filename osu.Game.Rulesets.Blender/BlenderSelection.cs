@@ -18,6 +18,24 @@ namespace osu.Game.Rulesets.Blender
                                                                     .Select(_ => new Bindable<RulesetInfo?>())
                                                                     .ToArray();
 
+        /// <summary>
+        /// Assigns a ruleset to a slot, swapping the previous assignment into the other slot if necessary.
+        /// </summary>
+        public void SetRuleset(int slotIndex, RulesetInfo ruleset)
+        {
+            var slot = Slots[slotIndex];
+
+            if (slot.Value?.Equals(ruleset) == true)
+                return;
+
+            var existing = Slots.FirstOrDefault(other => other.Value?.Equals(ruleset) == true);
+
+            if (existing != null)
+                existing.Value = slot.Value;
+
+            slot.Value = ruleset;
+        }
+
         private readonly Dictionary<(string Ruleset, string Acronym), Mod> mods = new Dictionary<(string, string), Mod>();
         private readonly HashSet<(string Ruleset, string Acronym)> selectedMods = new HashSet<(string, string)>();
 
