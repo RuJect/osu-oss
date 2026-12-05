@@ -359,90 +359,62 @@ namespace osu.Game.Tests.Skins.IO
         #endregion
 
         [Test]
-        public async Task TestExternallyMountingWithSubDirectory()
+        public Task TestExternallyMountingWithSubDirectory() => runSkinTest(async (osu, host) =>
         {
-            using (HeadlessGameHost host = new CleanRunHeadlessGameHost())
+            var zipStream = new MemoryStream();
+            using var zip = ZipArchive.CreateArchive();
+            zip.AddEntry("folder/test.png", new MemoryStream(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }), true);
+            zip.SaveTo(zipStream, new ZipWriterOptions(CompressionType.Deflate));
+
+            var import = await loadSkinIntoOsu(osu, new ImportTask(zipStream, "test skin.osk"));
+
+            var skinManager = osu.Dependencies.Get<SkinManager>();
+            var externalEdit = await skinManager.BeginExternalEditing(import.PerformRead(s => s.Detach())); // should not fail
+
+            Assert.That(Directory.Exists(externalEdit.MountedPath));
+
+            var directoryInfo = new DirectoryInfo(externalEdit.MountedPath);
+
+            Assert.That(directoryInfo.GetFiles().Select(f => f.Name), Is.EquivalentTo(new[]
             {
-                try
-                {
-                    var osu = LoadOsuIntoHost(host);
+                "skin.ini",
+            }));
 
-                    var zipStream = new MemoryStream();
-                    using var zip = ZipArchive.CreateArchive();
-                    zip.AddEntry("folder/test.png", new MemoryStream(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }), true);
-                    zip.SaveTo(zipStream, new ZipWriterOptions(CompressionType.Deflate));
+            var subDirectory = directoryInfo.GetDirectories().Single();
+            Assert.That(subDirectory.Name, Is.EqualTo("folder"));
+            Assert.That(subDirectory.GetFiles().Select(f => f.Name), Is.EquivalentTo(new[]
+            {
+                "test.png",
+            }));
 
-                    var import = await loadSkinIntoOsu(osu, new ImportTask(zipStream, "test skin.osk"));
-
-                    var skinManager = osu.Dependencies.Get<SkinManager>();
-                    var externalEdit = await skinManager.BeginExternalEditing(import.PerformRead(s => s.Detach())); // should not fail
-
-                    Assert.That(Directory.Exists(externalEdit.MountedPath));
-
-                    var directoryInfo = new DirectoryInfo(externalEdit.MountedPath);
-
-                    Assert.That(directoryInfo.GetFiles().Select(f => f.Name), Is.EquivalentTo(new[]
-                    {
-                        "skin.ini",
-                    }));
-
-                    var subDirectory = directoryInfo.GetDirectories().Single();
-                    Assert.That(subDirectory.Name, Is.EqualTo("folder"));
-                    Assert.That(subDirectory.GetFiles().Select(f => f.Name), Is.EquivalentTo(new[]
-                    {
-                        "test.png",
-                    }));
-
-                    Task finishTask = Task.CompletedTask;
-                    host.UpdateThread.Scheduler.Add(() => finishTask = externalEdit.Finish());
-                    await finishTask;
-                }
-                finally
-                {
-                    host.Exit();
-                }
-            }
-        }
+            await finishExternalEdit(host, externalEdit.Finish);
+        });
 
         /// <remarks>
         /// Note that this test passing / failing is platform / OS-specific (if it is to fail, it'll fail on windows).
         /// </remarks>
         [Test]
-        public async Task TestExternallyMountingImportWithInvalidFilename()
+        public Task TestExternallyMountingImportWithInvalidFilename() => runSkinTest(async (osu, host) =>
         {
-            using (HeadlessGameHost host = new CleanRunHeadlessGameHost())
+            var zipStream = new MemoryStream();
+            using var zip = ZipArchive.CreateArchive();
+            zip.AddEntry("test?.png", new MemoryStream(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }), true);
+            zip.SaveTo(zipStream, new ZipWriterOptions(CompressionType.Deflate));
+
+            var import = await loadSkinIntoOsu(osu, new ImportTask(zipStream, "test skin.osk"));
+
+            var skinManager = osu.Dependencies.Get<SkinManager>();
+            var externalEdit = await skinManager.BeginExternalEditing(import.PerformRead(s => s.Detach())); // should not fail
+
+            Assert.That(Directory.Exists(externalEdit.MountedPath));
+            Assert.That(new DirectoryInfo(externalEdit.MountedPath).GetFiles().Select(f => f.Name), Is.EquivalentTo(new[]
             {
-                try
-                {
-                    var osu = LoadOsuIntoHost(host);
+                "skin.ini",
+                "test.png"
+            }));
 
-                    var zipStream = new MemoryStream();
-                    using var zip = ZipArchive.CreateArchive();
-                    zip.AddEntry("test?.png", new MemoryStream(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }), true);
-                    zip.SaveTo(zipStream, new ZipWriterOptions(CompressionType.Deflate));
-
-                    var import = await loadSkinIntoOsu(osu, new ImportTask(zipStream, "test skin.osk"));
-
-                    var skinManager = osu.Dependencies.Get<SkinManager>();
-                    var externalEdit = await skinManager.BeginExternalEditing(import.PerformRead(s => s.Detach())); // should not fail
-
-                    Assert.That(Directory.Exists(externalEdit.MountedPath));
-                    Assert.That(new DirectoryInfo(externalEdit.MountedPath).GetFiles().Select(f => f.Name), Is.EquivalentTo(new[]
-                    {
-                        "skin.ini",
-                        "test.png"
-                    }));
-
-                    Task finishTask = Task.CompletedTask;
-                    host.UpdateThread.Scheduler.Add(() => finishTask = externalEdit.Finish());
-                    await finishTask;
-                }
-                finally
-                {
-                    host.Exit();
-                }
-            }
-        }
+            await finishExternalEdit(host, externalEdit.Finish);
+        });
 
         private void assertCorrectMetadata(Live<SkinInfo> import1, string name, string creator, decimal version, OsuGameBase osu)
         {
@@ -528,20 +500,42 @@ namespace osu.Game.Tests.Skins.IO
             return stream;
         }
 
-        private async Task runSkinTest(Func<OsuGameBase, Task> action, [CallerMemberName] string callingMethodName = @"")
+        private Task runSkinTest(Func<OsuGameBase, Task> action, [CallerMemberName] string callingMethodName = @"")
+            => runSkinTest((osu, _) => action(osu), callingMethodName);
+
+        private async Task runSkinTest(Func<OsuGameBase, GameHost, Task> action, [CallerMemberName] string callingMethodName = @"")
         {
             using (HeadlessGameHost host = new CleanRunHeadlessGameHost(callingMethodName: callingMethodName))
             {
                 try
                 {
                     var osu = LoadOsuIntoHost(host);
-                    await action(osu);
+                    // Realm needs a thread-affine notification context. NUnit's synchronization
+                    // context dispatches to arbitrary pool threads; use a worker without it.
+                    await Task.Run(() => action(osu, host));
                 }
                 finally
                 {
                     host.Exit();
                 }
             }
+        }
+
+        private static Task finishExternalEdit(GameHost host, Func<Task> finish)
+        {
+            var completion = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.UpdateThread.Scheduler.Add(() =>
+            {
+                try
+                {
+                    completion.SetResult(finish());
+                }
+                catch (Exception e)
+                {
+                    completion.SetException(e);
+                }
+            });
+            return completion.Task.Unwrap();
         }
 
         private async Task<Live<SkinInfo>> loadSkinIntoOsu(OsuGameBase osu, ImportTask import, bool batchImport = false)

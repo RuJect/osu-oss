@@ -88,19 +88,21 @@ namespace osu.Game.Tests.Visual.SongSelect
             }));
             AddStep("open collections", () => SongSelect.ManageCollections());
             AddUntilStep("dialog shown", () => this.ChildrenOfType<LegacyCollectionDialog>().Single().Alpha == 1);
+            AddStep("close collections", () => this.ChildrenOfType<LegacyCollectionDialog>().Single().Hide());
+            AddUntilStep("dialog hidden", () => this.ChildrenOfType<LegacyCollectionDialog>().Single().Alpha == 0);
         }
 
         [Test]
         public void TestLegacyHoldRevealsBackground()
         {
             loadLegacySongSelect();
-            AddWaitStep("let panels settle", 5);
-            AddStep("hold on empty space", () =>
+            AddStep("move to empty space", () =>
             {
                 var quad = SongSelect.ScreenSpaceDrawQuad;
-                InputManager.MoveMouseTo(quad.TopLeft + new Vector2(quad.Width * 0.45f, quad.Height * 0.5f));
-                InputManager.PressButton(MouseButton.Left);
+                InputManager.MoveMouseTo(quad.TopLeft + new Vector2(quad.Width * 0.35f, quad.Height * 0.75f));
             });
+            AddUntilStep("song select receives hover", () => SongSelect.IsHovered);
+            AddStep("hold on empty space", () => InputManager.PressButton(MouseButton.Left));
             AddUntilStep("legacy chrome hidden", () => SongSelect.ChildrenOfType<LegacySongSelectTop>().Single().FindClosestParent<DrawSizePreservingFillContainer>()!.Alpha == 0);
             AddStep("release", () => InputManager.ReleaseButton(MouseButton.Left));
             AddUntilStep("legacy chrome restored", () => SongSelect.ChildrenOfType<LegacySongSelectTop>().Single().FindClosestParent<DrawSizePreservingFillContainer>()!.Alpha == 1);
@@ -357,7 +359,7 @@ namespace osu.Game.Tests.Visual.SongSelect
             AddStep("right-press in empty space", () =>
             {
                 var quad = SongSelect.ScreenSpaceDrawQuad;
-                InputManager.MoveMouseTo(quad.TopLeft + new Vector2(quad.Width * 0.45f, quad.Height * 0.5f));
+                InputManager.MoveMouseTo(quad.TopLeft + new Vector2(quad.Width * 0.35f, quad.Height * 0.75f));
                 InputManager.PressButton(MouseButton.Right);
             });
             AddAssert("absolute scrolling activated", () => Carousel.AbsoluteScrolling);
