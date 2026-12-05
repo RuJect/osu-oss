@@ -417,9 +417,12 @@ namespace osu.Game.Beatmaps
         /// A working beatmap that caches its playable representation.
         /// This is intended as single-use for when it is guaranteed that the playable beatmap can be reused.
         /// </summary>
-        private class PlayableCachedWorkingBeatmap : IWorkingBeatmap
+        internal class PlayableCachedWorkingBeatmap : IWorkingBeatmap
         {
             private readonly IWorkingBeatmap working;
+
+            private IRulesetInfo? cachedRuleset;
+            private IReadOnlyList<Mod>? cachedMods;
             private IBeatmap? playable;
 
             public PlayableCachedWorkingBeatmap(IWorkingBeatmap working)
@@ -428,10 +431,27 @@ namespace osu.Game.Beatmaps
             }
 
             public IBeatmap GetPlayableBeatmap(IRulesetInfo ruleset, IReadOnlyList<Mod> mods)
-                => playable ??= working.GetPlayableBeatmap(ruleset, mods);
+                => getPlayableBeatmap(ruleset, mods, null);
 
             public IBeatmap GetPlayableBeatmap(IRulesetInfo ruleset, IReadOnlyList<Mod> mods, CancellationToken cancellationToken)
-                => playable ??= working.GetPlayableBeatmap(ruleset, mods, cancellationToken);
+                => getPlayableBeatmap(ruleset, mods, cancellationToken);
+
+            private IBeatmap getPlayableBeatmap(IRulesetInfo ruleset, IReadOnlyList<Mod> mods, CancellationToken? cancellationToken)
+            {
+                // Composite rulesets may request playable beatmaps for several rulesets during a single calculation.
+                // Only reuse a cached beatmap when the request matches the one it was created for.
+                if (playable != null && cachedRuleset != null && cachedMods != null && cachedRuleset.Equals(ruleset) && cachedMods.SequenceEqual(mods))
+                    return playable;
+
+                playable = cancellationToken is CancellationToken token
+                    ? working.GetPlayableBeatmap(ruleset, mods, token)
+                    : working.GetPlayableBeatmap(ruleset, mods);
+
+                cachedRuleset = ruleset;
+                cachedMods = mods;
+
+                return playable;
+            }
 
             IBeatmapInfo IWorkingBeatmap.BeatmapInfo => working.BeatmapInfo;
             bool IWorkingBeatmap.BeatmapLoaded => working.BeatmapLoaded;

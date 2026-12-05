@@ -26,14 +26,18 @@ namespace osu.Game.Rulesets.Blender
             double starRating = 0;
             int maxCombo = 0;
 
-            if (beatmap is BlenderBeatmap blenderBeatmap)
+            if (beatmap is BlenderBeatmap { PreparedLayers.Count: > 0 } blenderBeatmap)
             {
+                double totalStarRating = 0;
+
                 foreach (var layer in blenderBeatmap.PreparedLayers)
                 {
                     var attributes = layer.Ruleset.CreateDifficultyCalculator(WorkingBeatmap).Calculate(layer.Mods);
-                    starRating = Math.Max(starRating, attributes.StarRating);
+                    totalStarRating += attributes.StarRating;
                     maxCombo += attributes.MaxCombo;
                 }
+
+                starRating = totalStarRating / blenderBeatmap.PreparedLayers.Count;
             }
 
             return new DifficultyAttributes(mods, starRating)
