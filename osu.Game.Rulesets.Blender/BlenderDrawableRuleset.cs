@@ -15,7 +15,6 @@ using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Play;
 using osu.Game.Screens.Play.HUD;
-using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Blender
 {
@@ -59,7 +58,7 @@ namespace osu.Game.Rulesets.Blender
                 child.RevertResult += TriggerRevertResult;
 
                 // Each layer needs its own ruleset skin transformations.
-                Overlays.Add(new RulesetSkinProvidingContainer(layer.Ruleset, layer.Beatmap, null)
+                Overlays.Add(new BlenderLayerSkinProvidingContainer(layer.Ruleset, layer.Beatmap)
                 {
                     RelativeSizeAxes = Axes.Both,
                     Child = child,
