@@ -52,8 +52,10 @@ namespace osu.Game.Tests.Visual.Gameplay
             },
         };
 
-        [Test]
-        public void TestAutoplayMixScoresAllLayers()
+        [TestCase(0f)]
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        public void TestAutoplayMixScoresAllLayers(float osuOpacity)
         {
             AddStep("start autoplay mix", () =>
             {
@@ -69,7 +71,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                     {
                         Configuration = new BlenderConfiguration(new[]
                         {
-                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
+                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }, osuOpacity),
                             new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
                         }),
                     },
@@ -86,6 +88,13 @@ namespace osu.Game.Tests.Visual.Gameplay
                 return rulesets.OfType<DrawableOsuRuleset>().Count() == 1 && rulesets.OfType<DrawableManiaRuleset>().Count() == 1;
             });
 
+            AddAssert("only the chosen playfield is faded and still present", () =>
+            {
+                var osu = Player.ChildrenOfType<DrawableOsuRuleset>().Single().PlayfieldAdjustmentContainer;
+                var mania = Player.ChildrenOfType<DrawableManiaRuleset>().Single().PlayfieldAdjustmentContainer;
+                return osu.Alpha == osuOpacity && osu.IsPresent && mania.Alpha == 1;
+            });
+
             AddAssert("key counters cover all layers", () =>
             {
                 var triggers = Player.ChildrenOfType<HUDOverlay>().Single().InputCountController.Triggers.ToArray();
@@ -97,6 +106,8 @@ namespace osu.Game.Tests.Visual.Gameplay
 
             AddUntilStep("combined score is positive", () => Player.ScoreProcessor.TotalScore.Value > 0);
             AddUntilStep("combined score completed", () => Player.ScoreProcessor.HasCompleted.Value);
+            AddAssert("both playfields scored all objects", () =>
+                Player.ScoreProcessor.Statistics.Values.Sum() == 4);
         }
 
         [Test]

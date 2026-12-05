@@ -68,6 +68,15 @@ namespace osu.Game.Tests.Visual.Menus
             AddAssert("slots and the shared mod are compatible", () =>
                 overlay.SelectedMods.Value.Count == 3 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
 
+            AddStep("set playfield opacity on the first slot", () =>
+            {
+                var section = overlay.ChildrenOfType<ModCustomisationSection>().Single(s => s.Mod.Acronym == "R1");
+                section.ChildrenOfType<SettingsPercentageSlider<float>>().Single().Current.Value = 0.5f;
+            });
+
+            AddAssert("opacity is set on that slot only", () =>
+                overlay.Selection.Snapshot().Layers.Select(layer => layer.PlayfieldOpacity).SequenceEqual(new[] { 0.5f, 1f }));
+
             AddStep("swap the two rulesets from the first dropdown", () =>
             {
                 var section = overlay.ChildrenOfType<ModCustomisationSection>().Single(s => s.Mod.Acronym == "R1");
@@ -86,6 +95,8 @@ namespace osu.Game.Tests.Visual.Menus
 
             AddAssert("Double Time stayed selected on both rulesets", () =>
                 overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
+
+            AddAssert("opacity stays with the slot", () => overlay.Selection.Snapshot().Layers[0].PlayfieldOpacity == 0.5f);
 
             AddStep("deselect only layer #1", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "R1").Active.Value = false);
             AddUntilStep("layer #2 remains selected", () => overlay.Selection.Slots[0].Value == null && overlay.Selection.Slots[1].Value != null);

@@ -67,7 +67,7 @@ namespace osu.Game.Tests.NonVisual.Blender
 
             var configuration = new BlenderConfiguration(new[]
             {
-                new BlenderLayer(osu.RulesetInfo, new Mod[] { doubleTime }),
+                new BlenderLayer(osu.RulesetInfo, new Mod[] { doubleTime }, 0.25f),
                 new BlenderLayer(mania.RulesetInfo, Array.Empty<Mod>()),
             });
 
@@ -84,6 +84,7 @@ namespace osu.Game.Tests.NonVisual.Blender
             Assert.That(snapshot.Layers[0].Mods.Single(), Is.InstanceOf<ModDoubleTime>());
             Assert.That(((ModDoubleTime)snapshot.Layers[0].Mods.Single()).SpeedChange.Value, Is.EqualTo(1.25));
             Assert.That(snapshot.Layers[1].Mods, Is.Empty);
+            Assert.That(snapshot.Layers.Select(layer => layer.PlayfieldOpacity), Is.EqualTo(new[] { 0.25f, 1f }));
         }
 
         [Test]
@@ -138,11 +139,13 @@ namespace osu.Game.Tests.NonVisual.Blender
             var selection = new BlenderSelection();
             selection.Slots[0].Value = new OsuRuleset().RulesetInfo;
             selection.RefreshCatalog();
+            selection.PlayfieldOpacities[0].Value = 0.5f;
 
             selection.Clear();
 
             Assert.That(selection.Slots.All(slot => slot.Value == null), Is.True);
             Assert.That(selection.Snapshot().Layers, Is.Empty);
+            Assert.That(selection.PlayfieldOpacities.All(opacity => opacity.IsDefault), Is.True);
         }
     }
 }
