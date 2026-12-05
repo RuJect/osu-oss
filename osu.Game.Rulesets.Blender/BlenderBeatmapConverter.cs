@@ -21,6 +21,8 @@ namespace osu.Game.Rulesets.Blender
     /// </remarks>
     public class BlenderBeatmap : Beatmap<HitObject>
     {
+        public BlenderConfiguration Configuration { get; set; } = BlenderConfiguration.Empty;
+
         public IReadOnlyList<BlenderPreparedLayer> PreparedLayers { get; set; } = new List<BlenderPreparedLayer>();
     }
 
@@ -51,6 +53,10 @@ namespace osu.Game.Rulesets.Blender
                                      .OrderBy(hitObject => hitObject.StartTime)
                                      .ToList(),
                 PreparedLayers = prepared,
+                // Conversion may choose settings such as the seed for Random. Preserve the actual mix
+                // without keeping references to the mod instances which will be attached to gameplay.
+                Configuration = new BlenderConfiguration(prepared.Select(layer => new BlenderLayer(layer.Ruleset.RulesetInfo,
+                    layer.Mods.Select(mod => mod.DeepClone()).ToArray(), layer.PlayfieldOpacity)).ToArray(), Configuration.AllowIncompatibleMods),
             };
 
             CopyCommonProperties(original, result);

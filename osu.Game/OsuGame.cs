@@ -1074,7 +1074,7 @@ namespace osu.Game
 
             if (databasedScore == null) return;
 
-            if (databasedScore.Replay == null)
+            if (presentType == ScorePresentType.Gameplay && (databasedScore.Replay == null || databasedScore.Replay.Frames.Count == 0))
             {
                 Logger.Log("The loaded score has no replay data.", LoggingTarget.Information, LogLevel.Important);
                 return;
