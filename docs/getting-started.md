@@ -7,6 +7,7 @@ Download a build for your operating system from [GitHub Releases](https://github
 | Windows x64 | `osuoss-setup.exe` |
 | Linux x64 | `osuoss.AppImage` |
 | macOS | The `.app` ZIP for Apple Silicon or Intel |
+| Android ARM64 | `osuoss-android-arm64-debug.apk` |
 
 Release assets can vary between builds. If your platform is missing, check an earlier release or [build from source](building.md).
 
@@ -20,6 +21,8 @@ chmod +x osuoss.AppImage
 On first launch, let the authentication files finish downloading and restart the client. Using a modified client on the official osu! servers carries a risk of account restrictions.
 
 ## Updating and finding your files
+
+On Android, osu!oss uses the package ID `org.ruject.osu`. It can be installed alongside official osu!lazer. It installs as a separate app from older osu!oss APKs that used `sh.ppy.osulazer`; their app data does not move automatically. Back up any data you want to keep before uninstalling an older build.
 
 Windows and Linux builds use Velopack for updates. On macOS, download the newer archive and replace the application. The `osu-oss` folder inside the osu! data directory holds fork settings, themes, scripts, plugins, and cached authentication files.
 
