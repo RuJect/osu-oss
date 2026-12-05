@@ -17,7 +17,6 @@ using osu.Framework.Input.Events;
 using osu.Framework.IO.Stores;
 using osu.Game.Configuration;
 using osu.Game.Rulesets;
-using osu.Game.Rulesets.Blender;
 using osuTK;
 using osuTK.Graphics;
 using osuTK.Input;
@@ -46,12 +45,6 @@ namespace osu.Game.Overlays.Toolbar
 
         private ISampleStore samples;
 
-        internal Bindable<RulesetInfo> GameRuleset { get; set; }
-
-        private readonly Bindable<RulesetInfo> gameRuleset = new Bindable<RulesetInfo>();
-        private readonly BindableBool blenderEnabled = new BindableBool();
-        private readonly BindableBool blenderActive = new BindableBool();
-
         public ToolbarRulesetSelector()
         {
             RelativeSizeAxes = Axes.Y;
@@ -59,7 +52,7 @@ namespace osu.Game.Overlays.Toolbar
         }
 
         [BackgroundDependencyLoader]
-        private void load(AudioManager audio, OsuGameBase game, SpecialConfigManager specialConfig = null)
+        private void load(AudioManager audio, OsuGameBase game)
         {
             AddRangeInternal(new[]
             {
@@ -99,73 +92,11 @@ namespace osu.Game.Overlays.Toolbar
             defaultSelectSample = audio.Samples.Get(@"UI/default-select");
 
             Current.ValueChanged += playRulesetSelectionSample;
-
-            if (GameRuleset != null && specialConfig != null)
-            {
-                gameRuleset.BindTo(GameRuleset);
-                blenderActive.BindTo(game.Blender.Active);
-                blenderEnabled.BindTo(specialConfig.GetBindable<bool>(SpecialSetting.EnableBlender));
-            }
-            else if (GameRuleset != null)
-                Current.BindTo(GameRuleset);
         }
 
         protected override void LoadComplete()
         {
             base.LoadComplete();
-
-            if (GameRuleset != null && gameRuleset.Value != null)
-            {
-                blenderEnabled.BindValueChanged(change =>
-                {
-                    if (change.NewValue)
-                    {
-                        AddItem(BlenderSelection.ToolbarEntry);
-                        if (blenderActive.Value)
-                            Current.Value = BlenderSelection.ToolbarEntry;
-                    }
-                    else
-                    {
-                        if (ReferenceEquals(Current.Value, BlenderSelection.ToolbarEntry))
-                        {
-                            blenderActive.Value = false;
-                            syncCurrent(gameRuleset.Value);
-                        }
-
-                        var tab = tabButtons.SingleOrDefault(button => ReferenceEquals(button.Value, BlenderSelection.ToolbarEntry));
-                        if (tab != null)
-                        {
-                            tabButtons.Remove(tab);
-                            RemoveItem(BlenderSelection.ToolbarEntry);
-                        }
-                    }
-                }, true);
-
-                if (!blenderActive.Value)
-                    Current.Value = gameRuleset.Value;
-
-                Current.BindValueChanged(change =>
-                {
-                    if (ReferenceEquals(change.NewValue, BlenderSelection.ToolbarEntry))
-                    {
-                        blenderActive.Value = true;
-                        gameRuleset.Value = Rulesets.GetRuleset(0) ?? gameRuleset.Value;
-                    }
-                    else
-                    {
-                        blenderActive.Value = false;
-                        if (!EqualityComparer<RulesetInfo>.Default.Equals(gameRuleset.Value, change.NewValue))
-                            gameRuleset.Value = change.NewValue;
-                    }
-                });
-
-                gameRuleset.BindValueChanged(change =>
-                {
-                    if (!blenderActive.Value || change.NewValue.OnlineID != 0)
-                        syncCurrent(change.NewValue);
-                });
-                gameRuleset.BindDisabledChanged(disabled => Current.Disabled = disabled, true);
-            }
 
             Current.BindDisabledChanged(_ => Scheduler.AddOnce(currentDisabledChanged));
             currentDisabledChanged();
@@ -177,20 +108,6 @@ namespace osu.Game.Overlays.Toolbar
             Current.BindValueChanged(_ => moveLineToCurrent());
             // Scheduled to allow the button flow layout to be computed before the line position is updated
             ScheduleAfterChildren(moveLineToCurrent);
-        }
-
-        private void syncCurrent(RulesetInfo ruleset)
-        {
-            bool disabled = Current.Disabled;
-            try
-            {
-                Current.Disabled = false;
-                Current.Value = ruleset;
-            }
-            finally
-            {
-                Current.Disabled = disabled;
-            }
         }
 
         private void currentDisabledChanged()
@@ -312,7 +229,7 @@ namespace osu.Game.Overlays.Toolbar
             if (r.OldValue == null)
                 return;
 
-            var channel = r.NewValue == null ? null : rulesetSelectionSample.GetValueOrDefault(r.NewValue)?.GetChannel();
+            var channel = rulesetSelectionSample[r.NewValue]?.GetChannel();
 
             // Skip sample choking and ducking for the default/fallback sample
             if (channel == null)
