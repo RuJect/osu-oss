@@ -27,6 +27,7 @@ using osu.Game.Rulesets.Taiko;
 using osu.Game.Rulesets.Taiko.Mods;
 using osu.Game.Screens.OnlinePlay;
 using osu.Game.Screens.OnlinePlay.Multiplayer;
+using osu.Game.Screens.Select;
 using osu.Game.Tests.Resources;
 using osuTK.Input;
 
@@ -115,6 +116,8 @@ namespace osu.Game.Tests.Visual.Multiplayer
             AddUntilStep("wait for ongoing operation to complete", () => !OnlinePlayDependencies.OngoingOperationTracker.InProgress.Value);
 
             AddStep("set mods", () => SelectedMods.Value = new[] { new TaikoModDoubleTime() });
+            AddUntilStep("wait for the carousel to select the difficulty after filtering",
+                () => !songSelect.IsFiltering && songSelect.ChildrenOfType<BeatmapCarousel>().Single().CurrentBeatmap?.Equals(selectedBeatmap) == true);
 
             AddStep("confirm selection", () => InputManager.Key(Key.Enter));
 
