@@ -64,6 +64,49 @@ namespace osu.Game.Tests.Visual.Menus
         }
 
         [Test]
+        public void TestAutomationModsAreSelectedPerLayer()
+        {
+            BlenderModOverlay overlay = null!;
+
+            AddStep("open the Blender mod panel", () =>
+            {
+                var standard = rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.ShortName == "osu");
+
+                overlay = new BlenderModOverlay(rulesets)
+                {
+                    Ruleset = { Value = standard },
+                    Beatmap = { Value = CreateWorkingBeatmap(standard) },
+                };
+
+                Child = overlay;
+                overlay.Show();
+            });
+
+            AddStep("choose osu and catch layers", () =>
+            {
+                overlay.Selection.Slots[0].Value = rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.ShortName == "osu");
+                overlay.Selection.Slots[1].Value = rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.ShortName == "fruits");
+            });
+
+            AddUntilStep("Relax has one tile per layer", () =>
+                overlay.AllAvailableMods.Count(state => state.Mod.Acronym == "RX") == 2);
+
+            AddStep("select osu Relax", () =>
+                overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "RX" && state.Mod.Name.Contains("(osu)")).Active.Value = true);
+
+            AddUntilStep("only osu Relax is selected", () =>
+            {
+                var layers = overlay.Selection.Snapshot().Layers;
+
+                return layers.Single(layer => layer.Ruleset.ShortName == "osu").Mods.Any(mod => mod.Acronym == "RX")
+                       && layers.Single(layer => layer.Ruleset.ShortName == "fruits").Mods.All(mod => mod.Acronym != "RX");
+            });
+
+            AddAssert("only osu Relax tile is active", () =>
+                overlay.AllAvailableMods.Count(state => state.Mod.Acronym == "RX" && state.Active.Value) == 1);
+        }
+
+        [Test]
         public void TestIncompatibleModsCanBeSelectedWhenAllowed()
         {
             BlenderModOverlay overlay = null!;

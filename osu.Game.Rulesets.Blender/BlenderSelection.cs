@@ -32,7 +32,6 @@ namespace osu.Game.Rulesets.Blender
         public IReadOnlyList<BlenderModCatalog.Group> RefreshCatalog()
         {
             var rulesets = Slots.Select(slot => slot.Value).OfType<RulesetInfo>().ToArray();
-            var selectedAcronyms = selectedMods.Select(key => key.Acronym).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var activeRulesets = rulesets.Select(ruleset => ruleset.ShortName).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             foreach (var key in mods.Keys.Where(key => !activeRulesets.Contains(key.Ruleset)).ToArray())
@@ -50,7 +49,18 @@ namespace osu.Game.Rulesets.Blender
                                     }).ToArray())).ToArray();
 
             foreach (var group in groups)
-                SetSelected(group, group.UnavailableReason == null && selectedAcronyms.Contains(group.Acronym));
+            {
+                if (group.UnavailableReason != null)
+                {
+                    SetSelected(group, false);
+                    continue;
+                }
+
+                // Mods shared across layers are selected as a unit, while per-layer automation mods
+                // keep their individual selection state.
+                if (group.Members.Count > 1 && group.Members.Any(IsSelected))
+                    SetSelected(group, true);
+            }
 
             return groups;
         }

@@ -102,7 +102,22 @@ namespace osu.Game.Rulesets.Blender
             });
         }
 
-        protected override bool MatchMod(Mod left, Mod right) => left.GetType() == right.GetType() && left.Acronym.Equals(right.Acronym, StringComparison.OrdinalIgnoreCase);
+        protected override bool MatchMod(Mod left, Mod right)
+        {
+            if (left.GetType() != right.GetType() || left.Type != right.Type || !left.Acronym.Equals(right.Acronym, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (left is GroupMod leftGroup && right is GroupMod rightGroup)
+            {
+                return leftGroup.Group.Members.Select(member => member.Ruleset.ShortName)
+                                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+                                .SequenceEqual(rightGroup.Group.Members.Select(member => member.Ruleset.ShortName)
+                                                                       .OrderBy(name => name, StringComparer.OrdinalIgnoreCase),
+                                                      StringComparer.OrdinalIgnoreCase);
+            }
+
+            return true;
+        }
 
         protected override Mod CreateLocalMod(Mod mod) => mod;
 
