@@ -22,6 +22,7 @@ namespace osu.Game.Rulesets
             $"{ruleset_library_prefix}.Taiko",
             $"{ruleset_library_prefix}.Catch",
             $"{ruleset_library_prefix}.Mania",
+            $"{ruleset_library_prefix}.Blender",
         };
 
         protected readonly Dictionary<Assembly, Type> LoadedAssemblies = new Dictionary<Assembly, Type>();
@@ -32,6 +33,16 @@ namespace osu.Game.Rulesets
         /// All available rulesets.
         /// </summary>
         public abstract IEnumerable<RulesetInfo> AvailableRulesets { get; }
+
+        /// <summary>
+        /// An optional predicate used to hide rulesets from <see cref="AvailableRulesets"/>.
+        /// </summary>
+        /// <remarks>
+        /// Used by the game to hide rulesets which are disabled by a feature setting without unloading them.
+        /// </remarks>
+        public Func<RulesetInfo, bool>? RulesetFilter { get; set; }
+
+        protected IEnumerable<RulesetInfo> FilterRulesets(IEnumerable<RulesetInfo> rulesets) => RulesetFilter == null ? rulesets : rulesets.Where(RulesetFilter);
 
         protected RulesetStore(Storage? storage = null)
             : this(storage, allowCustomRulesets: true)

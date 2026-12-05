@@ -17,7 +17,7 @@ namespace osu.Game.Rulesets
     public class RealmRulesetStore : RulesetStore
     {
         private readonly RealmAccess realmAccess;
-        public override IEnumerable<RulesetInfo> AvailableRulesets => availableRulesets;
+        public override IEnumerable<RulesetInfo> AvailableRulesets => FilterRulesets(availableRulesets);
 
         private readonly List<RulesetInfo> availableRulesets = new List<RulesetInfo>();
 

@@ -579,6 +579,15 @@ namespace osu.Game
 
             dependencies.CacheAs(SpecialConfig);
 
+            RulesetStore.RulesetFilter = ruleset => SpecialConfig.Get<bool>(SpecialSetting.EnableBlender)
+                                                    || !ruleset.ShortName.Equals(@"blender", StringComparison.OrdinalIgnoreCase);
+
+            SpecialConfig.GetBindable<bool>(SpecialSetting.EnableBlender).BindValueChanged(change =>
+            {
+                if (!change.NewValue && Ruleset.Value?.ShortName.Equals(@"blender", StringComparison.OrdinalIgnoreCase) == true)
+                    Ruleset.Value = RulesetStore.AvailableRulesets.First();
+            }, true);
+
             dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
             dependencies.Cache(TrailSettings = new CursorTrailSettings(SpecialConfig));
             dependencies.Cache(GhostingSettings = new CursorGhostingSettings(SpecialConfig));
