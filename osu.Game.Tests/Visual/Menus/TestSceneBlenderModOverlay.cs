@@ -65,6 +65,10 @@ namespace osu.Game.Tests.Visual.Menus
             AddStep("select the shared Double Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "DT").Active.Value = true);
             AddUntilStep("Double Time is enabled on both layers", () => overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
 
+            AddUntilStep("Half Time is visually marked incompatible", () =>
+                overlay.ChildrenOfType<IncompatibilityDisplayingModPanel>()
+                       .Any(panel => panel.Mod.Acronym == "HT" && panel.IsIncompatible));
+
             AddAssert("slots and the shared mod are compatible", () =>
                 overlay.SelectedMods.Value.Count == 3 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
 
@@ -97,6 +101,15 @@ namespace osu.Game.Tests.Visual.Menus
                 overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
 
             AddAssert("opacity stays with the slot", () => overlay.Selection.Snapshot().Layers[0].PlayfieldOpacity == 0.5f);
+
+            AddStep("restore detached mods as when returning from gameplay", () =>
+            {
+                var saved = overlay.SelectedMods.Value.Select(mod => mod.DeepClone()).ToArray();
+                overlay.SelectedMods.Value = saved;
+            });
+
+            AddUntilStep("cloned mods preserve both slots and shared Double Time", () =>
+                overlay.SelectedMods.Value.Count == 3 && overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
 
             AddStep("deselect only layer #1", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "R1").Active.Value = false);
             AddUntilStep("layer #2 remains selected", () => overlay.Selection.Slots[0].Value == null && overlay.Selection.Slots[1].Value != null);

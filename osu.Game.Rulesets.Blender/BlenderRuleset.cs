@@ -1,20 +1,18 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
 using osu.Game.Beatmaps;
 using osu.Game.Overlays.Mods;
 using osu.Game.Replays;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
 using osu.Game.Skinning;
+using osu.Game.Scoring;
 
 namespace osu.Game.Rulesets.Blender
 {
@@ -41,14 +39,12 @@ namespace osu.Game.Rulesets.Blender
         public override DifficultyCalculator CreateDifficultyCalculator(IWorkingBeatmap beatmap) => new BlenderDifficultyCalculator(this, beatmap);
 
         public override IEnumerable<Mod> GetModsFor(ModType type) =>
-            type == ModType.Conversion ? new Mod[] { new BlenderMixMod() } : Array.Empty<Mod>();
+            BlenderModProvider.CreateCatalog(type);
 
-        public override Mod[] CreateGameplayMods(IReadOnlyList<Mod> mods)
-        {
-            // Every selected slot and group represents the same mix. Persist it as one gameplay mod.
-            var mix = mods.OfType<BlenderMixMod>().Take(1);
-            return base.CreateGameplayMods(mods.Where(mod => mod is not BlenderMixMod).Concat(mix).ToArray());
-        }
+        public override Mod[] CreateGameplayMods(IReadOnlyList<Mod> mods) => BlenderModProvider.BindToLayers(mods);
+
+        public override Mod[] ResolveConfiguredMods(IEnumerable<IConfiguredMod> mods) =>
+            BlenderModProvider.BindToLayers(base.ResolveConfiguredMods(mods));
 
         public override RulesetReplayFormat ReplayFormat { get; } = new BlenderReplayFormat();
 

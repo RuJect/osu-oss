@@ -109,7 +109,11 @@ namespace osu.Game.Rulesets.Blender
             }
 
             if (score != null && configuration.HasLayers)
-                score.ScoreInfo.Mods = new Mod[] { new BlenderMixMod { Configuration = configuration } };
+            {
+                var slots = score.ScoreInfo.Mods.OfType<BlenderSlotMod>().ToArray();
+                var prepared = BlenderModProvider.CreateMods(configuration);
+                score.ScoreInfo.Mods = slots.Length == 0 ? prepared : slots.Cast<Mod>().Concat(prepared.OfType<BlenderGroupMod>()).ToArray();
+            }
 
             recordingTarget = score != null && layers.Count > 0 && layers.All(layer => BlenderReplayFormat.SupportsLayer(layer.Ruleset))
                 ? score

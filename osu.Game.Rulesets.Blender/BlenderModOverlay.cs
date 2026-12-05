@@ -5,13 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
-using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Graphics.Sprites;
-using osu.Framework.Localisation;
 using osu.Game.Configuration;
-using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets.Blender.Mods;
@@ -19,21 +15,15 @@ using osu.Game.Rulesets.Mods;
 
 namespace osu.Game.Rulesets.Blender
 {
-    /// <summary>
-    /// Mod select overlay for choosing the ruleset layers in a Blender mix.
-    /// </summary>
     internal partial class BlenderModOverlay : UserModSelectOverlay
     {
         private readonly BlenderSelection selection = new BlenderSelection();
-        private readonly SlotMod[] slots;
-        private GroupMod[] groups = Array.Empty<GroupMod>();
+        private readonly IReadOnlyList<RulesetInfo> availableRulesets;
+        private readonly BlenderSlotMod[] slots;
+        private BlenderGroupMod[] groups = Array.Empty<BlenderGroupMod>();
+        private bool updatingCatalog;
 
         internal BlenderSelection Selection => selection;
-
-        private Bindable<bool>? allowIncompatibleMods;
-
-        private bool rebuilding;
-        private bool applyingConfiguration;
 
         [Resolved(canBeNull: true)]
         private SpecialConfigManager? specialConfig { get; set; }
@@ -42,23 +32,24 @@ namespace osu.Game.Rulesets.Blender
 
         public BlenderModOverlay(IRulesetStore rulesets)
         {
-            var available = rulesets.AvailableRulesets
-                                    .OfType<RulesetInfo>()
-                                    .Where(ruleset => !ruleset.ShortName.Equals(BlenderRuleset.SHORT_NAME, StringComparison.OrdinalIgnoreCase))
-                                    .ToArray();
-
-            slots = selection.Slots.Select((slot, index) => new SlotMod(index, selection, available)).ToArray();
+            availableRulesets = rulesets.AvailableRulesets.OfType<RulesetInfo>()
+                                        .Where(ruleset => ruleset.ShortName != BlenderRuleset.SHORT_NAME).ToArray();
+            slots = BlenderModProvider.CreateSlots(availableRulesets);
 
             foreach (var slot in slots)
             {
-                slot.Ruleset.BindValueChanged(_ =>
+                slot.ControlsFactory = () => createSlotControls(slot);
+                slot.Opacity.BindTo(selection.PlayfieldOpacities[slot.Index]);
+
+                selection.Slots[slot.Index].BindValueChanged(change =>
                 {
-                    if (!applyingConfiguration)
+                    slot.RulesetName.Value = change.NewValue?.ShortName ?? string.Empty;
+                    if (!updatingCatalog && IsLoaded)
                         Scheduler.AddOnce(rebuild);
                 });
             }
 
-            IsValidMod = mod => mod is not GroupMod group || group.Group.UnavailableReason == null;
+            IsValidMod = mod => mod is not BlenderGroupMod group || group.HasImplementation;
         }
 
         public override VisibilityContainer CreateFooterContent() => new BlenderFooterContent(this)
@@ -70,154 +61,136 @@ namespace osu.Game.Rulesets.Blender
 
         protected override void LoadComplete()
         {
-            allowIncompatibleMods = specialConfig?.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods);
-            selection.AllowIncompatibleMods = allowIncompatibleMods?.Value == true;
-
-            if (SelectedMods.Value.OfType<BlenderMixMod>().FirstOrDefault()?.Configuration is { HasLayers: true } configuration)
-                selection.Apply(configuration);
-
-            rebuild();
+            var compatibility = specialConfig?.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods);
+            selection.AllowIncompatibleMods = compatibility?.Value == true;
+            refreshCatalog();
             base.LoadComplete();
 
-            SelectedMods.BindValueChanged(onSelectedModsChanged, true);
-            allowIncompatibleMods?.BindValueChanged(onAllowIncompatibleModsChanged);
-        }
-
-        private void onAllowIncompatibleModsChanged(ValueChangedEvent<bool> change)
-        {
-            selection.AllowIncompatibleMods = change.NewValue;
-
-            if (change.NewValue)
-                return;
-
-            // Turning the option off restores stock compatibility rules, so drop any selection that is no longer valid.
-            Scheduler.AddOnce(() =>
+            compatibility?.BindValueChanged(change =>
             {
-                var activeGroups = groups.Where(group => group.Group.UnavailableReason == null && group.Group.Members.All(selection.IsSelected)).ToList();
-
-                for (int i = activeGroups.Count - 1; i >= 0 && !isValid(); i--)
-                    selection.SetSelected(activeGroups[i].Group, false);
-
-                rebuild();
+                selection.AllowIncompatibleMods = change.NewValue;
+                if (!change.NewValue)
+                    Scheduler.AddOnce(rebuild);
             });
         }
 
-        protected override bool MatchMod(Mod left, Mod right) => left.Equals(right);
+        protected override bool MatchMod(Mod left, Mod right) => left.GetType() == right.GetType() && left.SerializationAcronym == right.SerializationAcronym;
 
         protected override Mod CreateLocalMod(Mod mod) => mod;
 
-        protected override bool CanConfigureMod(Mod mod) => mod is SlotMod
-                                                            || mod is GroupMod group && group.Group.Members.Any(member => member.Mod.GetSettingsSourceProperties().Any());
+        protected override bool CanConfigureMod(Mod mod) => mod is BlenderSlotMod || mod.SettingsMap.Count > 0;
+
+        protected override void PrepareModCatalog(IReadOnlyList<Mod> selected)
+        {
+            if (updatingCatalog || selected.Any(mod => slots.Any(slot => ReferenceEquals(slot, mod)) || groups.Any(group => ReferenceEquals(group, mod))))
+                return;
+
+            updatingCatalog = true;
+            try
+            {
+                selection.Apply(BlenderModProvider.Describe(selected));
+                foreach (var slot in slots)
+                    selection.Slots[slot.Index].Value = null;
+
+                foreach (var slot in selected.OfType<BlenderSlotMod>())
+                {
+                    selection.Slots[slot.Index].Value = slot.Ruleset;
+                    selection.PlayfieldOpacities[slot.Index].Value = slot.Opacity.Value;
+                }
+
+                refreshCatalog();
+            }
+            finally
+            {
+                updatingCatalog = false;
+            }
+        }
 
         protected override IReadOnlyList<Mod> ComputeNewModsFromSelection(IReadOnlyList<Mod> oldSelection, IReadOnlyList<Mod> newSelection)
         {
-            var activeSlots = slots.Where(slot => newSelection.Contains(slot)).ToArray();
-            var activeGroups = groups.Where(group => newSelection.Contains(group) && group.Group.UnavailableReason == null).ToList();
-
             foreach (var slot in slots)
-                slot.SetActive(activeSlots.Contains(slot));
+            {
+                if (!newSelection.Contains(slot))
+                {
+                    selection.Slots[slot.Index].Value = null;
+                    slot.Opacity.SetDefault();
+                }
+                else if (slot.Ruleset == null)
+                {
+                    selection.Slots[slot.Index].Value = availableRulesets.FirstOrDefault(ruleset =>
+                        selection.Slots.All(other => other.Value?.Equals(ruleset) != true));
+                }
+            }
+
+            var activeGroups = base.ComputeNewModsFromSelection(
+                                      oldSelection.Where(mod => mod is BlenderGroupMod).ToArray(),
+                                      newSelection.Where(mod => mod is BlenderGroupMod && mod.HasImplementation).ToArray())
+                                   .OfType<BlenderGroupMod>().ToList();
 
             foreach (var group in groups)
                 selection.SetSelected(group.Group, activeGroups.Contains(group));
 
-            // Newly selected mods take priority over incompatible existing mods.
-            var addedGroups = activeGroups.Where(group => !oldSelection.Contains(group)).ToList();
-
-            for (int i = addedGroups.Count - 1; i >= 0 && !isValid(); i--)
-            {
-                activeGroups.Remove(addedGroups[i]);
-                selection.SetSelected(addedGroups[i].Group, false);
-            }
-
-            // A setting may have changed in a way that made the existing selection invalid.
-            // Drop groups until the mix can be played rather than failing at gameplay start.
-            for (int i = activeGroups.Count - 1; i >= 0 && !isValid(); i--)
-            {
-                var group = activeGroups[i];
-                activeGroups.RemoveAt(i);
-                selection.SetSelected(group.Group, false);
-            }
-
-            return slots.Where(slot => slot.IsActive).Cast<Mod>().Concat(activeGroups).ToArray();
+            pruneInvalidGroups(activeGroups);
+            return slots.Where(slot => slot.Ruleset != null).Cast<Mod>().Concat(activeGroups).ToArray();
         }
 
-        private bool isValid()
+        private void pruneInvalidGroups(List<BlenderGroupMod> active)
         {
-            try
+            while (active.Count > 0)
             {
-                selection.Snapshot().Validate();
-                return true;
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
+                try
+                {
+                    selection.Snapshot().Validate();
+                    return;
+                }
+                catch (InvalidOperationException)
+                {
+                    var removed = active[^1];
+                    active.RemoveAt(active.Count - 1);
+                    selection.SetSelected(removed.Group, false);
+                }
             }
         }
 
-        private bool isOwnSelection(IReadOnlyList<Mod> mods) => mods.Any(mod => slots.Contains(mod) || groups.Contains(mod));
-
-        private void onSelectedModsChanged(ValueChangedEvent<IReadOnlyList<Mod>> change)
+        private void refreshCatalog()
         {
-            if (rebuilding || isOwnSelection(change.NewValue))
-                return;
-
-            if (change.NewValue.OfType<BlenderMixMod>().FirstOrDefault()?.Configuration is { HasLayers: true } configuration)
-            {
-                applyingConfiguration = true;
-
-                try
-                {
-                    selection.Apply(configuration);
-                }
-                finally
-                {
-                    applyingConfiguration = false;
-                }
-
-                rebuild();
-            }
-            else if (change.NewValue.Count == 0)
-            {
-                applyingConfiguration = true;
-
-                try
-                {
-                    selection.Clear();
-                }
-                finally
-                {
-                    applyingConfiguration = false;
-                }
-
-                rebuild();
-            }
+            groups = selection.RefreshCatalog().Select(group => new BlenderGroupMod(group)).ToArray();
+            SetLocalModCatalog(slots.Cast<Mod>().Concat(groups)
+                                    .GroupBy(mod => mod.Type)
+                                    .ToDictionary(group => group.Key, group => (IReadOnlyList<Mod>)group.ToArray()));
         }
 
         private void rebuild()
         {
             FlushPendingModSelections();
-
-            groups = selection.RefreshCatalog().Select(group => new GroupMod(selection, group)).ToArray();
-
-            var available = slots.Cast<Mod>().Concat(groups);
-            SetLocalModCatalog(available.GroupBy(mod => mod.Type)
-                                        .ToDictionary(group => group.Key, group => (IReadOnlyList<Mod>)group.ToArray()));
-
-            var selected = slots.Where(slot => slot.IsActive)
-                                .Cast<Mod>()
-                                .Concat(groups.Where(group => group.Group.UnavailableReason == null && group.Group.Members.All(selection.IsSelected)))
-                                .ToArray();
-
-            rebuilding = true;
-
+            updatingCatalog = true;
             try
             {
-                SelectedMods.Value = selected;
+                refreshCatalog();
+                var active = groups.Where(group => group.HasImplementation && group.Group.Members.All(selection.IsSelected)).ToList();
+                pruneInvalidGroups(active);
+                SelectedMods.Value = slots.Where(slot => slot.Ruleset != null).Cast<Mod>().Concat(active).ToArray();
             }
             finally
             {
-                rebuilding = false;
+                updatingCatalog = false;
             }
+        }
+
+        private IEnumerable<Drawable> createSlotControls(BlenderSlotMod slot)
+        {
+            var setting = new SettingsDropdown<RulesetInfo> { LabelText = slot.Name, Items = availableRulesets };
+            if (slot.Ruleset != null)
+                setting.Current.Value = slot.Ruleset;
+
+            setting.Current.BindValueChanged(change =>
+            {
+                if (change.NewValue != null)
+                    selection.SetRuleset(slot.Index, change.NewValue);
+            });
+
+            yield return setting;
+            yield return new SettingsPercentageSlider<float> { LabelText = "Playfield opacity", Current = slot.Opacity };
         }
 
         private partial class BlenderFooterContent : ModSelectFooterContent
@@ -225,114 +198,6 @@ namespace osu.Game.Rulesets.Blender
             public BlenderFooterContent(BlenderModOverlay overlay)
                 : base(overlay)
             {
-            }
-        }
-
-        private sealed class SlotMod : BlenderPseudoMod, IModSettingsControls
-        {
-            private readonly int index;
-            private readonly RulesetInfo[] available;
-
-            public readonly Bindable<RulesetInfo?> Ruleset;
-
-            public bool IsActive => Ruleset.Value != null;
-
-            public override string Name => $"Ruleset #{index + 1}";
-            public override string Acronym => $"R{index + 1}";
-            protected override string DefinitionVariant => Acronym;
-            public override LocalisableString Description => "Choose which ruleset this slot adds to the mix.";
-            public override ModType Type => ModType.Conversion;
-            public override bool RequiresConfiguration => true;
-            public override bool HasImplementation => true;
-
-            public SlotMod(int index, BlenderSelection selection, RulesetInfo[] available)
-                : base(selection)
-            {
-                this.index = index;
-                this.available = available;
-                Ruleset = selection.Slots[index].GetBoundCopy();
-            }
-
-            public void SetActive(bool active)
-            {
-                if (!active)
-                {
-                    Ruleset.Value = null;
-                    Selection.PlayfieldOpacities[index].SetDefault();
-                    return;
-                }
-
-                if (IsActive)
-                    return;
-
-                Ruleset.Value = available.FirstOrDefault(ruleset => Selection.Slots.Where((_, slotIndex) => slotIndex != index)
-                                                                                    .All(slot => slot.Value?.Equals(ruleset) != true));
-            }
-
-            public IEnumerable<Drawable> CreateControls()
-            {
-                var setting = new SettingsDropdown<RulesetInfo>
-                {
-                    LabelText = Name,
-                    Items = available,
-                };
-
-                if (Ruleset.Value != null)
-                    setting.Current.Value = Ruleset.Value;
-
-                setting.Current.BindValueChanged(change =>
-                {
-                    if (change.NewValue != null)
-                        Selection.SetRuleset(index, change.NewValue);
-                });
-
-                yield return setting;
-
-                yield return new SettingsPercentageSlider<float>
-                {
-                    LabelText = "Playfield opacity",
-                    Current = Selection.PlayfieldOpacities[index],
-                };
-            }
-        }
-
-        private sealed class GroupMod : BlenderPseudoMod, IModSettingsControls
-        {
-            public readonly BlenderModCatalog.Group Group;
-
-            private Mod first => Group.Members[0].Mod;
-
-            protected override string DefinitionVariant { get; }
-
-            public GroupMod(BlenderSelection selection, BlenderModCatalog.Group group)
-                : base(selection)
-            {
-                Group = group;
-                DefinitionVariant = $"{group.Acronym}:{string.Join(",", group.Members.Select(member => member.Ruleset.ShortName).OrderBy(name => name, StringComparer.Ordinal))}";
-            }
-
-            public override string Name => Group.Name;
-            public override string Acronym => Group.Acronym;
-            public override LocalisableString Description => Group.UnavailableReason is string reason ? reason : first.Description;
-            public override IconUsage? Icon => first.Icon;
-            public override ModType Type => first.Type;
-            public override bool HasImplementation => true;
-
-            public IEnumerable<Drawable> CreateControls()
-            {
-                foreach (var member in Group.Members)
-                {
-                    var controls = member.Mod.CreateSettingsControls().ToArray();
-
-                    if (controls.Length == 0)
-                        continue;
-
-                    if (Group.Members.Count > 1)
-                        yield return new OsuSpriteText { Text = member.Ruleset.Name };
-
-                    foreach (var control in controls)
-                        yield return control;
-                }
             }
         }
     }

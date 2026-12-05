@@ -5,7 +5,6 @@ using System;
 using NUnit.Framework;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mania.Difficulty;
 using osu.Game.Rulesets.Mania.Mods;
@@ -50,7 +49,7 @@ namespace osu.Game.Tests.NonVisual.Blender
 
             var blender = new BlenderRuleset();
             var workingBeatmap = new TestWorkingBeatmap(beatmap);
-            var mods = new Mod[] { new BlenderMixMod { Configuration = configuration } };
+            var mods = BlenderModProvider.CreateMods(configuration);
 
             var attributes = new BlenderDifficultyCalculator(blender, workingBeatmap).Calculate(mods);
 
@@ -87,7 +86,7 @@ namespace osu.Game.Tests.NonVisual.Blender
             });
 
             var working = new BeatmapDifficultyCache.PlayableCachedWorkingBeatmap(new TestWorkingBeatmap(beatmap));
-            var mixMods = new Mod[] { new BlenderMixMod { Configuration = configuration } };
+            var mixMods = BlenderModProvider.CreateMods(configuration);
 
             var blenderBeatmap = working.GetPlayableBeatmap(blender.RulesetInfo, mixMods);
             var osuBeatmap = working.GetPlayableBeatmap(osu.RulesetInfo, Array.Empty<Mod>());

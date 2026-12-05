@@ -63,12 +63,15 @@ namespace osu.Game.Rulesets.Blender
             }
 
             var groups = BlenderModCatalog.Create(rulesets.Select(ruleset => ruleset.CreateInstance()))
-                                    .Select(group => new BlenderModCatalog.Group(group.Acronym, group.Members.Select(member =>
+                                    .Select(group => group with
                                     {
-                                        var key = (member.Ruleset.ShortName, member.Mod.Acronym);
-                                        mods.TryAdd(key, member.Mod);
-                                        return new BlenderModCatalog.Member(member.Ruleset, mods[key]);
-                                    }).ToArray())).ToArray();
+                                        Members = group.Members.Select(member =>
+                                        {
+                                            var key = (member.Ruleset.ShortName, member.Mod.Acronym);
+                                            mods.TryAdd(key, member.Mod);
+                                            return new BlenderModCatalog.Member(member.Ruleset, mods[key]);
+                                        }).ToArray(),
+                                    }).ToArray();
 
             foreach (var group in groups)
             {
