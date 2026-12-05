@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Testing;
+using osu.Game.Configuration;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
@@ -21,6 +22,9 @@ namespace osu.Game.Tests.Visual.Menus
 
         [Resolved]
         private IRulesetStore rulesets { get; set; } = null!;
+
+        [Resolved]
+        private SpecialConfigManager specialConfig { get; set; } = null!;
 
         [Test]
         public void TestModsConfigureTheMix()
@@ -57,6 +61,44 @@ namespace osu.Game.Tests.Visual.Menus
 
             AddStep("use the Deselect All action", () => overlay.DeselectAll());
             AddUntilStep("all layers and mods are cleared", () => overlay.Selection.Snapshot().Layers.Count == 0 && overlay.AllAvailableMods.Count() == BlenderConfiguration.MAX_LAYERS);
+        }
+
+        [Test]
+        public void TestIncompatibleModsCanBeSelectedWhenAllowed()
+        {
+            BlenderModOverlay overlay = null!;
+
+            AddStep("allow incompatible mods", () => specialConfig.SetValue(SpecialSetting.AllowIncompatibleMods, true));
+
+            AddStep("open the Blender mod panel", () =>
+            {
+                var standard = rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.ShortName == "osu");
+
+                overlay = new BlenderModOverlay(rulesets)
+                {
+                    Ruleset = { Value = standard },
+                    Beatmap = { Value = CreateWorkingBeatmap(standard) },
+                };
+
+                Child = overlay;
+                overlay.Show();
+            });
+
+            AddUntilStep("layer slots are present", () => overlay.ChildrenOfType<ModPanel>().Any(panel => panel.Mod.Acronym == "R1"));
+            AddStep("select layer #1", () => overlay.ChildrenOfType<ModPanel>().Single(panel => panel.Mod.Acronym == "R1").TriggerClick());
+            AddUntilStep("catalog includes the active ruleset's mods", () => overlay.AllAvailableMods.Any(state => state.Mod.Acronym == "DT"));
+
+            AddStep("select Double Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "DT").Active.Value = true);
+            AddUntilStep("Double Time selected", () => overlay.Selection.Snapshot().Layers.Single().Mods.Any(mod => mod.Acronym == "DT"));
+
+            AddStep("select Half Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "HT").Active.Value = true);
+            AddUntilStep("both rate mods are selected", () =>
+            {
+                var mods = overlay.Selection.Snapshot().Layers.Single().Mods.Select(mod => mod.Acronym).ToArray();
+                return mods.Contains("DT") && mods.Contains("HT");
+            });
+
+            AddStep("restore the setting", () => specialConfig.SetValue(SpecialSetting.AllowIncompatibleMods, false));
         }
     }
 }

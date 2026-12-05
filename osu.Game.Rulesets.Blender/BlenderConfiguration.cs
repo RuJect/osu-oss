@@ -15,7 +15,7 @@ namespace osu.Game.Rulesets.Blender
     /// <summary>
     /// The ruleset layers and per-layer mods selected for a Blender play.
     /// </summary>
-    public sealed record BlenderConfiguration(IReadOnlyList<BlenderLayer> Layers)
+    public sealed record BlenderConfiguration(IReadOnlyList<BlenderLayer> Layers, bool AllowIncompatibleMods = false)
     {
         public const int MAX_LAYERS = 4;
 
@@ -47,7 +47,7 @@ namespace osu.Game.Rulesets.Blender
                 if (layer.Ruleset.ShortName.Equals(BlenderRuleset.SHORT_NAME, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Blender cannot contain itself.");
 
-                if (!ModUtils.CheckCompatibleSet(layer.Mods, out var invalid))
+                if (!AllowIncompatibleMods && !ModUtils.CheckCompatibleSet(layer.Mods, out var invalid))
                     throw new InvalidOperationException($"{layer.Ruleset.Name} has incompatible mods: {string.Join(", ", invalid.Select(mod => mod.Name))}.");
             }
 

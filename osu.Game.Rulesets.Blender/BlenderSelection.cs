@@ -22,6 +22,11 @@ namespace osu.Game.Rulesets.Blender
         private readonly HashSet<(string Ruleset, string Acronym)> selectedMods = new HashSet<(string, string)>();
 
         /// <summary>
+        /// Whether incompatible mod combinations are allowed by the user's settings.
+        /// </summary>
+        public bool AllowIncompatibleMods { get; set; }
+
+        /// <summary>
         /// Rebuilds the catalog for the currently selected layers while preserving selected mod settings.
         /// </summary>
         public IReadOnlyList<BlenderModCatalog.Group> RefreshCatalog()
@@ -107,6 +112,6 @@ namespace osu.Game.Rulesets.Blender
                                                                                      .Where(key => key.Ruleset.Equals(ruleset.ShortName, StringComparison.OrdinalIgnoreCase))
                                                                                      .Select(key => mods[key].DeepClone())
                                                                                      .ToArray()))
-                                                                                 .ToArray());
+                                                                                 .ToArray(), AllowIncompatibleMods);
     }
 }

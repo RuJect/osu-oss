@@ -76,6 +76,21 @@ namespace osu.Game.Tests.NonVisual.Blender
         }
 
         [Test]
+        public void TestIncompatibleModsCanBeAllowed()
+        {
+            var osu = new OsuRuleset();
+
+            var configuration = new BlenderConfiguration(new[]
+            {
+                new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModDoubleTime(), new OsuModHalfTime() }),
+            });
+
+            Assert.That(() => configuration.Validate(), Throws.InvalidOperationException);
+
+            Assert.That((configuration with { AllowIncompatibleMods = true }).Validate(), Is.GreaterThan(0));
+        }
+
+        [Test]
         public void TestPrepareConvertsEachLayerIndependently()
         {
             var osu = new OsuRuleset();
