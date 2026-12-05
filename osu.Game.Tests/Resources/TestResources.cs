@@ -16,12 +16,15 @@ using osu.Framework.Logging;
 using osu.Framework.Testing;
 using osu.Framework.Utils;
 using osu.Game.Beatmaps;
+using osu.Game.IO.Archives;
 using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Replays.Legacy;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
+using osu.Game.Scoring.Legacy;
 
 namespace osu.Game.Tests.Resources
 {
@@ -74,6 +77,21 @@ namespace osu.Game.Tests.Resources
 
             ClassicAssert.True(File.Exists(tempPath));
             return tempPath;
+        }
+
+        /// <summary>
+        /// Creates a minimal playable replay to attach when importing a test score.
+        /// </summary>
+        public static ByteArrayArchiveReader CreateTestReplayArchive(ScoreInfo scoreInfo)
+        {
+            var score = new Score { ScoreInfo = scoreInfo };
+            score.Replay.Frames.Add(new LegacyReplayFrame(0, 256, 192, ReplayButtonState.None));
+            // Give independently imported scores distinct replay contents even when their online IDs match.
+            score.Replay.Frames.Add(new LegacyReplayFrame(GetNextTestID(), 256, 192, ReplayButtonState.None));
+
+            using var stream = new MemoryStream();
+            new LegacyScoreEncoder(score, null).Encode(stream, leaveOpen: true);
+            return new ByteArrayArchiveReader(stream.ToArray(), "replay.osr");
         }
 
         private static string getTempFilename() => temp_storage.GetFullPath(Guid.NewGuid() + ".osz");
