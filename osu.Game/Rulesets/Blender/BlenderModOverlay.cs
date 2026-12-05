@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
@@ -33,6 +34,13 @@ namespace osu.Game.Rulesets.Blender
             foreach (var slot in slots)
                 slot.Ruleset.BindValueChanged(_ => Scheduler.AddOnce(rebuild));
         }
+
+        public override VisibilityContainer CreateFooterContent() => new BlenderFooterContent(this)
+        {
+            Beatmap = { BindTarget = Beatmap },
+            ActiveMods = { BindTarget = ActiveMods },
+            Ruleset = { BindTarget = Ruleset },
+        };
 
         protected override void LoadComplete()
         {
@@ -87,6 +95,17 @@ namespace osu.Game.Rulesets.Blender
             SelectedMods.Value = slots.Where(slot => slot.IsActive).Cast<Mod>()
                                       .Concat(groups.Where(group => group.Group.UnavailableReason == null && group.Group.Members.All(selection.IsSelected)))
                                       .ToArray();
+        }
+
+        private partial class BlenderFooterContent : ModSelectFooterContent
+        {
+            // The stock preview requires concrete gameplay mods from one ruleset.
+            protected override bool ShowModEffects => false;
+
+            public BlenderFooterContent(BlenderModOverlay overlay)
+                : base(overlay)
+            {
+            }
         }
 
         private sealed class SlotMod : Mod, IModSettingsControls
