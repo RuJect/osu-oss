@@ -42,7 +42,8 @@ namespace osu.Desktop.Deploy.Builders
 
             RunDotnetPublish($"-p:ApplicationVersion={versionCode} {codeSigningArguments}");
 
-            File.Move(Path.Combine(Program.StagingPath, "sh.ppy.osulazer-Signed.apk"), Path.Combine(Program.ReleasesPath, "sh.ppy.osulazer.apk"), true);
+            string signedApk = Directory.GetFiles(Program.StagingPath, "*-Signed.apk").Single();
+            File.Move(signedApk, Path.Combine(Program.ReleasesPath, "osuoss-android-arm64.apk"), true);
         }
     }
 }
