@@ -294,7 +294,7 @@ namespace osu.Game.Rulesets.UI
             return false;
         }
 
-        public sealed override void SetRecordTarget(Score score)
+        public override void SetRecordTarget(Score score)
         {
             if (!(KeyBindingInputManager is IHasRecordingHandler recordingInputManager))
                 throw new InvalidOperationException($"A {nameof(KeyBindingInputManager)} which supports recording is not available");
@@ -315,9 +315,10 @@ namespace osu.Game.Rulesets.UI
 
             NewResult += emitImportantFrame;
             recordingInputManager.Recorder = recorder;
-
-            void emitImportantFrame(JudgementResult judgementResult) => recordingInputManager.Recorder?.RecordFrame(true);
         }
+
+        private void emitImportantFrame(JudgementResult judgementResult)
+            => ((IHasRecordingHandler)KeyBindingInputManager).Recorder?.RecordFrame(true);
 
         public override void SetReplayScore(Score replayScore)
         {

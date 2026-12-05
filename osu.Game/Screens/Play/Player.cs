@@ -296,18 +296,10 @@ namespace osu.Game.Screens.Play
         [BackgroundDependencyLoader(true)]
         private void load(OsuConfigManager config, OsuGameBase game, CancellationToken cancellationToken)
         {
-            var gameplayMods = Mods.Value.Select(m => m.DeepClone()).ToArray();
-
-            if (gameplayMods.Any(m => m is UnknownMod))
-            {
-                Logger.Log("Gameplay was started with an unknown mod applied.", level: LogLevel.Important);
-                return;
-            }
-
             if (Beatmap.Value is DummyWorkingBeatmap)
                 return;
 
-            IBeatmap playableBeatmap = loadPlayableBeatmap(gameplayMods, cancellationToken);
+            IBeatmap playableBeatmap = loadPlayableBeatmap(out var gameplayMods, cancellationToken);
 
             if (playableBeatmap == null)
                 return;
@@ -855,8 +847,9 @@ namespace osu.Game.Screens.Play
             }
         }
 
-        private IBeatmap loadPlayableBeatmap(Mod[] gameplayMods, CancellationToken cancellationToken)
+        private IBeatmap loadPlayableBeatmap(out Mod[] gameplayMods, CancellationToken cancellationToken)
         {
+            gameplayMods = Array.Empty<Mod>();
             IBeatmap playable;
 
             try
@@ -869,6 +862,13 @@ namespace osu.Game.Screens.Play
 
                 if (ruleset == null)
                     throw new RulesetLoadException("Instantiation failure");
+
+                gameplayMods = ruleset.CreateGameplayMods(Mods.Value);
+                if (gameplayMods.Any(mod => mod is UnknownMod))
+                {
+                    Logger.Log("Gameplay was started with an unknown mod applied.", level: LogLevel.Important);
+                    return null;
+                }
 
                 try
                 {
@@ -1574,6 +1574,15 @@ namespace osu.Game.Screens.Play
                 using (var stream = new MemoryStream())
                 {
                     new LegacyScoreEncoder(score, GameplayState.Beatmap).Encode(stream);
+                    replayReader = new ByteArrayArchiveReader(stream.ToArray(), "replay.osr");
+                }
+            }
+
+            else if (GameplayState.Ruleset.ReplayFormat is { } replayFormat && score.Replay.Frames.Count > 0)
+            {
+                using (var stream = new MemoryStream())
+                {
+                    replayFormat.Write(score, stream);
                     replayReader = new ByteArrayArchiveReader(stream.ToArray(), "replay.osr");
                 }
             }

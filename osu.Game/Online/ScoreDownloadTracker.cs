@@ -57,7 +57,7 @@ namespace osu.Game.Online
                  || (!string.IsNullOrEmpty(s.Hash) && s.Hash == hash))
                 && !s.DeletePending), (items, _) =>
             {
-                if (items.Any())
+                if (items.Any(score => score.Files.Count > 0))
                     Schedule(() => UpdateState(DownloadState.LocallyAvailable));
                 else
                 {
