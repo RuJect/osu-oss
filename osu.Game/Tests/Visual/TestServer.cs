@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using osu.Framework.Bindables;
 using osu.Game.Online;
 using osu.Game.Online.API;
@@ -20,6 +21,10 @@ namespace osu.Game.Tests.Visual
         public IBindableList<IServer> AvailableServers => availableServers;
 
         private readonly BindableList<IServer> availableServers = new BindableList<IServer>();
+
+        public string DefaultServerId => server.Id;
+
+        public IReadOnlyCollection<string> ReservedServerIds => new[] { server.Id };
 
         public TestServerRegistry()
         {

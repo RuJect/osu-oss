@@ -176,6 +176,7 @@ namespace osu.Game.Overlays
                 },
                 new SpecialSection(@"Online", OsuIcon.Global,
                     new ServerSettingsSubsection(),
+                    new IntegrityModeSettings(),
                     new ScoreSubmissionSettings())
                 {
                     UseSmallerSidebarButton = true,

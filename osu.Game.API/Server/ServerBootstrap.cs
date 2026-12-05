@@ -27,15 +27,47 @@ namespace osu.Game.API.Server
             ArgumentNullException.ThrowIfNull(specialStorage);
 
             using (var config = new SpecialConfigManager(specialStorage))
-            {
-                var profileStore = new JsonServerProfileStore(specialStorage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
-                var registry = ServerRegistry.CreateDefault(profileStore);
-                string selectedId = config.Get<string>(SpecialSetting.SelectedServerId);
+                return resolveSelectedServer(specialStorage, config);
+        }
 
-                return registry.GetServer(selectedId)
-                       ?? registry.GetServer("bancho")
-                       ?? throw new InvalidOperationException("The default 'bancho' server is not registered.");
+        /// <summary>
+        /// Whether the current session should start in Integrity Mode, either because the selected
+        /// server requires it or because the user enabled it manually.
+        /// </summary>
+        /// <remarks>
+        /// Fails closed: if the configuration or server profile cannot be read, Integrity Mode is
+        /// assumed to be required rather than silently allowing plugins and scripting.
+        /// </remarks>
+        public static bool RequiresIntegrityMode(Storage specialStorage)
+        {
+            ArgumentNullException.ThrowIfNull(specialStorage);
+
+            try
+            {
+                using (var config = new SpecialConfigManager(specialStorage))
+                {
+                    if (config.Get<bool>(SpecialSetting.IntegrityMode))
+                        return true;
+
+                    return resolveSelectedServer(specialStorage, config).Capabilities.RequiresIntegrityMode;
+                }
             }
+            catch (Exception e)
+            {
+                logger.Add($"Could not determine whether Integrity Mode is required ({e.Message}); assuming required.", LogLevel.Important);
+                return true;
+            }
+        }
+
+        private static IServer resolveSelectedServer(Storage specialStorage, SpecialConfigManager config)
+        {
+            var profileStore = new JsonServerProfileStore(specialStorage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
+            var registry = ServerRegistry.CreateDefault(profileStore);
+            string selectedId = config.Get<string>(SpecialSetting.SelectedServerId);
+
+            return registry.GetServer(selectedId)
+                   ?? registry.GetServer(registry.DefaultServerId)
+                   ?? throw new InvalidOperationException("The default server is not registered.");
         }
 
         /// <summary>

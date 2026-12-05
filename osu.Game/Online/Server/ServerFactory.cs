@@ -44,12 +44,12 @@ namespace osu.Game.Online.Server
                 BeatmapSubmissionServiceUrl = profile.BeatmapSubmissionServiceUrl ?? $@"{baseUrl}/beatmap-submission",
                 LivenessProbeUrl = profile.LivenessProbeUrl,
                 TrustedAssetHosts = profile.TrustedHosts ?? Array.Empty<string>(),
-                ClientVersionHash = profile.ClientVersionHash ?? string.Empty,
                 Capabilities = new ServerCapabilities
                 {
                     AuthPolicy = profile.RequiresOfficialAuth ? ServerAuthPolicy.Official : ServerAuthPolicy.None,
                     SupportsPrivateAPI = profile.SupportsPrivateApi,
                     SupportsCustomRulesetMetadata = profile.SupportsCustomRulesetMetadata,
+                    RequiresIntegrityMode = profile.RequiresIntegrityMode,
                 },
             };
 

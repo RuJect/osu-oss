@@ -22,14 +22,19 @@ namespace osu.Game.Rulesets
         private readonly List<RulesetInfo> availableRulesets = new List<RulesetInfo>();
 
         public RealmRulesetStore(RealmAccess realmAccess, Storage? storage = null)
-            : base(storage)
+            : this(realmAccess, storage, allowCustomRulesets: true)
+        {
+        }
+
+        public RealmRulesetStore(RealmAccess realmAccess, Storage? storage, bool allowCustomRulesets)
+            : base(storage, allowCustomRulesets)
         {
             this.realmAccess = realmAccess;
-            prepareDetachedRulesets();
+            prepareDetachedRulesets(allowCustomRulesets);
             informUserAboutBrokenRulesets();
         }
 
-        private void prepareDetachedRulesets()
+        private void prepareDetachedRulesets(bool allowCustomRulesets)
         {
             realmAccess.Write(realm =>
             {
@@ -74,7 +79,10 @@ namespace osu.Game.Rulesets
                 {
                     try
                     {
-                        var resolvedType = Type.GetType(r.InstantiationInfo);
+                        // Resolving a stored type name can load a DLL. Restrict lookup to the built-in types in Integrity Mode.
+                        var resolvedType = allowCustomRulesets
+                            ? Type.GetType(r.InstantiationInfo)
+                            : instances.FirstOrDefault(instance => instance.RulesetInfo.InstantiationInfo == r.InstantiationInfo)?.GetType();
 
                         if (resolvedType == null)
                         {
