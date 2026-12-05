@@ -16,6 +16,14 @@ namespace osu.Game.Rulesets
     {
         private const string ruleset_library_prefix = @"osu.Game.Rulesets";
 
+        private static readonly HashSet<string> built_in_assembly_names = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{ruleset_library_prefix}.Osu",
+            $"{ruleset_library_prefix}.Taiko",
+            $"{ruleset_library_prefix}.Catch",
+            $"{ruleset_library_prefix}.Mania",
+        };
+
         protected readonly Dictionary<Assembly, Type> LoadedAssemblies = new Dictionary<Assembly, Type>();
         protected readonly HashSet<Assembly> UserRulesetAssemblies = new HashSet<Assembly>();
         protected readonly Storage? RulesetStorage;
@@ -26,16 +34,24 @@ namespace osu.Game.Rulesets
         public abstract IEnumerable<RulesetInfo> AvailableRulesets { get; }
 
         protected RulesetStore(Storage? storage = null)
+            : this(storage, allowCustomRulesets: true)
+        {
+        }
+
+        protected RulesetStore(Storage? storage, bool allowCustomRulesets)
         {
             // On android in release configuration assemblies are loaded from the apk directly into memory.
             // We cannot read assemblies from cwd, so should check loaded assemblies instead.
-            loadFromAppDomain();
+            loadFromAppDomain(allowCustomRulesets);
 
             // This check prevents Android from attempting to load the rulesets from disk,
             // as the underlying path "AppContext.BaseDirectory" returns an empty string on Android.
             // See https://github.com/xamarin/xamarin-android/issues/3489.
             if (!string.IsNullOrEmpty(RuntimeInfo.StartupDirectory))
-                loadFromDisk();
+                loadFromDisk(allowCustomRulesets);
+
+            if (!allowCustomRulesets)
+                return;
 
             // the event handler contains code for resolving dependency on the game assembly for rulesets located outside the base game directory.
             // It needs to be attached to the assembly lookup event before the actual call to loadUserRulesets() else rulesets located out of the base game directory will fail
@@ -85,7 +101,7 @@ namespace osu.Game.Rulesets
             return LoadedAssemblies.Keys.FirstOrDefault(a => a.FullName == asm.FullName);
         }
 
-        private void loadFromAppDomain()
+        private void loadFromAppDomain(bool allowCustomRulesets)
         {
             foreach (var ruleset in AppDomain.CurrentDomain.GetAssemblies())
             {
@@ -97,7 +113,8 @@ namespace osu.Game.Rulesets
                 if (!rulesetName.StartsWith(ruleset_library_prefix, StringComparison.InvariantCultureIgnoreCase) || rulesetName.Contains(@"Tests"))
                     continue;
 
-                addRuleset(ruleset);
+                if (allowCustomRulesets || built_in_assembly_names.Contains(rulesetName))
+                    addRuleset(ruleset);
             }
         }
 
@@ -113,14 +130,17 @@ namespace osu.Game.Rulesets
             }
         }
 
-        private void loadFromDisk()
+        private void loadFromDisk(bool allowCustomRulesets)
         {
             try
             {
                 string[] files = Directory.GetFiles(RuntimeInfo.StartupDirectory, @$"{ruleset_library_prefix}.*.dll");
 
                 foreach (string file in files.Where(f => !Path.GetFileName(f).Contains("Tests")))
-                    loadRulesetFromFile(file);
+                {
+                    if (allowCustomRulesets || built_in_assembly_names.Contains(Path.GetFileNameWithoutExtension(file)))
+                        loadRulesetFromFile(file);
+                }
             }
             catch (Exception e)
             {

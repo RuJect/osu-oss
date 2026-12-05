@@ -1,7 +1,7 @@
 # Integrity Mode
 
 Integrity Mode starts the desktop client without the C# plugin host, JavaScript runtime,
-scripting console or shared plugin event bus.
+scripting console or shared plugin event bus. Only built-in rulesets are loaded.
 
 ## When it is active
 

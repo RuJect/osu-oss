@@ -560,7 +560,7 @@ namespace osu.Game
 
             dependencies.Cache(realm = new RealmAccess(Storage, CLIENT_DATABASE_FILENAME, Host.UpdateThread));
 
-            dependencies.CacheAs<RulesetStore>(RulesetStore = new RealmRulesetStore(realm, Storage));
+            dependencies.CacheAs<RulesetStore>(RulesetStore = new RealmRulesetStore(realm, Storage, allowCustomRulesets: !IntegrityModeActive));
             dependencies.CacheAs<IRulesetStore>(RulesetStore);
 
             dependencies.CacheAs(RulesetHashCache = new RulesetHashCache(RulesetStore));
