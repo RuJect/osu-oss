@@ -14,6 +14,7 @@ using osu.Game.Rulesets.Objects.Drawables;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Play;
+using osu.Game.Screens.Play.HUD;
 using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Blender
@@ -62,6 +63,22 @@ namespace osu.Game.Rulesets.Blender
         protected override PassThroughInputManager CreateInputManager() => new BlenderInputManager();
 
         protected override Playfield CreatePlayfield() => new BlenderPlayfield();
+
+        public override void Attach(InputCountController inputCountController)
+        {
+            // The composite input manager has no actions of its own, so collect the key counters from every layer.
+            for (int i = 0; i < childRulesets.Count; i++)
+            {
+                int previousCount = inputCountController.AllTriggers.Count;
+                (childRulesets[i] as ICanAttachHUDPieces)?.Attach(inputCountController);
+
+                // Different rulesets reuse the same action names, so prefix each layer's keys to keep them distinct.
+                string prefix = layers[i].Ruleset.ShortName;
+
+                for (int j = previousCount; j < inputCountController.AllTriggers.Count; j++)
+                    inputCountController.AllTriggers[j].Name = $"{prefix} {inputCountController.AllTriggers[j].Name}";
+            }
+        }
 
         public override DrawableHitObject<HitObject>? CreateDrawableRepresentation(HitObject h) => null;
 
