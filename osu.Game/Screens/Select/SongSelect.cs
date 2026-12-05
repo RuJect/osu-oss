@@ -110,6 +110,7 @@ namespace osu.Game.Screens.Select
         public float TopPadding { get; init; }
 
         private ModSelectOverlay modSelectOverlay = null!;
+        private bool modSelectOverlayProvidedByRuleset;
         private LegacyModSelectOverlay legacyModSelectOverlay = null!;
         private LegacyBeatmapOptionsOverlay legacyBeatmapOptions = null!;
         private LegacyCollectionDialog legacyCollectionDialog = null!;
@@ -119,7 +120,8 @@ namespace osu.Game.Screens.Select
         private Bindable<bool> legacyFooterStandalone = null!;
         private IDisposable? legacyModSelectOverlayRegistration;
 
-        private bool useLegacyModSelect => legacyModSelectSetting.Value || legacyUi.Value;
+        // A ruleset-provided overlay takes precedence over the legacy mod select UI.
+        private bool useLegacyModSelect => !modSelectOverlayProvidedByRuleset && (legacyModSelectSetting.Value || legacyUi.Value);
 
         private ModSpeedHotkeyHandler modSpeedHotkeyHandler = null!;
 
@@ -488,6 +490,8 @@ namespace osu.Game.Screens.Select
             LoadComponent(legacyBeatmapOptions = new LegacyBeatmapOptionsOverlay());
             LoadComponent(legacyCollectionDialog = new LegacyCollectionDialog());
 
+            Ruleset.BindValueChanged(onRulesetChanged);
+
             configBackgroundBlur = config.GetBindable<bool>(OsuSetting.SongSelectBackgroundBlur);
             configBackgroundBlur.BindValueChanged(_ =>
             {
@@ -670,13 +674,94 @@ namespace osu.Game.Screens.Select
         protected virtual ModSelectOverlay CreateModSelectOverlay()
         {
             if (Ruleset.Value?.CreateInstance() is IProvideModSelectOverlay provider)
+            {
+                modSelectOverlayProvidedByRuleset = true;
                 return provider.CreateModSelectOverlay(rulesets);
+            }
+
+            modSelectOverlayProvidedByRuleset = false;
 
             return new UserModSelectOverlay
             {
                 ShowPresets = true,
             };
         }
+
+        private void onRulesetChanged(ValueChangedEvent<RulesetInfo> change)
+        {
+            if (change.NewValue == null || change.NewValue.Equals(change.OldValue))
+                return;
+
+            // Only rulesets which provide their own mod select overlay need the overlay to be rebuilt.
+            if (!modSelectOverlayProvidedByRuleset && change.NewValue.CreateInstance() is not IProvideModSelectOverlay)
+                return;
+
+            Scheduler.AddOnce(recreateModSelectOverlay);
+        }
+
+        private void recreateModSelectOverlay()
+        {
+            ModSelectOverlay previous = modSelectOverlay;
+
+            modSelectOverlayRegistration?.Dispose();
+            modSelectOverlayRegistration = null;
+
+            previous.State.ValueChanged -= onModSelectOverlayStateChanged;
+            previous.SelectedMods.UnbindFrom(Mods);
+            previous.Ruleset.UnbindFrom(Ruleset);
+            previous.Beatmap.UnbindFrom(Beatmap);
+            previous.Hide();
+
+            if (overlayManager == null && previous.Parent != null)
+                RemoveInternal(previous, true);
+
+            LoadComponent(modSelectOverlay = CreateModSelectOverlay());
+            modSelectOverlay.State.BindValueChanged(onModSelectOverlayStateChanged);
+
+            modSelectOverlayRegistration = overlayManager?.RegisterBlockingOverlay(modSelectOverlay);
+
+            if (overlayManager == null)
+                AddInternal(modSelectOverlay);
+
+            if (this.IsCurrentScreen())
+            {
+                modSelectOverlay.Beatmap.BindTo(Beatmap);
+                modSelectOverlay.Ruleset.BindTo(Ruleset);
+                modSelectOverlay.SelectedMods.Disabled = false;
+                modSelectOverlay.SelectedMods.BindTo(Mods);
+
+                updateLegacyModSelectBindings();
+
+                // rebuild footer buttons so the mods button points at the new overlay.
+                FooterContent.TriggerChange();
+            }
+        }
+
+        /// <summary>
+        /// Keeps the legacy mod select overlay bound only while it is the active overlay.
+        /// </summary>
+        /// <remarks>
+        /// A ruleset-provided overlay may publish mods which the legacy overlay cannot represent.
+        /// </remarks>
+        private void updateLegacyModSelectBindings()
+        {
+            if (modSelectOverlayProvidedByRuleset)
+            {
+                legacyModSelectOverlay.SelectedMods.UnbindFrom(Mods);
+                legacyModSelectOverlay.Ruleset.UnbindFrom(Ruleset);
+                legacyModSelectOverlay.Beatmap.UnbindFrom(Beatmap);
+                legacyModSelectOverlay.Hide();
+            }
+            else
+            {
+                legacyModSelectOverlay.Beatmap.BindTo(Beatmap);
+                legacyModSelectOverlay.Ruleset.BindTo(Ruleset);
+                legacyModSelectOverlay.SelectedMods.Disabled = false;
+                legacyModSelectOverlay.SelectedMods.BindTo(Mods);
+            }
+        }
+
+        private void onModSelectOverlayStateChanged(ValueChangedEvent<Visibility> _) => updateModOverlayState();
 
         private void requestRecommendedSelection(IEnumerable<GroupedBeatmap> groupedBeatmaps)
         {
@@ -776,7 +861,7 @@ namespace osu.Game.Screens.Select
             legacyModSelectSetting.BindValueChanged(_ => hideMismatchedOverlays());
             legacyFooterStandalone.BindValueChanged(_ => hideMismatchedOverlays());
 
-            modSelectOverlay.State.BindValueChanged(_ => updateModOverlayState());
+            modSelectOverlay.State.BindValueChanged(onModSelectOverlayStateChanged);
             legacyModSelectOverlay.State.BindValueChanged(_ => updateModOverlayState());
 
             legacyBeatmapOptions.State.BindValueChanged(_ => updateHudLayer());
@@ -1187,10 +1272,7 @@ namespace osu.Game.Screens.Select
             // required due to https://github.com/ppy/osu-framework/issues/3218
             modSelectOverlay.SelectedMods.Disabled = false;
             modSelectOverlay.SelectedMods.BindTo(Mods);
-            legacyModSelectOverlay.Beatmap.BindTo(Beatmap);
-            legacyModSelectOverlay.Ruleset.BindTo(Ruleset);
-            legacyModSelectOverlay.SelectedMods.Disabled = false;
-            legacyModSelectOverlay.SelectedMods.BindTo(Mods);
+            updateLegacyModSelectBindings();
 
             carousel.VisuallyFocusSelected = false;
 
