@@ -76,6 +76,11 @@ namespace osu.Game.Skinning
             return base.CreateChildDependencies(parent);
         }
 
+        /// <summary>
+        /// Gets the skin sources to transform for the ruleset.
+        /// </summary>
+        protected virtual IEnumerable<ISkin> GetParentSkinSources() => ParentSource.AllSources;
+
         protected override void RefreshSources()
         {
             // Populate a local list first so we can adjust the returned order as we go.
@@ -83,19 +88,14 @@ namespace osu.Game.Skinning
 
             Debug.Assert(ParentSource != null);
 
-            foreach (var source in ParentSource.AllSources)
+            foreach (var source in GetParentSkinSources())
             {
                 switch (source)
                 {
                     case ISkinTransformer transformer:
                         // Nested ruleset skin providers should transform the underlying skin rather than an
                         // already-transformed source, otherwise the inner ruleset's transformer is skipped.
-                        ISkin underlying = transformer.Skin;
-
-                        while (underlying is ISkinTransformer nested)
-                            underlying = nested.Skin;
-
-                        sources.Add(GetRulesetTransformedSkin(underlying));
+                        sources.Add(GetRulesetTransformedSkin(GetUnderlyingSkin(transformer)));
                         break;
 
                     case Skin skin:
@@ -120,6 +120,14 @@ namespace osu.Game.Skinning
                 sources.Add(rulesetResourcesSkin);
 
             SetSources(sources);
+        }
+
+        protected static ISkin GetUnderlyingSkin(ISkin skin)
+        {
+            while (skin is ISkinTransformer transformer)
+                skin = transformer.Skin;
+
+            return skin;
         }
 
         protected ISkin GetRulesetTransformedSkin(ISkin skin)

@@ -330,22 +330,21 @@ namespace osu.Game.Skinning
             return null;
         }
 
-        public IEnumerable<ISkin> AllSources
+        public IEnumerable<ISkin> AllSources => GetSkinSources(CurrentSkin.Value);
+
+        /// <summary>
+        /// Gets the lookup order for a user skin, including the default fallback skins.
+        /// </summary>
+        public IEnumerable<ISkin> GetSkinSources(Skin skin)
         {
-            get
-            {
-                yield return CurrentSkin.Value;
+            yield return skin;
 
-                // Skin manager provides default fallbacks.
-                // This handles cases where a user skin doesn't have the required resources for complete display of
-                // certain elements.
+            // This handles cases where a user skin doesn't have the required resources for complete display of certain elements.
+            if (skin is LegacySkin && skin != DefaultClassicSkin)
+                yield return DefaultClassicSkin;
 
-                if (CurrentSkin.Value is LegacySkin && CurrentSkin.Value != DefaultClassicSkin)
-                    yield return DefaultClassicSkin;
-
-                if (CurrentSkin.Value != trianglesSkin)
-                    yield return trianglesSkin;
-            }
+            if (skin != trianglesSkin)
+                yield return trianglesSkin;
         }
 
         private T lookupWithFallback<T>(Func<ISkin, T> lookupFunction)
