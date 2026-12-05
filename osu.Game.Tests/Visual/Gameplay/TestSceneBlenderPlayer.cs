@@ -34,6 +34,9 @@ namespace osu.Game.Tests.Visual.Gameplay
         [Resolved]
         private SkinManager skins { get; set; } = null!;
 
+        [Resolved]
+        private SpecialConfigManager specialConfig { get; set; } = null!;
+
         protected override bool HasCustomSteps => true;
 
         protected override Ruleset CreatePlayerRuleset() => new BlenderRuleset();
@@ -52,8 +55,10 @@ namespace osu.Game.Tests.Visual.Gameplay
             },
         };
 
-        [Test]
-        public void TestAutoplayMixScoresAllLayers()
+        [TestCase(0f)]
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        public void TestAutoplayMixScoresAllLayers(float osuOpacity)
         {
             AddStep("start autoplay mix", () =>
             {
@@ -69,7 +74,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                     {
                         Configuration = new BlenderConfiguration(new[]
                         {
-                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
+                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }, osuOpacity),
                             new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
                         }),
                     },
@@ -86,6 +91,13 @@ namespace osu.Game.Tests.Visual.Gameplay
                 return rulesets.OfType<DrawableOsuRuleset>().Count() == 1 && rulesets.OfType<DrawableManiaRuleset>().Count() == 1;
             });
 
+            AddAssert("only the chosen playfield is faded and still present", () =>
+            {
+                var osu = Player.ChildrenOfType<DrawableOsuRuleset>().Single().PlayfieldAdjustmentContainer;
+                var mania = Player.ChildrenOfType<DrawableManiaRuleset>().Single().PlayfieldAdjustmentContainer;
+                return osu.Alpha == osuOpacity && osu.IsPresent && mania.Alpha == 1;
+            });
+
             AddAssert("key counters cover all layers", () =>
             {
                 var triggers = Player.ChildrenOfType<HUDOverlay>().Single().InputCountController.Triggers.ToArray();
@@ -97,6 +109,83 @@ namespace osu.Game.Tests.Visual.Gameplay
 
             AddUntilStep("combined score is positive", () => Player.ScoreProcessor.TotalScore.Value > 0);
             AddUntilStep("combined score completed", () => Player.ScoreProcessor.HasCompleted.Value);
+            AddAssert("both playfields scored all objects", () =>
+                Player.ScoreProcessor.Statistics.Values.Sum() == 4);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TestPerRulesetSkinDoesNotChangeTheHud(bool useOverride)
+        {
+            var osu = new OsuRuleset();
+            var mania = new ManiaRuleset();
+            Guid globalSkin = default;
+            string originalPreferences = string.Empty;
+
+            AddStep("configure the osu layer skin", () =>
+            {
+                originalPreferences = specialConfig.Get<string>(SpecialSetting.RulesetSkins);
+                skins.CurrentSkinInfo.Value = skins.GetAllUsableSkins().Single(skin => skin.ID == SkinInfo.ARGON_SKIN);
+                globalSkin = skins.CurrentSkinInfo.Value.ID;
+                specialConfig.SetRulesetDefault(SpecialSetting.RulesetSkins, osu.ShortName,
+                    useOverride ? skins.DefaultClassicSkin.SkinInfo.ID.ToString() : string.Empty);
+                specialConfig.SetRulesetDefault(SpecialSetting.RulesetSkins, mania.ShortName, Guid.NewGuid().ToString());
+            });
+
+            AddStep("start a two-layer mix", () =>
+            {
+                Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
+                Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
+                SelectedMods.Value = new Mod[]
+                {
+                    new BlenderMixMod
+                    {
+                        Configuration = new BlenderConfiguration(new[]
+                        {
+                            new BlenderLayer(osu.RulesetInfo, Array.Empty<Mod>()),
+                            new BlenderLayer(mania.RulesetInfo, Array.Empty<Mod>()),
+                        }),
+                    },
+                };
+
+                Player = CreatePlayer(CreatePlayerRuleset());
+                LoadScreen(Player);
+            });
+
+            AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+
+            AddAssert("only the chosen layer overrides its skin", () =>
+            {
+                var providers = Player.ChildrenOfType<BlenderLayerSkinProvidingContainer>().ToArray();
+                var osuProvider = providers.Single(provider => provider.ChildrenOfType<DrawableOsuRuleset>().Any());
+                var maniaProvider = providers.Single(provider => provider.ChildrenOfType<DrawableManiaRuleset>().Any());
+
+                return firstSkinId(osuProvider) == (useOverride ? skins.DefaultClassicSkin.SkinInfo.ID : globalSkin)
+                       && firstSkinId(maniaProvider) == globalSkin
+                       && (!useOverride || osuProvider.AllSources.OfType<OsuLegacySkinTransformer>().Any());
+            });
+
+            AddAssert("HUD still uses the globally selected skin", () =>
+            {
+                var hudProvider = Player.ChildrenOfType<RulesetSkinProvidingContainer>()
+                                        .Single(provider => provider.ChildrenOfType<HUDOverlay>().Any());
+                return firstSkinId(hudProvider) == globalSkin && skins.CurrentSkinInfo.Value.ID == globalSkin;
+            });
+
+            AddStep("restore skin preferences", () => specialConfig.SetValue(SpecialSetting.RulesetSkins, originalPreferences));
+        }
+
+        private static Guid firstSkinId(ISkinSource source)
+        {
+            return source.AllSources.Select(underlyingSkin).OfType<Skin>().First().SkinInfo.ID;
+
+            static ISkin underlyingSkin(ISkin skin)
+            {
+                while (skin is ISkinTransformer transformer)
+                    skin = transformer.Skin;
+
+                return skin;
+            }
         }
 
         [Test]

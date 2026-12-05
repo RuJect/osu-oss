@@ -9,5 +9,5 @@ namespace osu.Game.Rulesets.Blender
     /// <summary>
     /// A single ruleset layer in a <see cref="BlenderConfiguration"/>.
     /// </summary>
-    public sealed record BlenderLayer(RulesetInfo Ruleset, IReadOnlyList<Mod> Mods);
+    public sealed record BlenderLayer(RulesetInfo Ruleset, IReadOnlyList<Mod> Mods, float PlayfieldOpacity = 1);
 }

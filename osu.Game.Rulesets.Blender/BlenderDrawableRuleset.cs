@@ -7,7 +7,6 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Input;
-using osu.Game.Overlays;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Objects.Drawables;
@@ -15,7 +14,6 @@ using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Play;
 using osu.Game.Screens.Play.HUD;
-using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Blender
 {
@@ -46,13 +44,20 @@ namespace osu.Game.Rulesets.Blender
                 var child = layer.Ruleset.CreateDrawableRulesetWith(layer.Beatmap, layer.Mods);
                 childRulesets.Add(child);
 
+                if (layer.PlayfieldOpacity < 1)
+                {
+                    // A fully transparent layer must still update and accept input.
+                    child.PlayfieldAdjustmentContainer.AlwaysPresent = true;
+                    child.PlayfieldAdjustmentContainer.Alpha = layer.PlayfieldOpacity;
+                }
+
                 ((IBindable<bool>)child.IsPaused).BindTo(IsPaused);
 
                 child.NewResult += TriggerNewResult;
                 child.RevertResult += TriggerRevertResult;
 
                 // Each layer needs its own ruleset skin transformations.
-                Overlays.Add(new RulesetSkinProvidingContainer(layer.Ruleset, layer.Beatmap, null)
+                Overlays.Add(new BlenderLayerSkinProvidingContainer(layer.Ruleset, layer.Beatmap)
                 {
                     RelativeSizeAxes = Axes.Both,
                     Child = child,

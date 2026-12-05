@@ -4,7 +4,6 @@
 using System;
 using NUnit.Framework;
 using osu.Game.Beatmaps;
-using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mania;
