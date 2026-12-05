@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
+using osu.Game.Rulesets.Catch;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Osu;
 
@@ -34,6 +35,20 @@ namespace osu.Game.Tests.NonVisual.Blender
             Assert.That(catalog.Single(group => group.Acronym == "RX").Name, Is.EqualTo("Relax (osu)"));
             Assert.That(catalog.Single(group => group.Acronym == "AT").UnavailableReason, Is.Null);
             Assert.That(catalog.Single(group => group.Acronym == "CN").UnavailableReason, Is.Not.Null);
+        }
+
+        [Test]
+        public void TestAutomationModsAreNotCombined()
+        {
+            var osu = new OsuRuleset();
+            var catchRuleset = new CatchRuleset();
+
+            var relaxGroups = BlenderModCatalog.Create(new Ruleset[] { osu, catchRuleset })
+                                               .Where(group => group.Acronym == "RX")
+                                               .ToArray();
+
+            Assert.That(relaxGroups, Has.Length.EqualTo(2));
+            Assert.That(relaxGroups.Select(group => group.Members.Single().Ruleset.ShortName), Is.EquivalentTo(new[] { "osu", "fruits" }));
         }
     }
 }

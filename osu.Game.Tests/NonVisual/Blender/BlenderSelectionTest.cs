@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using osu.Game.Rulesets.Blender;
+using osu.Game.Rulesets.Catch;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
@@ -82,6 +83,35 @@ namespace osu.Game.Tests.NonVisual.Blender
             selection.AllowIncompatibleMods = true;
 
             Assert.That(() => selection.Snapshot().Validate(), Throws.Nothing);
+        }
+
+        [Test]
+        public void TestAutomationModsAreSelectedPerLayer()
+        {
+            var selection = new BlenderSelection();
+            selection.Slots[0].Value = new OsuRuleset().RulesetInfo;
+            selection.Slots[1].Value = new CatchRuleset().RulesetInfo;
+
+            var relaxGroups = selection.RefreshCatalog().Where(group => group.Acronym == "RX").ToArray();
+
+            Assert.That(relaxGroups, Has.Length.EqualTo(2));
+
+            var osuRelax = relaxGroups.Single(group => group.Members.Single().Ruleset.ShortName == "osu");
+            selection.SetSelected(osuRelax, true);
+
+            assertRelaxSelectedOnOsuOnly(selection);
+
+            // refreshing the catalog must not combine the per-layer selection.
+            selection.RefreshCatalog();
+            assertRelaxSelectedOnOsuOnly(selection);
+        }
+
+        private static void assertRelaxSelectedOnOsuOnly(BlenderSelection selection)
+        {
+            var snapshot = selection.Snapshot();
+
+            Assert.That(snapshot.Layers.Single(layer => layer.Ruleset.ShortName == "osu").Mods.Select(mod => mod.Acronym), Does.Contain("RX"));
+            Assert.That(snapshot.Layers.Single(layer => layer.Ruleset.ShortName == "fruits").Mods, Is.Empty);
         }
 
         [Test]

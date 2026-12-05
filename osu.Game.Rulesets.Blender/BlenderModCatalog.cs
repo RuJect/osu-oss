@@ -13,6 +13,7 @@ namespace osu.Game.Rulesets.Blender
     /// </summary>
     /// <remarks>
     /// Mods are grouped by acronym so that one tile can configure the equivalent mod for every layer.
+    /// Automation mods are grouped per layer so they can be enabled selectively, e.g. Relax on osu! only.
     /// </remarks>
     internal static class BlenderModCatalog
     {
@@ -21,9 +22,14 @@ namespace osu.Game.Rulesets.Blender
                                                   .Where(mod => mod.HasImplementation && mod.Type != ModType.System)
                                                   .DistinctBy(mod => mod.Acronym, StringComparer.OrdinalIgnoreCase)
                                                   .Select(mod => new Member(ruleset.RulesetInfo, mod)))
-                    .GroupBy(member => member.Mod.Acronym, StringComparer.OrdinalIgnoreCase)
-                    .Select(group => new Group(group.Key, group.ToArray()))
+                    .Select(member => new { Member = member, Key = GetGroupKey(member) })
+                    .GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+                    .Select(group => new Group(group.First().Member.Mod.Acronym, group.Select(entry => entry.Member).ToArray()))
                     .ToArray();
+
+        private static string GetGroupKey(Member member) => member.Mod.Type == ModType.Automation
+            ? $"{member.Ruleset.ShortName}:{member.Mod.Acronym}"
+            : member.Mod.Acronym;
 
         internal sealed record Member(RulesetInfo Ruleset, Mod Mod);
 
