@@ -18,6 +18,28 @@ namespace osu.Game.Rulesets.Blender
                                                                     .Select(_ => new Bindable<RulesetInfo?>())
                                                                     .ToArray();
 
+        public readonly BindableFloat[] PlayfieldOpacities = Enumerable.Range(0, BlenderConfiguration.MAX_LAYERS)
+                                                                       .Select(_ => new BindableFloat(1) { MinValue = 0, MaxValue = 1, Precision = 0.01f })
+                                                                       .ToArray();
+
+        /// <summary>
+        /// Assigns a ruleset to a slot, swapping the previous assignment into the other slot if necessary.
+        /// </summary>
+        public void SetRuleset(int slotIndex, RulesetInfo ruleset)
+        {
+            var slot = Slots[slotIndex];
+
+            if (slot.Value?.Equals(ruleset) == true)
+                return;
+
+            var existing = Slots.FirstOrDefault(other => other.Value?.Equals(ruleset) == true);
+
+            if (existing != null)
+                existing.Value = slot.Value;
+
+            slot.Value = ruleset;
+        }
+
         private readonly Dictionary<(string Ruleset, string Acronym), Mod> mods = new Dictionary<(string, string), Mod>();
         private readonly HashSet<(string Ruleset, string Acronym)> selectedMods = new HashSet<(string, string)>();
 
@@ -87,8 +109,11 @@ namespace osu.Game.Rulesets.Blender
         {
             Clear();
 
-            for (int i = 0; i < Slots.Length; i++)
-                Slots[i].Value = i < configuration.Layers.Count ? configuration.Layers[i].Ruleset : null;
+            for (int i = 0; i < Math.Min(Slots.Length, configuration.Layers.Count); i++)
+            {
+                Slots[i].Value = configuration.Layers[i].Ruleset;
+                PlayfieldOpacities[i].Value = configuration.Layers[i].PlayfieldOpacity;
+            }
 
             foreach (var layer in configuration.Layers)
             {
@@ -109,19 +134,32 @@ namespace osu.Game.Rulesets.Blender
             mods.Clear();
             selectedMods.Clear();
 
-            foreach (var slot in Slots)
-                slot.Value = null;
+            for (int i = 0; i < Slots.Length; i++)
+            {
+                Slots[i].Value = null;
+                PlayfieldOpacities[i].SetDefault();
+            }
         }
 
         /// <summary>
         /// Creates a configuration snapshot for gameplay.
         /// </summary>
-        public BlenderConfiguration Snapshot() => new BlenderConfiguration(Slots.Select(slot => slot.Value)
-                                                                                 .OfType<RulesetInfo>()
-                                                                                 .Select(ruleset => new BlenderLayer(ruleset, selectedMods
-                                                                                     .Where(key => key.Ruleset.Equals(ruleset.ShortName, StringComparison.OrdinalIgnoreCase))
-                                                                                     .Select(key => mods[key].DeepClone())
-                                                                                     .ToArray()))
-                                                                                 .ToArray(), AllowIncompatibleMods);
+        public BlenderConfiguration Snapshot()
+        {
+            var layers = new List<BlenderLayer>();
+
+            for (int i = 0; i < Slots.Length; i++)
+            {
+                if (Slots[i].Value is not RulesetInfo ruleset)
+                    continue;
+
+                var layerMods = selectedMods.Where(key => key.Ruleset.Equals(ruleset.ShortName, StringComparison.OrdinalIgnoreCase))
+                                            .Select(key => mods[key].DeepClone())
+                                            .ToArray();
+                layers.Add(new BlenderLayer(ruleset, layerMods, PlayfieldOpacities[i].Value));
+            }
+
+            return new BlenderConfiguration(layers, AllowIncompatibleMods);
+        }
     }
 }

@@ -11,6 +11,7 @@ using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
+using osu.Game.Utils;
 
 namespace osu.Game.Tests.Visual.Menus
 {
@@ -30,6 +31,8 @@ namespace osu.Game.Tests.Visual.Menus
         public void TestModsConfigureTheMix()
         {
             BlenderModOverlay overlay = null!;
+
+            AddStep("enforce normal mod compatibility", () => specialConfig.SetValue(SpecialSetting.AllowIncompatibleMods, false));
 
             AddStep("open the Blender mod panel", () =>
             {
@@ -54,10 +57,49 @@ namespace osu.Game.Tests.Visual.Menus
 
             AddStep("select layer #2", () => overlay.ChildrenOfType<ModPanel>().Single(panel => panel.Mod.Acronym == "R2").TriggerClick());
             AddUntilStep("second layer is different", () => overlay.Selection.Slots[1].Value != null && overlay.Selection.Slots[1].Value != overlay.Selection.Slots[0].Value);
+            AddAssert("both slots are compatible under the normal gameplay check", () =>
+                overlay.SelectedMods.Value.Count == 2 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
+
             AddUntilStep("Double Time has one mod tile", () => overlay.AllAvailableMods.Count(state => state.Mod.Acronym == "DT") == 1);
 
             AddStep("select the shared Double Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "DT").Active.Value = true);
             AddUntilStep("Double Time is enabled on both layers", () => overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
+
+            AddAssert("slots and the shared mod are compatible", () =>
+                overlay.SelectedMods.Value.Count == 3 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
+
+            AddStep("set playfield opacity on the first slot", () =>
+            {
+                var section = overlay.ChildrenOfType<ModCustomisationSection>().Single(s => s.Mod.Acronym == "R1");
+                section.ChildrenOfType<SettingsPercentageSlider<float>>().Single().Current.Value = 0.5f;
+            });
+
+            AddAssert("opacity is set on that slot only", () =>
+                overlay.Selection.Snapshot().Layers.Select(layer => layer.PlayfieldOpacity).SequenceEqual(new[] { 0.5f, 1f }));
+
+            AddStep("swap the two rulesets from the first dropdown", () =>
+            {
+                var section = overlay.ChildrenOfType<ModCustomisationSection>().Single(s => s.Mod.Acronym == "R1");
+                var dropdown = section.ChildrenOfType<SettingsDropdown<RulesetInfo>>().Single();
+
+                Assert.That(dropdown.Items, Is.EquivalentTo(rulesets.AvailableRulesets.OfType<RulesetInfo>()
+                                                                     .Where(ruleset => ruleset.ShortName != BlenderRuleset.SHORT_NAME)));
+
+                dropdown.Current.Value = overlay.Selection.Slots[1].Value!;
+            });
+
+            AddUntilStep("both dropdowns show their swapped rulesets", () =>
+                overlay.ChildrenOfType<ModCustomisationSection>().Where(s => s.Mod.Acronym is "R1" or "R2")
+                       .Select(s => s.ChildrenOfType<SettingsDropdown<RulesetInfo>>().Single().Current.Value)
+                       .SequenceEqual(overlay.Selection.Slots.Take(2).Select(slot => slot.Value)));
+
+            AddAssert("Double Time stayed selected on both rulesets", () =>
+                overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
+
+            AddAssert("opacity stays with the slot", () => overlay.Selection.Snapshot().Layers[0].PlayfieldOpacity == 0.5f);
+
+            AddStep("deselect only layer #1", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "R1").Active.Value = false);
+            AddUntilStep("layer #2 remains selected", () => overlay.Selection.Slots[0].Value == null && overlay.Selection.Slots[1].Value != null);
 
             AddStep("use the Deselect All action", () => overlay.DeselectAll());
             AddUntilStep("all layers and mods are cleared", () => overlay.Selection.Snapshot().Layers.Count == 0 && overlay.AllAvailableMods.Count() == BlenderConfiguration.MAX_LAYERS);
@@ -137,7 +179,7 @@ namespace osu.Game.Tests.Visual.Menus
             AddStep("select Half Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "HT").Active.Value = true);
             AddUntilStep("both rate mods are selected", () =>
             {
-                var mods = overlay.Selection.Snapshot().Layers.Single().Mods.Select(mod => mod.Acronym).ToArray();
+                string[] mods = overlay.Selection.Snapshot().Layers.Single().Mods.Select(mod => mod.Acronym).ToArray();
                 return mods.Contains("DT") && mods.Contains("HT");
             });
 
