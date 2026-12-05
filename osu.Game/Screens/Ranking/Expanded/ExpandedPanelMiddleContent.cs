@@ -41,9 +41,6 @@ namespace osu.Game.Screens.Ranking.Expanded
         [Resolved]
         private ScoreManager scoreManager { get; set; } = null!;
 
-        [Resolved(canBeNull: true)]
-        private ResultsScreen? resultsScreen { get; set; }
-
         /// <summary>
         /// Creates a new <see cref="ExpandedPanelMiddleContent"/>.
         /// </summary>
@@ -67,20 +64,18 @@ namespace osu.Game.Screens.Ranking.Expanded
             var metadata = beatmap.BeatmapSet?.Metadata ?? beatmap.Metadata;
             string creator = metadata.Author.Username;
 
-            var blenderResults = resultsScreen as BlenderResultsScreen;
-            double? blenderStars = blenderResults?.GetStars(score);
-            StarDifficulty starDifficulty = new StarDifficulty(blenderStars ?? beatmap.StarRating, 0);
+            StarDifficulty starDifficulty = new StarDifficulty(beatmap.StarRating, 0);
 
             // In some cases, the beatmap ferried through ScoreInfo actually represents an online beatmap.
             // If it isn't, we may be able to compute a more accurate difficulty from the ruleset and mods.
-            if (blenderResults == null && realmAccess.Run(r => r.Find<BeatmapInfo>(score.BeatmapInfo!.ID)) != null)
+            if (realmAccess.Run(r => r.Find<BeatmapInfo>(score.BeatmapInfo!.ID)) != null)
                 starDifficulty = beatmapDifficultyCache.GetDifficultyAsync(score.BeatmapInfo!, score.Ruleset, score.Mods).GetResultSafely() ?? starDifficulty;
 
             var topStatistics = new List<StatisticDisplay>
             {
                 new AccuracyStatistic(score.Accuracy),
                 new ComboStatistic(score.MaxCombo, score.GetMaximumAchievableCombo()),
-                new PerformanceStatistic(score, allowCalculation: blenderResults == null),
+                new PerformanceStatistic(score),
             };
 
             var bottomStatistics = new List<HitResultStatistic>();
@@ -138,7 +133,7 @@ namespace osu.Game.Screens.Ranking.Expanded
                                 Spacing = new Vector2(5, 0),
                                 Children = new Drawable[]
                                 {
-                                    blenderResults != null && !blenderStars.HasValue ? new Container() : new StarRatingDisplay(starDifficulty)
+                                    new StarRatingDisplay(starDifficulty)
                                     {
                                         Anchor = Anchor.CentreLeft,
                                         Origin = Anchor.CentreLeft

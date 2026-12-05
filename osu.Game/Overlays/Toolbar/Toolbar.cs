@@ -125,7 +125,7 @@ namespace osu.Game.Overlays.Toolbar
             registerBuiltIn("rulesets", "Rulesets", ToolbarGroup.Center, () =>
             {
                 var rulesetSelector = new ToolbarRulesetSelector();
-                rulesetSelector.GameRuleset = ruleset;
+                rulesetSelector.Current.BindTo(ruleset);
                 return rulesetSelector;
             });
             registerBuiltIn("news", "News", ToolbarGroup.End, () => new ToolbarNewsButton());

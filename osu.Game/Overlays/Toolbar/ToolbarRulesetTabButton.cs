@@ -4,7 +4,6 @@
 using osu.Framework.Allocation;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
-using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Input.Events;
 using osu.Game.Configuration;
@@ -12,7 +11,6 @@ using osu.Game.Graphics;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Localisation;
 using osu.Game.Rulesets;
-using osu.Game.Rulesets.Blender;
 using osuTK;
 
 namespace osu.Game.Overlays.Toolbar
@@ -30,14 +28,6 @@ namespace osu.Game.Overlays.Toolbar
             {
                 Active = false,
             };
-
-            if (ReferenceEquals(value, BlenderSelection.ToolbarEntry))
-            {
-                ruleset.TooltipMain = value.Name;
-                ruleset.TooltipSub = ToolbarStrings.PlaySomeRuleset(value.Name);
-                ruleset.SetIcon(FontAwesome.Solid.Random);
-                return;
-            }
 
             var rInstance = value.CreateInstance();
 

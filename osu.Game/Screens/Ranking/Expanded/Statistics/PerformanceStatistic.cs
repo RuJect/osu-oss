@@ -12,7 +12,6 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Cursor;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
-using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Resources.Localisation.Web;
 using osu.Game.Scoring;
@@ -26,19 +25,17 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
         public LocalisableString TooltipText { get; private set; }
 
         private readonly ScoreInfo score;
-        private readonly bool allowCalculation;
 
         private readonly Bindable<int> performance = new Bindable<int>();
 
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
 
-        private RollingCounter<int>? counter;
+        private RollingCounter<int> counter = null!;
 
-        public PerformanceStatistic(ScoreInfo score, bool allowCalculation = true)
+        public PerformanceStatistic(ScoreInfo score)
             : base(BeatmapsetsStrings.ShowScoreboardHeaderspp)
         {
             this.score = score;
-            this.allowCalculation = allowCalculation;
         }
 
         [BackgroundDependencyLoader]
@@ -48,7 +45,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
             {
                 setPerformanceValue(score, score.PP.Value);
             }
-            else if (allowCalculation)
+            else
             {
                 Task.Run(async () =>
                 {
@@ -108,7 +105,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
         public override void Appear()
         {
             base.Appear();
-            counter?.Current.BindTo(performance);
+            counter.Current.BindTo(performance);
         }
 
         protected override void Dispose(bool isDisposing)
@@ -117,9 +114,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
             base.Dispose(isDisposing);
         }
 
-        protected override Drawable CreateContent() => !allowCalculation && !score.PP.HasValue
-            ? new OsuSpriteText { Text = "—", Anchor = Anchor.TopCentre, Origin = Anchor.TopCentre }
-            : counter = new StatisticCounter
+        protected override Drawable CreateContent() => counter = new StatisticCounter
         {
             Anchor = Anchor.TopCentre,
             Origin = Anchor.TopCentre

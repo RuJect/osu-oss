@@ -1,7 +1,6 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using osu.Framework.Bindables;
 using System;
 using System.Linq;
 using osu.Framework.Graphics;
@@ -18,7 +17,7 @@ using osuTK;
 
 namespace osu.Game.Rulesets.Catch.Mods
 {
-    public partial class CatchModRelax : ModRelax, IApplicableToDrawableRuleset<CatchHitObject>, IApplicableToBlenderLayer, IApplicableToPlayer
+    public partial class CatchModRelax : ModRelax, IApplicableToDrawableRuleset<CatchHitObject>, IApplicableToPlayer
     {
         public override LocalisableString Description => @"Use the mouse to control the catcher.";
 
@@ -31,9 +30,7 @@ namespace osu.Game.Rulesets.Catch.Mods
             this.drawableRuleset = (DrawableCatchRuleset)drawableRuleset;
         }
 
-        public void ApplyToPlayer(Player player) => ApplyToLayer(player.IsBreakTime);
-
-        public void ApplyToLayer(IBindable<bool> breakTime)
+        public void ApplyToPlayer(Player player)
         {
             if (!drawableRuleset.HasReplayLoaded.Value)
             {

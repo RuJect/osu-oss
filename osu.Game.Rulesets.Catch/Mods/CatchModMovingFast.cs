@@ -1,7 +1,6 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using osu.Framework.Bindables;
 using System;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
@@ -18,7 +17,7 @@ using osuTK;
 
 namespace osu.Game.Rulesets.Catch.Mods
 {
-    public partial class CatchModMovingFast : Mod, IApplicableToDrawableRuleset<CatchHitObject>, IApplicableToBlenderLayer, IApplicableToPlayer
+    public partial class CatchModMovingFast : Mod, IApplicableToDrawableRuleset<CatchHitObject>, IApplicableToPlayer
     {
         public override string Name => "Moving Fast";
         public override string Acronym => "MF";
@@ -34,9 +33,7 @@ namespace osu.Game.Rulesets.Catch.Mods
             this.drawableRuleset = (DrawableCatchRuleset)drawableRuleset;
         }
 
-        public void ApplyToPlayer(Player player) => ApplyToLayer(player.IsBreakTime);
-
-        public void ApplyToLayer(IBindable<bool> breakTime)
+        public void ApplyToPlayer(Player player)
         {
             if (!drawableRuleset.HasReplayLoaded.Value)
             {

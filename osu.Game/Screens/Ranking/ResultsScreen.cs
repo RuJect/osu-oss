@@ -206,9 +206,9 @@ namespace osu.Game.Screens.Ranking
                 allowHotkeyRetry = player is ReplayPlayer;
             }
 
-            if (CreateRetryButton() is { } retryButton)
+            if (player != null && AllowRetry)
             {
-                buttons.Add(retryButton);
+                buttons.Add(new RetryButton { Width = 300 });
                 allowHotkeyRetry = true;
             }
 
@@ -221,7 +221,7 @@ namespace osu.Game.Screens.Ranking
                         if (!this.IsCurrentScreen()) return;
 
                         skipExitTransition = true;
-                        Retry(true);
+                        player?.Restart(true);
                     },
                 });
             }
@@ -232,10 +232,6 @@ namespace osu.Game.Screens.Ranking
             if (Score?.BeatmapInfo?.BeatmapSet != null && Score.BeatmapInfo.BeatmapSet.OnlineID > 0)
                 buttons.Add(new FavouriteButton(Score.BeatmapInfo.BeatmapSet));
         }
-
-        protected virtual RetryButton? CreateRetryButton() => player != null && AllowRetry ? new RetryButton { Width = 300 } : null;
-
-        protected virtual void Retry(bool quickRestart = false) => player?.Restart(quickRestart);
 
         protected override void LoadComplete()
         {
