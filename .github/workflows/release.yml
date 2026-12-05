@@ -195,6 +195,8 @@ jobs:
           grep -q "^package: name='org.ruject.osu' " <<< "$badging"
           grep -q "^application: label='osu!oss' icon=" <<< "$badging"
 
+          python3 tools/osu-deploy/scripts/verify-android-apk.py "${apks[0]}"
+
           mkdir -p android-release
           cp "${apks[0]}" android-release/osuoss-android-arm64-debug.apk
 
