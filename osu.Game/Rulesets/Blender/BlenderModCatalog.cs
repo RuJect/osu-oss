@@ -33,6 +33,7 @@ namespace osu.Game.Rulesets.Blender
 
         public static string? GetUnavailableReason(RulesetInfo ruleset, Mod mod) => mod switch
         {
+            ModAutoplay and not ModCinema => null,
             ICreateReplayData => $"{mod.Name} ({ruleset.ShortName}) requires a separate replay.",
             ModAdaptiveSpeed or ModTimeRamp => $"{mod.Name} ({ruleset.ShortName}) changes speed during gameplay.",
             IApplicableToPlayer and not IApplicableToBlenderLayer => $"{mod.Name} ({ruleset.ShortName}) requires a standalone player.",

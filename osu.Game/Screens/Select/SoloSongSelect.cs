@@ -176,6 +176,7 @@ namespace osu.Game.Screens.Select
         {
             if (playerLoader != null || blenderPreparation != null) return;
 
+            bool autoplayRequested = GetContainingInputManager()?.CurrentState?.Keyboard.ControlPressed == true;
             bool blenderSelected = game?.Blender.Active.Value == true;
             if (blenderSelected)
             {
@@ -185,7 +186,7 @@ namespace osu.Game.Screens.Select
                 var layers = game!.Blender.Snapshot();
                 if (layers.Length > 0)
                 {
-                    startBlender(Beatmap.Value, layers);
+                    startBlender(Beatmap.Value, layers, autoplayRequested: autoplayRequested);
                     return;
                 }
             }
@@ -196,7 +197,7 @@ namespace osu.Game.Screens.Select
                 Mods.Value = Array.Empty<Mod>();
 
             // Ctrl+Enter should start map with autoplay enabled.
-            if (!blenderSelected && GetContainingInputManager()?.CurrentState?.Keyboard.ControlPressed == true)
+            if (autoplayRequested)
             {
                 var autoInstance = getAutoplayMod();
 
@@ -240,10 +241,10 @@ namespace osu.Game.Screens.Select
             }
         }
 
-        void BlenderPlayer.IBlenderRestart.RestartBlender(WorkingBeatmap beatmap, IReadOnlyList<BlenderLayer> layers) =>
-            Schedule(() => startBlender(beatmap, layers));
+        void BlenderPlayer.IBlenderRestart.RestartBlender(WorkingBeatmap beatmap, IReadOnlyList<BlenderLayer> layers, int retries) =>
+            Schedule(() => startBlender(beatmap, layers, retries));
 
-        private void startBlender(WorkingBeatmap beatmap, IReadOnlyList<BlenderLayer> layers)
+        private void startBlender(WorkingBeatmap beatmap, IReadOnlyList<BlenderLayer> layers, int retries = 0, bool autoplayRequested = false)
         {
             if (blenderPreparation != null || !this.IsCurrentScreen())
                 return;
@@ -258,7 +259,11 @@ namespace osu.Game.Screens.Select
 
                 try
                 {
-                    player = await Task.Run(() => new BlenderPlayer(beatmap, layers, preparation.Token), preparation.Token).ConfigureAwait(false);
+                    player = await Task.Run(() =>
+                    {
+                        var gameplayLayers = autoplayRequested ? layers.Select(layer => layer.WithAutoplay()).ToArray() : layers;
+                        return new BlenderPlayer(beatmap, gameplayLayers, preparation.Token, retries);
+                    }, preparation.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (preparation.IsCancellationRequested)
                 {

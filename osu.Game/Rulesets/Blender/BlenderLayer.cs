@@ -45,6 +45,22 @@ namespace osu.Game.Rulesets.Blender
             return rates[0];
         }
 
+        public BlenderLayer WithAutoplay()
+        {
+            if (Mods.OfType<ModAutoplay>().Any())
+                return this;
+
+            var autoplay = Ruleset.CreateInstance().GetAutoplayMod();
+            if (autoplay == null)
+                throw new InvalidOperationException($"{Ruleset.Name} does not provide Autoplay.");
+
+            var mods = Mods.Append(autoplay).ToArray();
+            if (!ModUtils.CheckCompatibleSet(mods, out var incompatible))
+                mods = mods.Except(incompatible).Append(autoplay).ToArray();
+
+            return this with { Mods = mods };
+        }
+
         public IBeatmap Prepare(WorkingBeatmap beatmap, CancellationToken cancellationToken)
         {
             try

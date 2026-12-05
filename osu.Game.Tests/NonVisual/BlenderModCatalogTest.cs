@@ -77,7 +77,8 @@ namespace osu.Game.Tests.NonVisual
         {
             var catalog = BlenderModCatalog.Create(new[] { new OsuRuleset() });
             Assert.That(catalog.Single(group => group.Acronym == "RX").Name, Is.EqualTo("Relax (osu)"));
-            Assert.That(catalog.Single(group => group.Acronym == "AT").UnavailableReason, Is.Not.Null);
+            Assert.That(catalog.Single(group => group.Acronym == "AT").UnavailableReason, Is.Null);
+            Assert.That(catalog.Single(group => group.Acronym == "CN").UnavailableReason, Is.Not.Null);
         }
     }
 }
