@@ -27,14 +27,6 @@ namespace osu.Game.Rulesets.Osu.Tests
         private ManualInputManager inputManager = null!;
         private ReloadableSkinProvider skinProvider = null!;
 
-        [SetUp]
-        public void SetUp() => Schedule(() =>
-        {
-            specialConfig.SetValue(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
-            specialConfig.SetValue(SpecialSetting.CursorRotationMode, CursorRotationMode.Movement);
-            specialConfig.SetValue(SpecialSetting.CursorDeformationEnabled, true);
-        });
-
         private CursorEffectContainer effects =>
             cursor.ChildrenOfType<CursorEffectContainer>().Single(e => e.SimulationEnabled);
 
@@ -50,6 +42,10 @@ namespace osu.Game.Rulesets.Osu.Tests
         private void loadCursor()
         {
             Clear();
+            specialConfig.SetValue(SpecialSetting.CursorScalingMode, CursorScalingMode.Elastic);
+            specialConfig.SetValue(SpecialSetting.CursorRotationMode, CursorRotationMode.Movement);
+            specialConfig.SetValue(SpecialSetting.CursorDeformationEnabled, true);
+
             Add(inputManager = new ManualInputManager
             {
                 RelativeSizeAxes = Axes.Both,
@@ -65,6 +61,9 @@ namespace osu.Game.Rulesets.Osu.Tests
             cursor.Show();
         }
 
+        // The default pointer can be outside the playfield, where the cursor drawable can stop updating.
+        private void moveIntoPlayfield() => AddStep("move cursor inside the playfield", () => inputManager.MoveMouseTo(cursor.ScreenSpaceDrawQuad.Centre));
+
         [Test]
         public void TestTwoButtonsAndSnapshots()
         {
@@ -74,7 +73,9 @@ namespace osu.Game.Rulesets.Osu.Tests
                 specialConfig.SetValue(SpecialSetting.CursorGhostingEnabled, true);
                 loadCursor();
             });
+            moveIntoPlayfield();
             AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddAssert("cursor accepts key press", () => effects.Pressed);
             AddUntilStep("expanded", () => effects.ExpandedScale > 1.2f);
             AddStep("hold X", () => inputManager.PressKey(Key.X));
             AddStep("release Z", () => inputManager.ReleaseKey(Key.Z));
@@ -89,6 +90,7 @@ namespace osu.Game.Rulesets.Osu.Tests
         public void TestLiveDisable()
         {
             AddStep("load cursor", loadCursor);
+            moveIntoPlayfield();
             AddStep("disable effects", () =>
             {
                 specialConfig.SetValue(SpecialSetting.CursorScalingMode, CursorScalingMode.Off);
@@ -97,7 +99,8 @@ namespace osu.Game.Rulesets.Osu.Tests
             });
             AddStep("press mouse", () => inputManager.PressButton(MouseButton.Left));
             AddAssert("unit scale", () => effects.ExpandedScale == 1);
-            AddAssert("no rotation", () => effects.EffectRotation == 0);
+            AddAssert("rotation disabled", () => effects.RotationMode, () => Is.EqualTo(CursorRotationMode.Off));
+            AddAssert("no rotation", () => effects.EffectRotation, () => Is.Zero);
             AddStep("release mouse", () => inputManager.ReleaseButton(MouseButton.Left));
         }
 
@@ -105,7 +108,9 @@ namespace osu.Game.Rulesets.Osu.Tests
         public void TestSkinReloadWhileHeld()
         {
             AddStep("load cursor", loadCursor);
+            moveIntoPlayfield();
             AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddAssert("cursor accepts key press", () => effects.Pressed);
             AddUntilStep("expanded", () => effects.ExpandedScale > 1.2f);
             AddStep("reload skin", () => skinProvider.Reload());
             AddWaitStep("apply skin reload", 3);
@@ -119,6 +124,7 @@ namespace osu.Game.Rulesets.Osu.Tests
         public void TestRipplesDoNotRepeatWhileHeld()
         {
             AddStep("load cursor", loadCursor);
+            moveIntoPlayfield();
             AddStep("hold Z", () => inputManager.PressKey(Key.Z));
             AddAssert("one ripple", () => activeRipples == 1);
             AddWaitStep("hold past ripple duration", 5);
@@ -137,7 +143,9 @@ namespace osu.Game.Rulesets.Osu.Tests
         public void TestResetReleasesExpandedCursor()
         {
             AddStep("load cursor", loadCursor);
+            moveIntoPlayfield();
             AddStep("hold Z", () => inputManager.PressKey(Key.Z));
+            AddAssert("cursor accepts key press", () => effects.Pressed);
             AddUntilStep("expanded", () => effects.ExpandedScale > 1.2f);
             AddStep("reset effects", () => cursor.ResetEffects());
             AddUntilStep("contracted", () => Math.Abs(effects.ExpandedScale - 1) < 0.001f);
