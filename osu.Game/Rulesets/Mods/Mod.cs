@@ -238,6 +238,13 @@ namespace osu.Game.Rulesets.Mods
             }
         }
 
+        /// <summary>
+        /// Identifies a mod definition when several distinct mods share the same implementation type.
+        /// </summary>
+        protected virtual string? DefinitionVariant => null;
+
+        internal bool HasSameDefinition(Mod other) => GetType() == other.GetType() && DefinitionVariant == other.DefinitionVariant;
+
         public bool Equals(IMod? other) => other is Mod them && Equals(them);
 
         public bool Equals(Mod? other)
@@ -245,7 +252,7 @@ namespace osu.Game.Rulesets.Mods
             if (ReferenceEquals(null, other)) return false;
             if (ReferenceEquals(this, other)) return true;
 
-            return GetType() == other.GetType() &&
+            return HasSameDefinition(other) &&
                    SettingsBindables.SequenceEqual(other.SettingsBindables, ModSettingsEqualityComparer.Default);
         }
 
@@ -254,6 +261,7 @@ namespace osu.Game.Rulesets.Mods
             var hashCode = new HashCode();
 
             hashCode.Add(GetType());
+            hashCode.Add(DefinitionVariant);
 
             foreach (var setting in SettingsBindables)
                 hashCode.Add(setting.GetUnderlyingSettingValue());

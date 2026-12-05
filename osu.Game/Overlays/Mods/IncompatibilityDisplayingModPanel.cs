@@ -59,7 +59,7 @@ namespace osu.Game.Overlays.Mods
         {
             incompatible.Value = !allowIncompatible
                                  && selectedMods.Value.Count > 0
-                                 && selectedMods.Value.All(selected => selected.GetType() != Mod.GetType())
+                                 && selectedMods.Value.All(selected => !selected.HasSameDefinition(Mod))
                                  && !ModUtils.CheckCompatibleSet(selectedMods.Value.Append(Mod));
         }
 

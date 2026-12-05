@@ -11,6 +11,7 @@ using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
+using osu.Game.Utils;
 
 namespace osu.Game.Tests.Visual.Menus
 {
@@ -30,6 +31,8 @@ namespace osu.Game.Tests.Visual.Menus
         public void TestModsConfigureTheMix()
         {
             BlenderModOverlay overlay = null!;
+
+            AddStep("enforce normal mod compatibility", () => specialConfig.SetValue(SpecialSetting.AllowIncompatibleMods, false));
 
             AddStep("open the Blender mod panel", () =>
             {
@@ -54,10 +57,19 @@ namespace osu.Game.Tests.Visual.Menus
 
             AddStep("select layer #2", () => overlay.ChildrenOfType<ModPanel>().Single(panel => panel.Mod.Acronym == "R2").TriggerClick());
             AddUntilStep("second layer is different", () => overlay.Selection.Slots[1].Value != null && overlay.Selection.Slots[1].Value != overlay.Selection.Slots[0].Value);
+            AddAssert("both slots are compatible under the normal gameplay check", () =>
+                overlay.SelectedMods.Value.Count == 2 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
+
             AddUntilStep("Double Time has one mod tile", () => overlay.AllAvailableMods.Count(state => state.Mod.Acronym == "DT") == 1);
 
             AddStep("select the shared Double Time", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "DT").Active.Value = true);
             AddUntilStep("Double Time is enabled on both layers", () => overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
+
+            AddAssert("slots and the shared mod are compatible", () =>
+                overlay.SelectedMods.Value.Count == 3 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
+
+            AddStep("deselect only layer #1", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "R1").Active.Value = false);
+            AddUntilStep("layer #2 remains selected", () => overlay.Selection.Slots[0].Value == null && overlay.Selection.Slots[1].Value != null);
 
             AddStep("use the Deselect All action", () => overlay.DeselectAll());
             AddUntilStep("all layers and mods are cleared", () => overlay.Selection.Snapshot().Layers.Count == 0 && overlay.AllAvailableMods.Count() == BlenderConfiguration.MAX_LAYERS);

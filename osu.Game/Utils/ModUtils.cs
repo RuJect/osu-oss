@@ -64,7 +64,7 @@ namespace osu.Game.Utils
                 {
                     var m = mods[j];
 
-                    if (candidate.GetType() == m.GetType())
+                    if (candidate.HasSameDefinition(m))
                     {
                         invalidMods ??= new List<Mod>();
                         invalidMods.Add(m);
