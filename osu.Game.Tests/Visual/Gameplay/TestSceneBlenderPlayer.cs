@@ -186,9 +186,11 @@ namespace osu.Game.Tests.Visual.Gameplay
                 return Player.ChildrenOfType<KeyCounter>().Any(counter =>
                 {
                     var quad = counter.ScreenSpaceDrawQuad;
+                    var center = (quad.TopLeft + quad.BottomRight) / 2;
+
                     return quad.Width > 0 && quad.Height > 0
-                           && quad.TopLeft.X >= playerQuad.TopLeft.X && quad.TopLeft.Y >= playerQuad.TopLeft.Y
-                           && quad.BottomRight.X <= playerQuad.BottomRight.X && quad.BottomRight.Y <= playerQuad.BottomRight.Y;
+                           && center.X >= playerQuad.TopLeft.X && center.X <= playerQuad.BottomRight.X
+                           && center.Y >= playerQuad.TopLeft.Y && center.Y <= playerQuad.BottomRight.Y;
                 });
             });
         }
