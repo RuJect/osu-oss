@@ -289,7 +289,9 @@ namespace osu.Game.Utils
             double rate = 1;
 
             // TODO: This doesn't consider mods which apply variable rates, yet.
-            foreach (var mod in mods.OfType<IApplicableToRate>())
+            // Rulesets may present multiple mods of the same type (for example, when composing several rulesets).
+            // The rate adjustment is defined per mod type, so only apply the first instance of each type.
+            foreach (var mod in mods.OfType<IApplicableToRate>().DistinctBy(m => m.GetType()))
                 rate = mod.ApplyToRate(0, rate);
 
             return rate;
