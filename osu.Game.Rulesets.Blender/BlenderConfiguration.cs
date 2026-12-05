@@ -8,6 +8,7 @@ using System.Threading;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.UI;
 using osu.Game.Utils;
 
 namespace osu.Game.Rulesets.Blender
@@ -75,7 +76,7 @@ namespace osu.Game.Rulesets.Blender
                 if (source.HitObjects.Count == 0)
                     return Array.Empty<BlenderPreparedLayer>();
 
-                throw new InvalidOperationException("No Blender layers were selected.");
+                throw new BeatmapInvalidForRulesetException("No Blender layers were selected.");
             }
 
             var result = new List<BlenderPreparedLayer>(Layers.Count);

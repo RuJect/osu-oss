@@ -3,10 +3,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
 using osu.Game.Beatmaps;
 using osu.Game.Overlays.Mods;
+using osu.Game.Replays;
 using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Mods;
@@ -40,6 +42,15 @@ namespace osu.Game.Rulesets.Blender
 
         public override IEnumerable<Mod> GetModsFor(ModType type) =>
             type == ModType.Conversion ? new Mod[] { new BlenderMixMod() } : Array.Empty<Mod>();
+
+        public override Mod[] CreateGameplayMods(IReadOnlyList<Mod> mods)
+        {
+            // Every selected slot and group represents the same mix. Persist it as one gameplay mod.
+            var mix = mods.OfType<BlenderMixMod>().Take(1);
+            return base.CreateGameplayMods(mods.Where(mod => mod is not BlenderMixMod).Concat(mix).ToArray());
+        }
+
+        public override RulesetReplayFormat ReplayFormat { get; } = new BlenderReplayFormat();
 
         public override ScoreMultiplierCalculator CreateScoreMultiplierCalculator(ScoreMultiplierContext context) => new BlenderScoreMultiplierCalculator(context);
 
