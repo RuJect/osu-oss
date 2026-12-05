@@ -19,7 +19,7 @@ using osu.Game.Screens.Play;
 
 namespace osu.Game.Rulesets.Osu.Mods
 {
-    public class OsuModBloom : Mod, IApplicableToScoreProcessor, IUpdatableByPlayfield, IApplicableToPlayer
+    public class OsuModBloom : Mod, IApplicableToScoreProcessor, IUpdatableByPlayfield, IApplicableToBreakTime
     {
         public override string Name => "Bloom";
         public override string Acronym => "BM";
@@ -60,9 +60,9 @@ namespace osu.Game.Rulesets.Osu.Mods
 
         public ScoreRank AdjustRank(ScoreRank rank, double accuracy) => rank;
 
-        public void ApplyToPlayer(Player player)
+        public void ApplyToBreakTime(IBindable<bool> isBreakTime)
         {
-            IsBreakTime.BindTo(player.IsBreakTime);
+            IsBreakTime.BindTo(isBreakTime);
         }
 
         public void ApplyToScoreProcessor(ScoreProcessor scoreProcessor)

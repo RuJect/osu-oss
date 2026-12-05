@@ -1459,6 +1459,9 @@ namespace osu.Game.Screens.Play
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToPlayer>())
                 mod.ApplyToPlayer(this);
 
+            foreach (var mod in GameplayState.Mods.OfType<IApplicableToBreakTime>())
+                mod.ApplyToBreakTime(breakTracker.IsBreakTime);
+
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToHUD>())
                 mod.ApplyToHUD(HUDOverlay);
 

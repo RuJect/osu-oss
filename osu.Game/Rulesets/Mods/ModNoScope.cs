@@ -16,7 +16,7 @@ using osu.Game.Screens.Play;
 
 namespace osu.Game.Rulesets.Mods
 {
-    public abstract class ModNoScope : Mod, IApplicableToScoreProcessor, IApplicableToPlayer
+    public abstract class ModNoScope : Mod, IApplicableToScoreProcessor, IApplicableToBreakTime
     {
         public override string Name => "No Scope";
         public override string Acronym => "NS";
@@ -46,9 +46,9 @@ namespace osu.Game.Rulesets.Mods
 
         public ScoreRank AdjustRank(ScoreRank rank, double accuracy) => rank;
 
-        public void ApplyToPlayer(Player player)
+        public void ApplyToBreakTime(IBindable<bool> isBreakTime)
         {
-            IsBreakTime.BindTo(player.IsBreakTime);
+            IsBreakTime.BindTo(isBreakTime);
         }
 
         public void ApplyToScoreProcessor(ScoreProcessor scoreProcessor)
