@@ -11,6 +11,7 @@ using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
+using osu.Game.Skinning;
 
 namespace osu.Game.Rulesets.Blender
 {
@@ -38,6 +39,9 @@ namespace osu.Game.Rulesets.Blender
             type == ModType.Conversion ? new Mod[] { new BlenderMixMod() } : Array.Empty<Mod>();
 
         public override ScoreMultiplierCalculator CreateScoreMultiplierCalculator(ScoreMultiplierContext context) => new BlenderScoreMultiplierCalculator(context);
+
+        public override ISkin? CreateSkinTransformer(ISkin skin, IBeatmap beatmap) =>
+            skin is LegacySkin ? new BlenderLegacySkinTransformer(skin) : null;
 
         public ModSelectOverlay CreateModSelectOverlay(IRulesetStore rulesets) => new BlenderModOverlay(rulesets);
     }
