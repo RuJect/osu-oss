@@ -68,6 +68,23 @@ namespace osu.Game.Tests.NonVisual.Blender
         }
 
         [Test]
+        public void TestIncompatibleModsCanBeSelectedWhenAllowed()
+        {
+            var selection = new BlenderSelection();
+            selection.Slots[0].Value = new OsuRuleset().RulesetInfo;
+
+            var catalog = selection.RefreshCatalog();
+            selection.SetSelected(catalog.Single(group => group.Acronym == "DT"), true);
+            selection.SetSelected(catalog.Single(group => group.Acronym == "HT"), true);
+
+            Assert.That(() => selection.Snapshot().Validate(), Throws.InvalidOperationException);
+
+            selection.AllowIncompatibleMods = true;
+
+            Assert.That(() => selection.Snapshot().Validate(), Throws.Nothing);
+        }
+
+        [Test]
         public void TestClearRemovesLayersAndMods()
         {
             var selection = new BlenderSelection();

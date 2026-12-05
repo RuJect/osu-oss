@@ -30,8 +30,13 @@ namespace osu.Game.Rulesets.Blender
 
         internal BlenderSelection Selection => selection;
 
+        private Bindable<bool>? allowIncompatibleMods;
+
         private bool rebuilding;
         private bool applyingConfiguration;
+
+        [Resolved(canBeNull: true)]
+        private SpecialConfigManager? specialConfig { get; set; }
 
         protected override bool UseGlobalModCatalog => false;
 
@@ -65,6 +70,9 @@ namespace osu.Game.Rulesets.Blender
 
         protected override void LoadComplete()
         {
+            allowIncompatibleMods = specialConfig?.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods);
+            selection.AllowIncompatibleMods = allowIncompatibleMods?.Value == true;
+
             if (SelectedMods.Value.OfType<BlenderMixMod>().FirstOrDefault()?.Configuration is { HasLayers: true } configuration)
                 selection.Apply(configuration);
 
@@ -72,6 +80,26 @@ namespace osu.Game.Rulesets.Blender
             base.LoadComplete();
 
             SelectedMods.BindValueChanged(onSelectedModsChanged, true);
+            allowIncompatibleMods?.BindValueChanged(onAllowIncompatibleModsChanged);
+        }
+
+        private void onAllowIncompatibleModsChanged(ValueChangedEvent<bool> change)
+        {
+            selection.AllowIncompatibleMods = change.NewValue;
+
+            if (change.NewValue)
+                return;
+
+            // Turning the option off restores stock compatibility rules, so drop any selection that is no longer valid.
+            Scheduler.AddOnce(() =>
+            {
+                var activeGroups = groups.Where(group => group.Group.UnavailableReason == null && group.Group.Members.All(selection.IsSelected)).ToList();
+
+                for (int i = activeGroups.Count - 1; i >= 0 && !isValid(); i--)
+                    selection.SetSelected(activeGroups[i].Group, false);
+
+                rebuild();
+            });
         }
 
         protected override bool MatchMod(Mod left, Mod right) => left.GetType() == right.GetType() && left.Acronym.Equals(right.Acronym, StringComparison.OrdinalIgnoreCase);
