@@ -179,7 +179,7 @@ namespace osu.Game.Database
 
             if (updateRealm == null)
             {
-                updateRealm = getRealmInstance();
+                updateRealm = getRealmInstance(updateThreadSyncContext);
                 hasInitialisedOnce = true;
 
                 Logger.Log(@$"Opened realm ""{updateRealm.Config.DatabasePath}"" at version {updateRealm.Config.SchemaVersion}");
@@ -272,7 +272,7 @@ namespace osu.Game.Database
             // First check the user hasn't started to use the database that is in place..
             try
             {
-                using (var realm = Realm.GetInstance(getConfiguration()))
+                using (var realm = openRealm(getConfiguration()))
                 {
                     if (realm.All<ScoreInfo>().Any())
                     {
@@ -290,7 +290,7 @@ namespace osu.Game.Database
             // Then check that the database we are about to attempt recovery can actually be recovered on this version..
             try
             {
-                using (Realm.GetInstance(getConfiguration(recoveryFilename)))
+                using (openRealm(getConfiguration(recoveryFilename)))
                 {
                     // Don't need to do anything, just check that opening the realm works correctly.
                 }
@@ -770,7 +770,7 @@ namespace osu.Game.Database
             current_thread_subscriptions_allowed.Value = false;
         }
 
-        private Realm getRealmInstance()
+        private Realm getRealmInstance(SynchronizationContext? notificationContext = null)
         {
             ObjectDisposedException.ThrowIf(isDisposed, this);
 
@@ -794,7 +794,7 @@ namespace osu.Game.Database
 
                 realm_instances_created.Value++;
 
-                return Realm.GetInstance(getConfiguration());
+                return openRealm(getConfiguration(), notificationContext);
             }
             finally
             {
@@ -803,6 +803,26 @@ namespace osu.Game.Database
                     realmRetrievalLock.Release();
                     currentThreadHasRealmRetrievalLock.Value = false;
                 }
+            }
+        }
+
+        private static Realm openRealm(RealmConfiguration configuration, SynchronizationContext? notificationContext = null)
+        {
+            var context = SynchronizationContext.Current;
+
+            if (ReferenceEquals(context, notificationContext))
+                return Realm.GetInstance(configuration);
+
+            // Only the update realm owns subscriptions, using the game thread scheduler.
+            // Never let a short-lived realm inherit an unrelated caller context.
+            SynchronizationContext.SetSynchronizationContext(notificationContext);
+            try
+            {
+                return Realm.GetInstance(configuration);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(context);
             }
         }
 
