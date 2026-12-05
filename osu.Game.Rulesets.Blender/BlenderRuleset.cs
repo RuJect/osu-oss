@@ -4,6 +4,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using osu.Framework.Graphics;
+using osu.Framework.Graphics.Sprites;
 using osu.Game.Beatmaps;
 using osu.Game.Overlays.Mods;
 using osu.Game.Rulesets.Blender.Mods;
@@ -22,6 +24,8 @@ namespace osu.Game.Rulesets.Blender
         public override string Description => "osu!blender";
         public override string ShortName => SHORT_NAME;
         public override string PlayingVerb => "Blending rulesets";
+
+        public override Drawable CreateIcon() => new SpriteIcon { Icon = FontAwesome.Solid.Blender };
 
         public override IBeatmapConverter CreateBeatmapConverter(IBeatmap beatmap) => new BlenderBeatmapConverter(beatmap, this);
 
