@@ -258,6 +258,7 @@ namespace osu.Game.Rulesets.Blender
                 if (!active)
                 {
                     Ruleset.Value = null;
+                    Selection.PlayfieldOpacities[index].SetDefault();
                     return;
                 }
 
@@ -286,6 +287,12 @@ namespace osu.Game.Rulesets.Blender
                 });
 
                 yield return setting;
+
+                yield return new SettingsPercentageSlider<float>
+                {
+                    LabelText = "Playfield opacity",
+                    Current = Selection.PlayfieldOpacities[index],
+                };
             }
         }
 

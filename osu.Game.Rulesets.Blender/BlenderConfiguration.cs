@@ -94,7 +94,7 @@ namespace osu.Game.Rulesets.Blender
                 if (beatmap.HitObjects.Count == 0)
                     throw new InvalidOperationException($"{layer.Ruleset.Name} produced no hit objects.");
 
-                result.Add(new BlenderPreparedLayer(ruleset, beatmap, mods));
+                result.Add(new BlenderPreparedLayer(ruleset, beatmap, mods, layer.PlayfieldOpacity));
             }
 
             return result;
@@ -122,5 +122,5 @@ namespace osu.Game.Rulesets.Blender
     /// <summary>
     /// A layer beatmap which has been converted and is ready for gameplay.
     /// </summary>
-    public sealed record BlenderPreparedLayer(Ruleset Ruleset, IBeatmap Beatmap, IReadOnlyList<Mod> Mods);
+    public sealed record BlenderPreparedLayer(Ruleset Ruleset, IBeatmap Beatmap, IReadOnlyList<Mod> Mods, float PlayfieldOpacity = 1);
 }

@@ -46,6 +46,13 @@ namespace osu.Game.Rulesets.Blender
                 var child = layer.Ruleset.CreateDrawableRulesetWith(layer.Beatmap, layer.Mods);
                 childRulesets.Add(child);
 
+                if (layer.PlayfieldOpacity < 1)
+                {
+                    // A fully transparent layer must still update and accept input.
+                    child.PlayfieldAdjustmentContainer.AlwaysPresent = true;
+                    child.PlayfieldAdjustmentContainer.Alpha = layer.PlayfieldOpacity;
+                }
+
                 ((IBindable<bool>)child.IsPaused).BindTo(IsPaused);
 
                 child.NewResult += TriggerNewResult;
