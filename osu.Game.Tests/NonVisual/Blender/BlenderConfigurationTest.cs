@@ -7,7 +7,6 @@ using System.Threading;
 using NUnit.Framework;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mania.Mods;
 using osu.Game.Rulesets.Mania.Objects;
@@ -185,9 +184,12 @@ namespace osu.Game.Tests.NonVisual.Blender
                 new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4() }),
             });
 
-            var configuration = BlenderConfiguration.FromMods(new[] { new BlenderMixMod { Configuration = expected } }, source);
+            var configuration = BlenderConfiguration.FromMods(BlenderModProvider.CreateMods(expected), source);
 
-            Assert.That(configuration, Is.SameAs(expected));
+            Assert.That(configuration.Layers.Select(layer => layer.Ruleset.ShortName),
+                Is.EqualTo(expected.Layers.Select(layer => layer.Ruleset.ShortName)));
+            Assert.That(configuration.Layers.SelectMany(layer => layer.Mods), Is.EqualTo(expected.Layers.SelectMany(layer => layer.Mods)));
+            Assert.That(configuration.Rate, Is.EqualTo(expected.Rate));
         }
     }
 }

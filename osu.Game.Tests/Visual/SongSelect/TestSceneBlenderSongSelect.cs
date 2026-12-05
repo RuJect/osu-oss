@@ -4,6 +4,7 @@
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Testing;
+using osu.Framework.Graphics.Containers;
 using osu.Game.Overlays.Mods;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
@@ -24,11 +25,17 @@ namespace osu.Game.Tests.Visual.SongSelect
             LoadSongSelect();
 
             AddAssert("Blender available", () => Rulesets.AvailableRulesets.OfType<RulesetInfo>().Any(ruleset => ruleset.ShortName == BlenderRuleset.SHORT_NAME));
+            AddStep("open the stock mod overlay", () => this.ChildrenOfType<UserModSelectOverlay>().Single().Show());
+            AddUntilStep("stock mod overlay is open", () => this.ChildrenOfType<UserModSelectOverlay>()
+                                                              .Any(overlay => overlay.State.Value == Visibility.Visible));
+
             AddStep("select Blender ruleset", () => Ruleset.Value = Rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.ShortName == BlenderRuleset.SHORT_NAME));
-            AddUntilStep("Blender mod overlay loaded", () => this.ChildrenOfType<BlenderModOverlay>().Any());
+            AddUntilStep("Blender mod overlay remains open", () => this.ChildrenOfType<BlenderModOverlay>()
+                                                                      .Any(overlay => overlay.State.Value == Visibility.Visible));
 
             AddStep("select osu! ruleset", () => Ruleset.Value = Rulesets.AvailableRulesets.OfType<RulesetInfo>().Single(ruleset => ruleset.ShortName == "osu"));
-            AddUntilStep("stock mod overlay loaded", () => this.ChildrenOfType<UserModSelectOverlay>().Any());
+            AddUntilStep("stock mod overlay remains open", () => this.ChildrenOfType<UserModSelectOverlay>()
+                                                                     .Any(overlay => overlay is not BlenderModOverlay && overlay.State.Value == Visibility.Visible));
             AddUntilStep("Blender mod overlay removed", () => !this.ChildrenOfType<BlenderModOverlay>().Any());
         }
     }

@@ -4,7 +4,6 @@
 using NUnit.Framework;
 using osu.Framework.Utils;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Mods;
@@ -13,23 +12,20 @@ using osu.Game.Utils;
 namespace osu.Game.Tests.NonVisual.Blender
 {
     /// <summary>
-    /// Every selected Blender tile carries the same configuration, so the shared rate must only be applied once.
+    /// Only actual rate mods affect the shared track.
     /// </summary>
     [TestFixture]
     public class BlenderRateTest
     {
         [Test]
-        public void TestRateIsNotCompoundedByMultipleMixMods()
+        public void TestRateIsNotCompoundedBySlotsAndNonRateMods()
         {
-            var mix = new BlenderMixMod
+            var mods = BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
             {
-                Configuration = new BlenderConfiguration(new[]
-                {
-                    new BlenderLayer(new OsuRuleset().RulesetInfo, new Mod[] { new OsuModDoubleTime() }),
-                }),
-            };
+                new BlenderLayer(new OsuRuleset().RulesetInfo, new Mod[] { new OsuModDoubleTime(), new OsuModHidden() }),
+            }));
 
-            Assert.That(ModUtils.CalculateRateWithMods(new Mod[] { mix, mix.DeepClone() }), Is.EqualTo(1.5).Within(Precision.DOUBLE_EPSILON));
+            Assert.That(ModUtils.CalculateRateWithMods(mods), Is.EqualTo(1.5).Within(Precision.DOUBLE_EPSILON));
         }
     }
 }

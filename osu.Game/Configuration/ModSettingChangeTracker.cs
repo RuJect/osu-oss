@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets.Mods;
 
@@ -34,7 +35,8 @@ namespace osu.Game.Configuration
         {
             foreach (var mod in mods)
             {
-                foreach (var setting in mod.CreateSettingsControls().OfType<ISettingsItem>())
+                var controls = mod is IModSettingsControls custom ? custom.CreateControls() : mod.CreateSettingsControls();
+                foreach (var setting in controls.OfType<ISettingsItem>())
                 {
                     setting.SettingChanged += () => SettingChanged?.Invoke(mod);
                     settings.Add(setting);

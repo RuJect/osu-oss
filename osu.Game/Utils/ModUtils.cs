@@ -74,16 +74,10 @@ namespace osu.Game.Utils
 
             foreach (var mod in mods)
             {
-                foreach (var type in mod.IncompatibleMods)
+                foreach (var invalid in mods.Where(other => !ReferenceEquals(other, mod) && mod.IsIncompatibleWith(other)))
                 {
-                    foreach (var invalid in mods.Where(m => type.IsInstanceOfType(m)))
-                    {
-                        if (invalid == mod)
-                            continue;
-
-                        invalidMods ??= new List<Mod>();
-                        invalidMods.Add(invalid);
-                    }
+                    invalidMods ??= new List<Mod>();
+                    invalidMods.Add(invalid);
                 }
             }
 
@@ -291,7 +285,7 @@ namespace osu.Game.Utils
             // TODO: This doesn't consider mods which apply variable rates, yet.
             // Rulesets may present multiple mods of the same type (for example, when composing several rulesets).
             // The rate adjustment is defined per mod type, so only apply the first instance of each type.
-            foreach (var mod in mods.OfType<IApplicableToRate>().DistinctBy(m => m.GetType()))
+            foreach (var mod in mods.DistinctBy(mod => mod.DefinitionIdentity).OfType<IApplicableToRate>())
                 rate = mod.ApplyToRate(0, rate);
 
             return rate;

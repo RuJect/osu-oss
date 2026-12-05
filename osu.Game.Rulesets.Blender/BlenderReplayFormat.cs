@@ -59,7 +59,7 @@ namespace osu.Game.Rulesets.Blender
                 info.BeatmapInfo?.MD5Hash ?? string.Empty, info.User.Username, info.Date, info.ClientVersion,
                 info.TotalScore, info.TotalScoreWithoutMods, info.MaxCombo, info.Accuracy, info.Rank, info.Passed,
                 info.Statistics, info.MaximumStatistics, info.Pauses.ToArray(), replay.EndTime, replay.Configuration.AllowIncompatibleMods,
-                GetLayerSettings(replay.Configuration));
+                score.ScoreInfo.APIMods);
 
             validateHeader(header);
 
@@ -97,7 +97,12 @@ namespace osu.Game.Rulesets.Blender
 
             var beatmap = findBeatmap(header.BeatmapHash) ?? throw new LegacyScoreDecoder.BeatmapNotFoundException(header.BeatmapHash);
             var blender = getRuleset(rulesets, BlenderRuleset.SHORT_NAME);
-            var configuration = ReadConfiguration(header.Layers, header.AllowIncompatibleMods, name => getRuleset(rulesets, name));
+            var mods = readMods(header, blender.CreateInstance());
+            var configuration = BlenderModProvider.Describe(mods, header.AllowIncompatibleMods);
+            if (!configuration.HasLayers || configuration.Layers.Count != mods.OfType<BlenderSlotMod>().Count())
+                throw new InvalidDataException("A Blender replay must specify each layer.");
+
+            configuration.Validate();
             var frames = readTimeline(reader, configuration, header.EndTime);
 
             if (stream.ReadByte() != -1)
@@ -116,7 +121,7 @@ namespace osu.Game.Rulesets.Blender
                 Passed = header.Passed,
                 Statistics = header.Statistics,
                 MaximumStatistics = header.MaximumStatistics,
-                Mods = new Mod[] { new BlenderMixMod { Configuration = configuration } },
+                Mods = mods,
             };
 
             foreach (int pause in header.Pauses)
@@ -125,54 +130,20 @@ namespace osu.Game.Rulesets.Blender
             return new Score { ScoreInfo = info, Replay = new BlenderReplay(configuration, frames, header.EndTime) };
         }
 
-        internal static LayerSettings[] GetLayerSettings(BlenderConfiguration configuration) =>
-            configuration.Layers.Select(layer => new LayerSettings(layer.Ruleset.ShortName,
-                layer.Mods.Select(mod => new APIMod(mod)).ToArray(), layer.PlayfieldOpacity)).ToArray();
-
-        internal static RulesetInfo? GetStockLayer(string name) => name switch
+        private static Mod[] readMods(ReplayHeader header, Ruleset ruleset)
         {
-            "osu" => new OsuRuleset().RulesetInfo,
-            "taiko" => new TaikoRuleset().RulesetInfo,
-            "fruits" => new CatchRuleset().RulesetInfo,
-            "mania" => new ManiaRuleset().RulesetInfo,
-            _ => null,
-        };
-
-        internal static BlenderConfiguration ReadConfiguration(LayerSettings[] settings, bool allowIncompatibleMods, Func<string, RulesetInfo> getLayer)
-        {
-            if (settings.Length is < 1 or > BlenderConfiguration.MAX_LAYERS)
-                throw new InvalidDataException("Invalid Blender layer count.");
-
-            var layers = new List<BlenderLayer>(settings.Length);
-
-            foreach (var layer in settings)
+            var mods = new List<Mod>(header.Mods.Length);
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var configured in header.Mods)
             {
-                if (layer == null || string.IsNullOrEmpty(layer.Ruleset) || layer.Mods == null
-                    || !float.IsFinite(layer.Opacity) || layer.Opacity < 0 || layer.Opacity > 1)
-                    throw new InvalidDataException("Invalid Blender replay layer.");
+                if (configured == null || configured.Settings == null || !ids.Add(configured.Acronym)
+                    || !configured.TryCreateMod(ruleset, out var mod) || !mod.HasImplementation)
+                    throw new InvalidDataException("Invalid mod in Blender replay.");
 
-                var rulesetInfo = getLayer(layer.Ruleset);
-                var ruleset = rulesetInfo.CreateInstance();
-
-                if (!SupportsLayer(ruleset))
-                    throw new InvalidDataException($"Unsupported Blender replay layer '{layer.Ruleset}'.");
-
-                var mods = new List<Mod>(layer.Mods.Length);
-                foreach (var configured in layer.Mods)
-                {
-                    if (configured == null || configured.Settings == null || !configured.TryCreateMod(ruleset, out var mod)
-                        || !mod.HasImplementation || BlenderModCatalog.GetUnavailableReason(rulesetInfo, mod) != null)
-                        throw new InvalidDataException($"Invalid mod in Blender replay layer '{layer.Ruleset}'.");
-
-                    mods.Add(mod);
-                }
-
-                layers.Add(new BlenderLayer(rulesetInfo, mods, layer.Opacity));
+                mods.Add(mod);
             }
 
-            var configuration = new BlenderConfiguration(layers, allowIncompatibleMods);
-            configuration.Validate();
-            return configuration;
+            return BlenderModProvider.BindToLayers(mods);
         }
 
         private static RulesetInfo getRuleset(IRulesetStore store, string name) =>
@@ -181,7 +152,7 @@ namespace osu.Game.Rulesets.Blender
         private static void validateHeader(ReplayHeader header)
         {
             if (header.BeatmapHash == null || header.BeatmapHash.Length != 32 || !header.BeatmapHash.All(Uri.IsHexDigit)
-                || header.Layers == null || header.Layers.Length is < 1 or > BlenderConfiguration.MAX_LAYERS
+                || header.Mods == null || header.Mods.Length == 0
                 || !validTime(header.EndTime) || !double.IsFinite(header.Accuracy) || header.Accuracy is < 0 or > 1
                 || header.Username == null || header.ClientVersion == null || header.Statistics == null
                 || header.MaximumStatistics == null || header.Pauses == null || !Enum.IsDefined(header.Rank))
@@ -343,8 +314,7 @@ namespace osu.Game.Rulesets.Blender
         private sealed record ReplayHeader(string BeatmapHash, string Username, DateTimeOffset Date, string ClientVersion,
                                            long TotalScore, long TotalScoreWithoutMods, int MaxCombo, double Accuracy, ScoreRank Rank,
                                            bool Passed, Dictionary<HitResult, int> Statistics, Dictionary<HitResult, int> MaximumStatistics,
-                                           int[] Pauses, double EndTime, bool AllowIncompatibleMods, LayerSettings[] Layers);
+                                           int[] Pauses, double EndTime, bool AllowIncompatibleMods, APIMod[] Mods);
 
-        internal sealed record LayerSettings(string Ruleset, APIMod[] Mods, float Opacity);
     }
 }

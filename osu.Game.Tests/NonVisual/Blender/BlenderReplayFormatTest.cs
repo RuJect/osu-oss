@@ -11,7 +11,6 @@ using osu.Game.Beatmaps;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Catch;
 using osu.Game.Rulesets.Catch.Replays;
 using osu.Game.Rulesets.Mania;
@@ -63,7 +62,7 @@ namespace osu.Game.Tests.NonVisual.Blender
             Assert.That(decoded.Configuration.Layers[0].PlayfieldOpacity, Is.EqualTo(0.35f));
             Assert.That(decoded.Configuration.Layers[3].Mods.OfType<ManiaModKey4>(), Has.Exactly(1).Items);
             Assert.That(decoded.Configuration.Layers[3].Mods.OfType<ManiaModRandom>().Single().Seed.Value, Is.EqualTo(2468));
-            Assert.That(((BlenderMixMod)restored.ScoreInfo.Mods.Single()).Configuration, Is.SameAs(decoded.Configuration));
+            Assert.That(restored.ScoreInfo.Mods.Select(mod => mod.SerializationAcronym), Is.EqualTo(score.ScoreInfo.Mods.Select(mod => mod.SerializationAcronym)));
 
             for (int i = 0; i < replay.LayerFrames.Count; i++)
             {
@@ -109,15 +108,15 @@ namespace osu.Game.Tests.NonVisual.Blender
         {
             var score = createScore();
             var replay = (BlenderReplay)score.Replay;
-            score.ScoreInfo.Mods = new Mod[] { new BlenderMixMod { Configuration = replay.Configuration } };
+            score.ScoreInfo.Mods = BlenderModProvider.CreateMods(replay.Configuration);
 
             var storedInfo = score.ScoreInfo.DeepClone();
-            var mix = (BlenderMixMod)storedInfo.Mods.Single();
+            var configuration = BlenderModProvider.Describe(storedInfo.Mods);
 
-            Assert.That(mix.Configuration.Layers.Select(layer => layer.Ruleset.ShortName),
+            Assert.That(configuration.Layers.Select(layer => layer.Ruleset.ShortName),
                 Is.EqualTo(new[] { "osu", "taiko", "fruits", "mania" }));
-            Assert.That(mix.Configuration.Layers[0].PlayfieldOpacity, Is.EqualTo(0.35f));
-            Assert.That(mix.Configuration.Layers[3].Mods.OfType<ManiaModRandom>().Single().Seed.Value, Is.EqualTo(2468));
+            Assert.That(configuration.Layers[0].PlayfieldOpacity, Is.EqualTo(0.35f));
+            Assert.That(configuration.Layers[3].Mods.OfType<ManiaModRandom>().Single().Seed.Value, Is.EqualTo(2468));
         }
 
         [Test]
@@ -187,6 +186,7 @@ namespace osu.Game.Tests.NonVisual.Blender
                 }, 300.25),
             };
 
+            score.ScoreInfo.Mods = BlenderModProvider.CreateMods(((BlenderReplay)score.Replay).Configuration);
             score.ScoreInfo.Pauses.Add(95);
             return score;
         }

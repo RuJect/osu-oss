@@ -17,7 +17,6 @@ using osu.Game.Graphics.Containers;
 using osu.Game.Overlays.Notifications;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
-using osu.Game.Rulesets.Blender.Mods;
 using osu.Game.Rulesets.Mania;
 using osu.Game.Rulesets.Mania.Mods;
 using osu.Game.Rulesets.Mods;
@@ -78,17 +77,11 @@ namespace osu.Game.Tests.Visual.Gameplay
 
             AddStep("start a mix with two selected slots", () =>
             {
-                var mix = new BlenderMixMod
+                LoadPlayer(BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
                 {
-                    Configuration = new BlenderConfiguration(new[]
-                    {
-                        new BlenderLayer(new OsuRuleset().RulesetInfo, new Mod[] { new OsuModAutoplay() }),
-                        new BlenderLayer(new ManiaRuleset().RulesetInfo, new Mod[] { new ManiaModAutoplay() }, 0.4f),
-                    }),
-                };
-
-                // In the overlay, every selected tile supplies the same mix.
-                LoadPlayer(new[] { mix, mix.DeepClone() });
+                    new BlenderLayer(new OsuRuleset().RulesetInfo, new Mod[] { new OsuModAutoplay() }),
+                    new BlenderLayer(new ManiaRuleset().RulesetInfo, new Mod[] { new ManiaModAutoplay() }, 0.4f),
+                })));
             });
 
             AddUntilStep("player is loaded", () => Player.IsLoaded && Player.Alpha == 1);
@@ -98,9 +91,11 @@ namespace osu.Game.Tests.Visual.Gameplay
                 realm.Find<ScoreInfo>(Player.Score.ScoreInfo.ID)?.Files.Any(file => file.Filename.EndsWith(".osr", StringComparison.Ordinal)) == true));
 
             AddStep("reload replay from history", () => reloaded = scores.GetScore(scores.Query(info => info.ID == Player.Score.ScoreInfo.ID)!)!);
-            AddAssert("one mix mod including the restored layer settings", () =>
+            AddAssert("ordinary mod IDs are preserved in score metadata", () =>
+                reloaded.ScoreInfo.APIMods.Select(mod => mod.Acronym).SequenceEqual(new[] { "R1", "R2", "osu:AT", "mania:AT" }));
+            AddAssert("the layer settings are restored", () =>
             {
-                var layers = ((BlenderMixMod)reloaded.ScoreInfo.Mods.Single()).Configuration.Layers;
+                var layers = BlenderModProvider.Describe(reloaded.ScoreInfo.Mods).Layers;
                 return layers.Count == 2 && layers[1].Ruleset.ShortName == "mania" && layers[1].PlayfieldOpacity == 0.4f;
             });
 
