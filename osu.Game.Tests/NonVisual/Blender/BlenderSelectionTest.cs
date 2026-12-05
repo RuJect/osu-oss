@@ -39,6 +39,24 @@ namespace osu.Game.Tests.NonVisual.Blender
         }
 
         [Test]
+        public void TestChoosingAnAssignedRulesetSwapsSlots()
+        {
+            var osu = new OsuRuleset().RulesetInfo;
+            var mania = new ManiaRuleset().RulesetInfo;
+            var fruits = new CatchRuleset().RulesetInfo;
+
+            var selection = new BlenderSelection();
+            selection.SetRuleset(0, osu);
+            selection.SetRuleset(1, mania);
+
+            selection.SetRuleset(0, mania);
+            Assert.That(selection.Snapshot().Layers.Select(layer => layer.Ruleset), Is.EqualTo(new[] { mania, osu }));
+
+            selection.SetRuleset(1, fruits);
+            Assert.That(selection.Snapshot().Layers.Select(layer => layer.Ruleset), Is.EqualTo(new[] { mania, fruits }));
+        }
+
+        [Test]
         public void TestApplyRestoresConfiguration()
         {
             var osu = new OsuRuleset();

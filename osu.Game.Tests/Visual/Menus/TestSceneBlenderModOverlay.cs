@@ -68,6 +68,25 @@ namespace osu.Game.Tests.Visual.Menus
             AddAssert("slots and the shared mod are compatible", () =>
                 overlay.SelectedMods.Value.Count == 3 && ModUtils.CheckValidForGameplay(overlay.SelectedMods.Value, out _));
 
+            AddStep("swap the two rulesets from the first dropdown", () =>
+            {
+                var section = overlay.ChildrenOfType<ModCustomisationSection>().Single(s => s.Mod.Acronym == "R1");
+                var dropdown = section.ChildrenOfType<SettingsDropdown<RulesetInfo>>().Single();
+
+                Assert.That(dropdown.Items, Is.EquivalentTo(rulesets.AvailableRulesets.OfType<RulesetInfo>()
+                                                                     .Where(ruleset => ruleset.ShortName != BlenderRuleset.SHORT_NAME)));
+
+                dropdown.Current.Value = overlay.Selection.Slots[1].Value!;
+            });
+
+            AddUntilStep("both dropdowns show their swapped rulesets", () =>
+                overlay.ChildrenOfType<ModCustomisationSection>().Where(s => s.Mod.Acronym is "R1" or "R2")
+                       .Select(s => s.ChildrenOfType<SettingsDropdown<RulesetInfo>>().Single().Current.Value)
+                       .SequenceEqual(overlay.Selection.Slots.Take(2).Select(slot => slot.Value)));
+
+            AddAssert("Double Time stayed selected on both rulesets", () =>
+                overlay.Selection.Snapshot().Layers.All(layer => layer.Mods.Any(mod => mod.Acronym == "DT")));
+
             AddStep("deselect only layer #1", () => overlay.AllAvailableMods.Single(state => state.Mod.Acronym == "R1").Active.Value = false);
             AddUntilStep("layer #2 remains selected", () => overlay.Selection.Slots[0].Value == null && overlay.Selection.Slots[1].Value != null);
 
