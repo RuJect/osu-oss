@@ -241,6 +241,9 @@ namespace osu.Game.Screens.Select
         [Resolved]
         private ISkinSource skinSource { get; set; } = null!;
 
+        [Resolved]
+        private IRulesetStore rulesets { get; set; } = null!;
+
         [Resolved(CanBeNull = true)]
         private ScreenFooter? screenFooter { get; set; }
 
@@ -664,10 +667,16 @@ namespace osu.Game.Screens.Select
 
         // Colour scheme for mod overlay is left as default (green) to match mods button.
         // Not sure about this, but we'll iterate based on feedback.
-        protected virtual ModSelectOverlay CreateModSelectOverlay() => new UserModSelectOverlay
+        protected virtual ModSelectOverlay CreateModSelectOverlay()
         {
-            ShowPresets = true,
-        };
+            if (Ruleset.Value?.CreateInstance() is IProvideModSelectOverlay provider)
+                return provider.CreateModSelectOverlay(rulesets);
+
+            return new UserModSelectOverlay
+            {
+                ShowPresets = true,
+            };
+        }
 
         private void requestRecommendedSelection(IEnumerable<GroupedBeatmap> groupedBeatmaps)
         {
