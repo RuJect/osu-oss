@@ -87,6 +87,17 @@ namespace osu.Game.Skinning
             {
                 switch (source)
                 {
+                    case ISkinTransformer transformer:
+                        // Nested ruleset skin providers should transform the underlying skin rather than an
+                        // already-transformed source, otherwise the inner ruleset's transformer is skipped.
+                        ISkin underlying = transformer.Skin;
+
+                        while (underlying is ISkinTransformer nested)
+                            underlying = nested.Skin;
+
+                        sources.Add(GetRulesetTransformedSkin(underlying));
+                        break;
+
                     case Skin skin:
                         sources.Add(GetRulesetTransformedSkin(skin));
                         break;
