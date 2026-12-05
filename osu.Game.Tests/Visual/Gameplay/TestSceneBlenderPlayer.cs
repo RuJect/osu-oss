@@ -1,0 +1,84 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System.Linq;
+using NUnit.Framework;
+using osu.Framework.Testing;
+using osu.Game.Beatmaps;
+using osu.Game.Rulesets;
+using osu.Game.Rulesets.Blender;
+using osu.Game.Rulesets.Blender.Mods;
+using osu.Game.Rulesets.Mania;
+using osu.Game.Rulesets.Mania.Mods;
+using osu.Game.Rulesets.Mania.UI;
+using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Osu.Mods;
+using osu.Game.Rulesets.Osu.Objects;
+using osu.Game.Rulesets.Osu.UI;
+using osu.Game.Rulesets.UI;
+
+namespace osu.Game.Tests.Visual.Gameplay
+{
+    [HeadlessTest]
+    public partial class TestSceneBlenderPlayer : PlayerTestScene
+    {
+        protected override bool HasCustomSteps => true;
+
+        protected override Ruleset CreatePlayerRuleset() => new BlenderRuleset();
+
+        protected override IBeatmap CreateBeatmap(RulesetInfo ruleset) => new Beatmap
+        {
+            BeatmapInfo =
+            {
+                Ruleset = new OsuRuleset().RulesetInfo,
+                StarRating = 1,
+            },
+            HitObjects =
+            {
+                new HitCircle { StartTime = 1000, Position = OsuPlayfield.BASE_SIZE / 2 },
+                new HitCircle { StartTime = 4000, Position = OsuPlayfield.BASE_SIZE / 2 },
+            },
+        };
+
+        [Test]
+        public void TestAutoplayMixScoresAllLayers()
+        {
+            AddStep("start autoplay mix", () =>
+            {
+                var osu = new OsuRuleset();
+                var mania = new ManiaRuleset();
+
+                Ruleset.Value = CreatePlayerRuleset().RulesetInfo;
+                Beatmap.Value = CreateWorkingBeatmap(CreateBeatmap(osu.RulesetInfo));
+
+                SelectedMods.Value = new Mod[]
+                {
+                    new BlenderMixMod
+                    {
+                        Configuration = new BlenderConfiguration(new[]
+                        {
+                            new BlenderLayer(osu.RulesetInfo, new Mod[] { new OsuModAutoplay() }),
+                            new BlenderLayer(mania.RulesetInfo, new Mod[] { new ManiaModKey4(), new ManiaModAutoplay() }),
+                        }),
+                    },
+                };
+
+                Player = CreatePlayer(CreatePlayerRuleset());
+                LoadScreen(Player);
+            });
+
+            AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+            AddAssert("both layers are present", () =>
+            {
+                var rulesets = Player.ChildrenOfType<BlenderDrawableRuleset>().Single().ChildrenOfType<DrawableRuleset>().ToArray();
+                return rulesets.OfType<DrawableOsuRuleset>().Count() == 1 && rulesets.OfType<DrawableManiaRuleset>().Count() == 1;
+            });
+
+            AddStep("advance past the last object", () => Player.GameplayClockContainer.Seek(5000));
+
+            AddUntilStep("combined score is positive", () => Player.ScoreProcessor.TotalScore.Value > 0);
+            AddUntilStep("combined score completed", () => Player.ScoreProcessor.HasCompleted.Value);
+        }
+    }
+}

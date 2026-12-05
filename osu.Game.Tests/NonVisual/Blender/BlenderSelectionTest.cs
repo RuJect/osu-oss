@@ -1,0 +1,83 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System;
+using System.Linq;
+using NUnit.Framework;
+using osu.Game.Rulesets.Blender;
+using osu.Game.Rulesets.Mania;
+using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Osu.Mods;
+
+namespace osu.Game.Tests.NonVisual.Blender
+{
+    [TestFixture]
+    public class BlenderSelectionTest
+    {
+        [Test]
+        public void TestSelectedModSettingsSurviveSlotChanges()
+        {
+            var selection = new BlenderSelection();
+            selection.Slots[0].Value = new OsuRuleset().RulesetInfo;
+            selection.Slots[1].Value = new ManiaRuleset().RulesetInfo;
+
+            var doubleTime = selection.RefreshCatalog().Single(group => group.Acronym == "DT");
+            selection.SetSelected(doubleTime, true);
+
+            foreach (var member in doubleTime.Members)
+                ((ModDoubleTime)member.Mod).SpeedChange.Value = 1.25;
+
+            Assert.That(selection.Snapshot().Layers.Select(layer => ((ModDoubleTime)layer.Mods.Single()).SpeedChange.Value),
+                Is.EqualTo(new[] { 1.25, 1.25 }));
+
+            selection.Slots[1].Value = null;
+            selection.RefreshCatalog();
+
+            Assert.That(((ModDoubleTime)selection.Snapshot().Layers.Single().Mods.Single()).SpeedChange.Value, Is.EqualTo(1.25));
+        }
+
+        [Test]
+        public void TestApplyRestoresConfiguration()
+        {
+            var osu = new OsuRuleset();
+            var mania = new ManiaRuleset();
+
+            var doubleTime = new OsuModDoubleTime();
+            doubleTime.SpeedChange.Value = 1.25;
+
+            var configuration = new BlenderConfiguration(new[]
+            {
+                new BlenderLayer(osu.RulesetInfo, new Mod[] { doubleTime }),
+                new BlenderLayer(mania.RulesetInfo, Array.Empty<Mod>()),
+            });
+
+            var selection = new BlenderSelection();
+            selection.Apply(configuration);
+
+            Assert.That(selection.Slots[0].Value, Is.EqualTo(osu.RulesetInfo));
+            Assert.That(selection.Slots[1].Value, Is.EqualTo(mania.RulesetInfo));
+            Assert.That(selection.Slots[2].Value, Is.Null);
+
+            var snapshot = selection.Snapshot();
+
+            Assert.That(snapshot.Layers, Has.Count.EqualTo(2));
+            Assert.That(snapshot.Layers[0].Mods.Single(), Is.InstanceOf<ModDoubleTime>());
+            Assert.That(((ModDoubleTime)snapshot.Layers[0].Mods.Single()).SpeedChange.Value, Is.EqualTo(1.25));
+            Assert.That(snapshot.Layers[1].Mods, Is.Empty);
+        }
+
+        [Test]
+        public void TestClearRemovesLayersAndMods()
+        {
+            var selection = new BlenderSelection();
+            selection.Slots[0].Value = new OsuRuleset().RulesetInfo;
+            selection.RefreshCatalog();
+
+            selection.Clear();
+
+            Assert.That(selection.Slots.All(slot => slot.Value == null), Is.True);
+            Assert.That(selection.Snapshot().Layers, Is.Empty);
+        }
+    }
+}
