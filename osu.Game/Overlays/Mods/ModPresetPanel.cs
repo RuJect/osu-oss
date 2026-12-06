@@ -88,21 +88,28 @@ namespace osu.Game.Overlays.Mods
                 Deselect();
         }
 
+        [Resolved(canBeNull: true)]
+        private SpecialConfigManager? specialConfig { get; set; }
+
+        private Mod[] getPresetMods() =>
+            Preset.Value.GetMods(specialConfig?.Get<bool>(SpecialSetting.AllowOutOfRangeModSettings) == true);
+
         protected override void Select()
         {
             // this implicitly presumes that if a system mod declares incompatibility with a non-system mod,
             // the non-system mod should take precedence.
             // if this assumption is ever broken, this should be reconsidered.
+            var presetMods = getPresetMods();
             var selectedSystemMods = selectedMods.Value.Where(mod => mod.Type == ModType.System &&
-                                                                     !mod.IncompatibleMods.Any(t => Preset.Value.Mods.Any(t.IsInstanceOfType)));
+                                                                     !mod.IncompatibleMods.Any(t => presetMods.Any(t.IsInstanceOfType)));
 
             // will also have the side effect of activating the preset (see `updateActiveState()`).
-            selectedMods.Value = Preset.Value.Mods.Concat(selectedSystemMods).ToArray();
+            selectedMods.Value = presetMods.Concat(selectedSystemMods).ToArray();
         }
 
         protected override void Deselect()
         {
-            selectedMods.Value = selectedMods.Value.Except(Preset.Value.Mods).ToArray();
+            selectedMods.Value = selectedMods.Value.Except(getPresetMods()).ToArray();
         }
 
         private void selectedModsChanged()
@@ -115,7 +122,7 @@ namespace osu.Game.Overlays.Mods
 
         private void updateActiveState()
         {
-            Active.Value = new HashSet<Mod>(Preset.Value.Mods).SetEquals(selectedMods.Value.Where(mod => mod.Type != ModType.System));
+            Active.Value = new HashSet<Mod>(getPresetMods()).SetEquals(selectedMods.Value.Where(mod => mod.Type != ModType.System));
         }
 
         #region Filtering support

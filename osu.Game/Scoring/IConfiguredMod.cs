@@ -35,7 +35,7 @@ namespace osu.Game.Scoring
 
     public static class ConfiguredModExtensions
     {
-        public static Mod ToMod(this IConfiguredMod configuredMod, Ruleset ruleset)
+        public static Mod ToMod(this IConfiguredMod configuredMod, Ruleset ruleset, bool allowOutOfRange = false)
         {
             if (configuredMod is Mod modAlready)
                 return modAlready;
@@ -57,7 +57,8 @@ namespace osu.Game.Scoring
 
                     try
                     {
-                        resultMod.CopyAdjustedSetting(bindable, settingValue);
+                        if (!allowOutOfRange || !UnrestrictedModSettings.TrySet(bindable, settingValue))
+                            resultMod.CopyAdjustedSetting(bindable, settingValue);
                     }
                     catch (Exception ex)
                     {
@@ -69,7 +70,7 @@ namespace osu.Game.Scoring
             return resultMod;
         }
 
-        public static bool TryCreateMod(this IConfiguredMod configuredMod, Ruleset ruleset, [NotNullWhen(true)] out Mod? mod)
+        public static bool TryCreateMod(this IConfiguredMod configuredMod, Ruleset ruleset, [NotNullWhen(true)] out Mod? mod, bool allowOutOfRange = false)
         {
             if (configuredMod is Mod modAlready)
             {
@@ -96,7 +97,8 @@ namespace osu.Game.Scoring
 
                     try
                     {
-                        resultMod.CopyAdjustedSetting(bindable, settingValue);
+                        if (!allowOutOfRange || !UnrestrictedModSettings.TrySet(bindable, settingValue))
+                            resultMod.CopyAdjustedSetting(bindable, settingValue);
                     }
                     catch (Exception)
                     {

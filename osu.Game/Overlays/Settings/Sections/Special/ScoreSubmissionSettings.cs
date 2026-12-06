@@ -32,6 +32,11 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 }),
                 new SettingsItemV2(new FormCheckBox
                 {
+                    Caption = "Block out-of-range mod score submission",
+                    Current = config.GetBindable<bool>(SpecialSetting.BlockOutOfRangeModSubmission),
+                }),
+                new SettingsItemV2(new FormCheckBox
+                {
                     Caption = "Block unsuccessful score submission",
                     HintText = "Prevents submission of failed or incomplete scores (e.g. from quitting or failing mid-play).",
                     Current = config.GetBindable<bool>(SpecialSetting.BlockUnsuccessfulScoreSubmission),

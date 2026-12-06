@@ -95,7 +95,10 @@ namespace osu.Game.Rulesets.Blender
                 foreach (var slot in selected.OfType<BlenderSlotMod>())
                 {
                     selection.Slots[slot.Index].Value = slot.Ruleset;
-                    selection.PlayfieldOpacities[slot.Index].Value = slot.Opacity.Value;
+                    if (AllowExactInput.Value)
+                        slots[slot.Index].CopyFrom(slot);
+                    else
+                        selection.PlayfieldOpacities[slot.Index].Value = slot.Opacity.Value;
                 }
 
                 refreshCatalog();

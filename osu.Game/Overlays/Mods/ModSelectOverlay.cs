@@ -138,6 +138,8 @@ namespace osu.Game.Overlays.Mods
         private ColumnFlowContainer columnFlow = null!;
 
         private Container aboveColumnsContent = null!;
+        protected Bindable<bool> AllowExactInput => customisationPanel.AllowExactInput;
+
         private ModCustomisationPanel customisationPanel = null!;
 
         protected virtual SelectAllModsButton? SelectAllModsButton => null;

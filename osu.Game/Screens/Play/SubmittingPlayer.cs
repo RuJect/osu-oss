@@ -118,6 +118,9 @@ namespace osu.Game.Screens.Play
                 return false;
             }
 
+            if (specialConfig.Get<bool>(SpecialSetting.BlockOutOfRangeModSubmission) && Mods.Value.Any(UnrestrictedModSettings.IsOutsideRange))
+                return false;
+
             var req = CreateTokenRequest();
 
             if (req == null)
@@ -292,6 +295,12 @@ namespace osu.Game.Screens.Play
             if (specialConfig.Get<bool>(SpecialSetting.BlockIncompatibleModsSubmission) && !ModUtils.CheckCompatibleSet(score.ScoreInfo.Mods))
             {
                 Logger.Log("Score submission blocked due to incompatible mods.");
+                return Task.CompletedTask;
+            }
+
+            if (specialConfig.Get<bool>(SpecialSetting.BlockOutOfRangeModSubmission) && score.ScoreInfo.Mods.Any(UnrestrictedModSettings.IsOutsideRange))
+            {
+                Logger.Log("Score submission blocked due to out-of-range mod settings.");
                 return Task.CompletedTask;
             }
 

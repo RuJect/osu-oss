@@ -111,6 +111,28 @@ namespace osu.Game.Overlays.Settings
             });
         }
 
+        protected void AddExactInput(Bindable<T> source, IBindable<bool> enabled)
+        {
+            var input = new osu.Game.Graphics.UserInterface.OsuTextBox
+            {
+                RelativeSizeAxes = Axes.X,
+                Height = 28,
+                CommitOnFocusLost = true,
+            };
+
+            var current = source.GetBoundCopy();
+            string formatValue() => Convert.ToString(current.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            current.BindValueChanged(_ => input.Text = formatValue(), true);
+            current.BindDisabledChanged(e => input.ReadOnly = e, true);
+            input.OnCommit += (_, _) =>
+            {
+                if (enabled.Value && !source.Disabled)
+                    UnrestrictedModSettings.TrySet(source, input.Text);
+                input.Text = formatValue();
+            };
+            FlowContent.Add(input);
+        }
+
         public virtual Bindable<T> Current
         {
             get => controlWithCurrent.Current;

@@ -15,7 +15,7 @@ using osu.Game.Overlays.Settings;
 
 namespace osu.Game.Rulesets.Mods
 {
-    public partial class DifficultyAdjustSettingsControl : SettingsItem<float?>
+    public partial class DifficultyAdjustSettingsControl : SettingsItem<float?>, IUnrestrictedModSettingControl
     {
         [Resolved]
         private IBindable<WorkingBeatmap> beatmap { get; set; }
@@ -39,6 +39,13 @@ namespace osu.Game.Rulesets.Mods
         private bool isInternalChange;
 
         private DifficultyBindable difficultyBindable;
+        private WeakReference<DifficultyBindable> settingSource;
+
+        void IUnrestrictedModSettingControl.AddExactInput(IBindable<bool> enabled)
+        {
+            if (settingSource.TryGetTarget(out var source))
+                AddExactInput(source, enabled);
+        }
 
         public override Bindable<float?> Current
         {
@@ -47,6 +54,7 @@ namespace osu.Game.Rulesets.Mods
             {
                 // Intercept and extract the internal number bindable from DifficultyBindable.
                 // This will provide bounds and precision specifications for the slider bar.
+                settingSource = new WeakReference<DifficultyBindable>((DifficultyBindable)value);
                 difficultyBindable = (DifficultyBindable)value.GetBoundCopy();
                 sliderDisplayCurrent.BindTo(difficultyBindable.CurrentNumber);
 
@@ -75,7 +83,9 @@ namespace osu.Game.Rulesets.Mods
             if (Current.Value != null)
             {
                 // a user override has been added or updated.
+                isInternalChange = true;
                 sliderDisplayCurrent.Value = Current.Value.Value;
+                isInternalChange = false;
                 return;
             }
 

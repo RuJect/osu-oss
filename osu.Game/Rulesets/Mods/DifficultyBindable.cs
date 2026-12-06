@@ -111,13 +111,15 @@ namespace osu.Game.Rulesets.Mods
             ExtendedLimits.BindValueChanged(_ => updateExtents());
         }
 
+        internal bool AllowUnrestrictedValue { get; set; }
+
         public override float? Value
         {
             get => base.Value;
             set
             {
                 // Ensure that in the case serialisation runs in the wrong order (and limit extensions aren't applied yet) the deserialised value is still propagated.
-                if (value != null)
+                if (value != null && !AllowUnrestrictedValue)
                 {
                     CurrentNumber.MinValue = Math.Clamp(MathF.Min(CurrentNumber.MinValue, value.Value), ExtendedMinValue ?? MinValue, MinValue);
                     CurrentNumber.MaxValue = Math.Clamp(MathF.Max(CurrentNumber.MaxValue, value.Value), MaxValue, ExtendedMaxValue ?? MaxValue);
@@ -129,10 +131,13 @@ namespace osu.Game.Rulesets.Mods
             }
         }
 
+        internal float ActiveMinValue => ExtendedLimits.Value ? ExtendedMinValue ?? MinValue : MinValue;
+        internal float ActiveMaxValue => ExtendedLimits.Value ? ExtendedMaxValue ?? MaxValue : MaxValue;
+
         private void updateExtents()
         {
-            CurrentNumber.MinValue = ExtendedLimits.Value && extendedMinValue != null ? extendedMinValue.Value : minValue;
-            CurrentNumber.MaxValue = ExtendedLimits.Value && extendedMaxValue != null ? extendedMaxValue.Value : maxValue;
+            CurrentNumber.MinValue = ActiveMinValue;
+            CurrentNumber.MaxValue = ActiveMaxValue;
         }
 
         public override void CopyTo(Bindable<float?> them)
@@ -140,6 +145,7 @@ namespace osu.Game.Rulesets.Mods
             if (!(them is DifficultyBindable otherDifficultyBindable))
                 throw new InvalidOperationException($"Cannot copy to a non-{nameof(DifficultyBindable)}.");
 
+            otherDifficultyBindable.AllowUnrestrictedValue = AllowUnrestrictedValue;
             base.CopyTo(them);
 
             otherDifficultyBindable.ReadCurrentFromDifficulty = ReadCurrentFromDifficulty;

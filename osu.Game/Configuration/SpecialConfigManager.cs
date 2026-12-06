@@ -50,6 +50,8 @@ namespace osu.Game.Configuration
 
             SetDefault(SpecialSetting.ShowDevBuildBanner, false);
             SetDefault(SpecialSetting.AllowIncompatibleMods, false);
+            SetDefault(SpecialSetting.AllowOutOfRangeModSettings, false);
+            SetDefault(SpecialSetting.BlockOutOfRangeModSubmission, true);
             SetDefault(SpecialSetting.ShowSystemMods, false);
             SetDefault(SpecialSetting.EnableBlender, true);
             SetDefault(SpecialSetting.DefaultModPresets, "{}");
@@ -216,6 +218,8 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether incompatible mods can be selected in user mod select overlays without being automatically deselected or highlighted.</summary>
         AllowIncompatibleMods,
+        AllowOutOfRangeModSettings,
+        BlockOutOfRangeModSubmission,
 
         /// <summary>Whether system mods are displayed as a selectable column in mod select overlays.</summary>
         ShowSystemMods,

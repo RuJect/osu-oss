@@ -26,6 +26,12 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 }),
                 new SettingsItemV2(new FormCheckBox
                 {
+                    Caption = "Allow out-of-range mod settings",
+                    HintText = "Adds exact numerical input to local mod sliders. You are responsible for entering values that the game can use.",
+                    Current = config.GetBindable<bool>(SpecialSetting.AllowOutOfRangeModSettings),
+                }),
+                new SettingsItemV2(new FormCheckBox
+                {
                     Caption = "Show system mods",
                     Current = config.GetBindable<bool>(SpecialSetting.ShowSystemMods),
                 }),

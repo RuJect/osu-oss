@@ -18,6 +18,7 @@ using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Input.Bindings;
+using osu.Game.Overlays.Settings;
 using osu.Game.Rulesets.Mods;
 using osuTK;
 using osuTK.Graphics;
@@ -36,6 +37,8 @@ namespace osu.Game.Overlays.Mods
 
         [Resolved]
         private OverlayColourProvider colourProvider { get; set; } = null!;
+
+        public readonly BindableBool AllowExactInput = new BindableBool();
 
         public readonly BindableBool Enabled = new BindableBool();
 
@@ -125,6 +128,16 @@ namespace osu.Game.Overlays.Mods
 
             ExpandedState.BindValueChanged(_ => updateDisplay(), true);
             SelectedMods.BindValueChanged(_ => updateMods(), true);
+            AllowExactInput.BindValueChanged(change =>
+            {
+                if (!change.NewValue)
+                {
+                    foreach (var mod in SelectedMods.Value)
+                        UnrestrictedModSettings.Restore(mod);
+                }
+
+                updateMods(collapse: false);
+            });
 
             FinishTransforms(true);
         }
@@ -178,9 +191,11 @@ namespace osu.Game.Overlays.Mods
             }
         }
 
-        private void updateMods()
+        private void updateMods(bool collapse = true)
         {
-            ExpandedState.Value = ModCustomisationPanelState.Collapsed;
+            if (collapse)
+                ExpandedState.Value = ModCustomisationPanelState.Collapsed;
+
             sectionsFlow.Clear();
 
             // Importantly, the selected mods bindable is already ordered by the mod select overlay (following the order of mod columns and panels).
@@ -189,6 +204,12 @@ namespace osu.Game.Overlays.Mods
             foreach (var mod in SelectedMods.Value)
             {
                 var settings = (mod is IModSettingsControls custom ? custom.CreateControls() : mod.CreateSettingsControls()).ToList();
+
+                if (AllowExactInput.Value)
+                {
+                    foreach (var control in settings.OfType<IUnrestrictedModSettingControl>())
+                        control.AddExactInput(AllowExactInput);
+                }
 
                 if (settings.Count > 0)
                     sectionsFlow.Add(new ModCustomisationSection(mod, settings));

@@ -33,6 +33,9 @@ namespace osu.Game.Overlays.Mods
         {
             allowIncompatibleMods = specialConfig?.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods);
 
+            if (specialConfig != null)
+                AllowExactInput.BindTo(specialConfig.GetBindable<bool>(SpecialSetting.AllowOutOfRangeModSettings));
+
             Add(modSpeedHotkeyHandler = new ModSpeedHotkeyHandler());
         }
 

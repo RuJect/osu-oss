@@ -47,17 +47,23 @@ namespace osu.Game.Rulesets.Mods
         {
             get
             {
-                if (string.IsNullOrEmpty(ModsJson))
-                    return Array.Empty<Mod>();
-
-                var apiMods = JsonConvert.DeserializeObject<IEnumerable<APIMod>>(ModsJson);
-                return Ruleset.CreateInstance().ResolveConfiguredMods(apiMods.AsNonNull());
+                return GetMods(allowOutOfRange: false);
             }
             set
             {
                 var apiMods = value.Select(mod => new APIMod(mod)).ToArray();
                 ModsJson = JsonConvert.SerializeObject(apiMods);
             }
+        }
+
+        internal Mod[] GetMods(bool allowOutOfRange)
+        {
+            if (string.IsNullOrEmpty(ModsJson))
+                return Array.Empty<Mod>();
+
+            var apiMods = JsonConvert.DeserializeObject<IEnumerable<APIMod>>(ModsJson).AsNonNull();
+            var ruleset = Ruleset.CreateInstance();
+            return allowOutOfRange ? ruleset.ResolveLocalConfiguredMods(apiMods) : ruleset.ResolveConfiguredMods(apiMods);
         }
 
         /// <summary>

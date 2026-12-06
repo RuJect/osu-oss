@@ -53,6 +53,34 @@ namespace osu.Game.Tests.Visual.UserInterface
         });
 
         [Test]
+        public void TestExactInput()
+        {
+            var mod = new OsuModDoubleTime();
+            AddStep("open double time settings with exact input off", () =>
+            {
+                SelectedMods.Value = new[] { mod };
+                panel.Enabled.Value = true;
+                panel.ExpandedState.Value = ModCustomisationPanel.ModCustomisationPanelState.ExpandedByMod;
+            });
+            AddAssert("exact field initially hidden", () => !panel.ChildrenOfType<OsuTextBox>().Any());
+            AddStep("enable exact input while the panel is open", () => panel.AllowExactInput.Value = true);
+            AddAssert("panel remains open", () => panel.ExpandedState.Value, () => Is.EqualTo(ModCustomisationPanel.ModCustomisationPanelState.ExpandedByMod));
+            AddStep("enter speed outside the slider range", () =>
+            {
+                var field = panel.ChildrenOfType<OsuTextBox>().Single();
+                InputManager.MoveMouseTo(field);
+                InputManager.Click(MouseButton.Left);
+                field.Text = "3.125";
+                InputManager.Key(Key.Enter);
+            });
+            AddAssert("actual speed retains the exact value", () => mod.SpeedChange.Value, () => Is.EqualTo(3.125));
+            AddStep("disable exact input", () => panel.AllowExactInput.Value = false);
+            AddAssert("stock range restored", () => mod.SpeedChange.Value, () => Is.EqualTo(mod.SpeedChange.MaxValue).And.LessThan(3.125));
+            AddAssert("panel remains open after disabling", () => panel.ExpandedState.Value, () => Is.EqualTo(ModCustomisationPanel.ModCustomisationPanelState.ExpandedByMod));
+            AddAssert("exact field removed", () => !panel.ChildrenOfType<OsuTextBox>().Any());
+        }
+
+        [Test]
         public void TestDisplay()
         {
             AddStep("set DT", () =>

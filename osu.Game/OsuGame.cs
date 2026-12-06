@@ -618,7 +618,7 @@ namespace osu.Game
             var mods = defaultsRealm.Run(r =>
             {
                 var preset = r.Find<ModPreset>(id);
-                return preset != null && !preset.DeletePending && preset.Ruleset.ShortName == Ruleset.Value.ShortName ? preset.Mods.ToArray() : null;
+                return preset != null && !preset.DeletePending && preset.Ruleset.ShortName == Ruleset.Value.ShortName ? preset.GetMods(SpecialConfig.Get<bool>(SpecialSetting.AllowOutOfRangeModSettings)) : null;
             });
 
             if (mods != null)
@@ -1078,6 +1078,19 @@ namespace osu.Game
             {
                 Logger.Log("The loaded score has no replay data.", LoggingTarget.Information, LogLevel.Important);
                 return;
+            }
+
+            if (presentType == ScorePresentType.Gameplay && databasedScore.ScoreInfo.OnlineID <= 0)
+            {
+                var scoreInfo = databasedScore.ScoreInfo;
+                var replayMods = scoreInfo.Ruleset.CreateInstance().ResolveLocalConfiguredMods(scoreInfo.APIMods);
+                if (SpecialConfig.Get<bool>(SpecialSetting.AllowOutOfRangeModSettings))
+                    scoreInfo.Mods = replayMods;
+                else if (replayMods.Any(UnrestrictedModSettings.IsOutsideRange))
+                {
+                    Notify(new SimpleNotification { Text = "Enable Allow out-of-range mod settings in Specials to play this replay with its original settings." });
+                    return;
+                }
             }
 
             var databasedBeatmap = databasedScore.ScoreInfo.BeatmapInfo;

@@ -221,7 +221,8 @@ namespace osu.Game.Rulesets.Mods
 
                 // TODO: special case for handling number types
 
-                BindableValueAccessor.SetValue(targetSetting, BindableValueAccessor.GetValue(sourceSetting));
+                if (!UnrestrictedModSettings.TryCopy(targetSetting, sourceSetting))
+                    BindableValueAccessor.SetValue(targetSetting, BindableValueAccessor.GetValue(sourceSetting));
             }
         }
 
@@ -238,6 +239,11 @@ namespace osu.Game.Rulesets.Mods
         {
             if (source is IBindable sourceBindable)
             {
+                if (UnrestrictedModSettings.TryCopy(target, sourceBindable))
+                    return;
+
+                UnrestrictedModSettings.Restore(target);
+
                 // copy including transfer of default values.
                 target.BindTo(sourceBindable);
                 target.UnbindFrom(sourceBindable);

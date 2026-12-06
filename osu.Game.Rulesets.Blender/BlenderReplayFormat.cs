@@ -137,7 +137,7 @@ namespace osu.Game.Rulesets.Blender
             foreach (var configured in header.Mods)
             {
                 if (configured == null || configured.Settings == null || !ids.Add(configured.Acronym)
-                    || !configured.TryCreateMod(ruleset, out var mod) || !mod.HasImplementation)
+                    || !configured.TryCreateMod(ruleset, out var mod, allowOutOfRange: true) || !mod.HasImplementation)
                     throw new InvalidDataException("Invalid mod in Blender replay.");
 
                 mods.Add(mod);

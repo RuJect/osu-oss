@@ -42,6 +42,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 // restore in-memory defaults; the config file is recreated on next persist.
                 config.GetBindable<bool>(SpecialSetting.ShowDevBuildBanner).Value = false;
                 config.GetBindable<bool>(SpecialSetting.AllowIncompatibleMods).Value = false;
+                config.GetBindable<bool>(SpecialSetting.AllowOutOfRangeModSettings).Value = false;
                 config.GetBindable<bool>(SpecialSetting.ShowSystemMods).Value = false;
                 config.GetBindable<bool>(SpecialSetting.EnableBlender).Value = true;
                 config.GetBindable<bool>(SpecialSetting.ShowFavouriteBeatmapsDownloadButton).Value = false;

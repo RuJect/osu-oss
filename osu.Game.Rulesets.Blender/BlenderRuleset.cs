@@ -46,6 +46,9 @@ namespace osu.Game.Rulesets.Blender
         public override Mod[] ResolveConfiguredMods(IEnumerable<IConfiguredMod> mods) =>
             BlenderModProvider.BindToLayers(base.ResolveConfiguredMods(mods));
 
+        public override Mod[] ResolveLocalConfiguredMods(IEnumerable<IConfiguredMod> mods) =>
+            BlenderModProvider.BindToLayers(base.ResolveLocalConfiguredMods(mods));
+
         public override RulesetReplayFormat ReplayFormat { get; } = new BlenderReplayFormat();
 
         public override ScoreMultiplierCalculator CreateScoreMultiplierCalculator(ScoreMultiplierContext context) => new BlenderScoreMultiplierCalculator(context);

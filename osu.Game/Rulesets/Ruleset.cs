@@ -262,6 +262,9 @@ namespace osu.Game.Rulesets
         /// </summary>
         public virtual Mod[] ResolveConfiguredMods(IEnumerable<IConfiguredMod> mods) => mods.Select(mod => mod.ToMod(this)).ToArray();
 
+        public virtual Mod[] ResolveLocalConfiguredMods(IEnumerable<IConfiguredMod> mods) =>
+            mods.Select(mod => mod.ToMod(this, allowOutOfRange: true)).ToArray();
+
         /// <summary>
         /// The optional replay format for a ruleset that cannot use the legacy .osr format.
         /// </summary>
