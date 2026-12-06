@@ -50,8 +50,10 @@ namespace osu.Game.Configuration
         public static void Restore(Mod mod)
         {
             foreach (var member in ModUtils.FlattenMod(mod))
-            foreach (var setting in member.SettingsMap.Values)
-                Restore(setting);
+            {
+                foreach (var setting in member.SettingsMap.Values)
+                    Restore(setting);
+            }
         }
 
         public static BindableNumber<T> CreateSliderValue<T>(BindableNumber<T> setting)
