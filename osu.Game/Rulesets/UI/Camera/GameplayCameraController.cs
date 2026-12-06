@@ -4,7 +4,7 @@
 using osu.Game.Graphics.Cursor;
 using osuTK;
 
-namespace osu.Game.Rulesets.Osu.UI.Camera
+namespace osu.Game.Rulesets.UI.Camera
 {
     public class GameplayCameraController
     {

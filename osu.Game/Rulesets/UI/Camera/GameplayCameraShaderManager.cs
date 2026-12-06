@@ -5,7 +5,7 @@ using osu.Framework.Graphics.Rendering;
 using osu.Framework.Graphics.Shaders;
 using osu.Framework.IO.Stores;
 
-namespace osu.Game.Rulesets.Osu.UI.Camera
+namespace osu.Game.Rulesets.UI.Camera
 {
     /// <summary>
     /// Owns the camera shader independently of the shader store inherited by the ruleset's loader.
@@ -15,7 +15,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
         private readonly ShaderManager parent;
 
         public GameplayCameraShaderManager(IRenderer renderer, ShaderManager parent)
-            : base(renderer, new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(OsuRuleset).Assembly), "Resources/Shaders"))
+            : base(renderer, new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(GameplayCameraShaderManager).Assembly), "Resources/Shaders"))
         {
             this.parent = parent;
         }

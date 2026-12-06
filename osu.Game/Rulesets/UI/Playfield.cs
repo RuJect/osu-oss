@@ -229,6 +229,11 @@ namespace osu.Game.Rulesets.UI
         protected virtual GameplayCursorContainer CreateCursor() => null;
 
         /// <summary>
+        /// The screen-space position that the gameplay camera follows, if there is an aiming or movement target.
+        /// </summary>
+        public virtual Vector2? CameraTarget => Cursor?.CameraTarget;
+
+        /// <summary>
         /// Registers a <see cref="Playfield"/> as a nested <see cref="Playfield"/>.
         /// This does not add the <see cref="Playfield"/> to the draw hierarchy.
         /// </summary>

@@ -21,7 +21,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Fisheye distortion",
-                    HintText = "Apply a fisheye lens distortion to the playfield. osu! ruleset only.",
+                    HintText = "Apply a fisheye lens distortion to the playfield and HUD.",
                     Current = config.GetBindable<bool>(SpecialSetting.CameraFisheyeEnabled),
                 }),
                 new SettingsItemV2(new FormSliderBar<float>
@@ -34,7 +34,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Perspective tilt",
-                    HintText = "Tilt the playfield based on cursor position. osu! ruleset only.",
+                    HintText = "Tilt the view based on the cursor or catcher position.",
                     Current = config.GetBindable<bool>(SpecialSetting.CameraTiltEnabled),
                 }),
                 new SettingsItemV2(new FormSliderBar<float>
@@ -47,7 +47,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Follow cursor",
-                    HintText = "Shift the playfield slightly towards the cursor. osu! ruleset only.",
+                    HintText = "Shift the view slightly towards the cursor or catcher.",
                     Current = config.GetBindable<bool>(SpecialSetting.CameraFollowEnabled),
                 }),
                 new SettingsItemV2(new FormCheckBox

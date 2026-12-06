@@ -9,7 +9,7 @@ using osu.Framework.Testing;
 using osu.Game.Configuration;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu.Mods;
-using osu.Game.Rulesets.Osu.UI.Camera;
+using osu.Game.Rulesets.UI.Camera;
 using osu.Game.Rulesets.Osu.UI.Cursor;
 using osu.Game.Tests.Visual;
 using osuTK;

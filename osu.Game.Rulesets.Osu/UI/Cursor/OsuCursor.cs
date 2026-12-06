@@ -10,6 +10,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Graphics.Shapes;
+using osu.Game.Beatmaps;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Rulesets.Objects.Legacy;
@@ -64,6 +65,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         [Resolved(canBeNull: true)]
         private GameplayState state { get; set; }
+
+        [Resolved(canBeNull: true)]
+        private IBeatmap drawableBeatmap { get; set; }
 
         [Resolved]
         private OsuConfigManager config { get; set; }
@@ -142,11 +146,10 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         {
             float scale = userCursorScale.Value * ModScaleAdjust.Value;
 
-            if (autoCursorScale.Value && state != null)
-            {
-                // if we have a beatmap available, let's get its circle size to figure out an automatic cursor scale modifier.
-                scale *= GetScaleForCircleSize(state.Beatmap.Difficulty.CircleSize);
-            }
+            // In a composite ruleset the player beatmap need not have the cursor's layer-specific difficulty.
+            var beatmap = drawableBeatmap ?? state?.Beatmap;
+            if (autoCursorScale.Value && beatmap != null)
+                scale *= GetScaleForCircleSize(beatmap.Difficulty.CircleSize);
 
             return scale;
         }

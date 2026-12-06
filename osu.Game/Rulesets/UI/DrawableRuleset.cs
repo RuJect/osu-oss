@@ -29,6 +29,7 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Objects.Drawables;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.UI.Camera;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play;
 using osu.Game.Screens.Play.HUD;
@@ -523,7 +524,46 @@ namespace osu.Game.Rulesets.UI
         [CanBeNull]
         public abstract GameplayCursorContainer Cursor { get; }
 
-        public virtual Drawable CreateGameplayCursorProxy() => Cursor?.CreateProxy() ?? new Container();
+        /// <summary>
+        /// The playfields represented by this view, in display order.
+        /// </summary>
+        protected virtual IEnumerable<Playfield> GameplayPlayfields
+        {
+            get { yield return Playfield; }
+        }
+
+        /// <summary>
+        /// Source visual for the playfield camera pass. The source remains in the input hierarchy.
+        /// </summary>
+        protected virtual Drawable GameplayCameraContent => Playfield;
+
+        /// <summary>
+        /// Installs the playfield render pass alongside the source visual, not inside it.
+        /// </summary>
+        protected virtual void AddGameplayCameraContent(Drawable content)
+            => Overlays.Add(content.With(d => d.Depth = float.MaxValue));
+
+        private GameplayCamera gameplayCamera;
+
+        public virtual Drawable CreateGameplayCursorProxy()
+        {
+            var playfields = GameplayPlayfields.ToArray();
+            var cursors = playfields.Select(p => p.Cursor).OfType<GameplayCursorContainer>().ToArray();
+            Drawable cursorProxy = cursors.Length == 1
+                ? cursors[0].CreateProxy()
+                : new Container
+                {
+                    RelativeSizeAxes = Axes.Both,
+                    ChildrenEnumerable = cursors.Select(c => c.CreateProxy()),
+                };
+
+            if (playfields.Length == 0)
+                return cursorProxy;
+
+            AddInternal(gameplayCamera = new GameplayCamera(playfields, IsPaused));
+            AddGameplayCameraContent(gameplayCamera.CreateView(GameplayCameraContent.CreateProxy()));
+            return cursors.Length > 0 ? gameplayCamera.CreateView(cursorProxy) : cursorProxy;
+        }
 
         /// <summary>
         /// Creates a visual which renders <paramref name="content"/> through the ruleset's gameplay camera, if supported.
@@ -532,7 +572,7 @@ namespace osu.Game.Rulesets.UI
         /// <param name="content">The content to render through the camera.</param>
         /// <returns>A camera view, or <c>null</c> if the ruleset has no gameplay camera.</returns>
         [CanBeNull]
-        public virtual Drawable CreateGameplayCameraView(Drawable content) => null;
+        public virtual Drawable CreateGameplayCameraView(Drawable content) => gameplayCamera?.CreateView(content.CreateProxy());
 
         /// <summary>
         /// An optional overlay used when resuming gameplay from a paused state.
