@@ -51,6 +51,10 @@ namespace osu.Game.Rulesets.Catch.UI
             this.difficulty = difficulty;
         }
 
+        public override Vector2? CameraTarget => Catcher == null
+            ? null
+            : new Vector2(Catcher.ScreenSpaceDrawQuad.Centre.X, ScreenSpaceDrawQuad.Centre.Y);
+
         protected override GameplayCursorContainer CreateCursor() => new CatchCursorContainer();
 
         [BackgroundDependencyLoader]

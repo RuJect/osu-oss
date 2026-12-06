@@ -12,7 +12,7 @@ using osu.Framework.Graphics.Shaders;
 using osu.Framework.Graphics.Shaders.Types;
 using osuTK;
 
-namespace osu.Game.Rulesets.Osu.UI.Camera
+namespace osu.Game.Rulesets.UI.Camera
 {
     /// <summary>
     /// Transforms only rendered pixels. The source drawable stays in its original input hierarchy.
@@ -24,7 +24,7 @@ namespace osu.Game.Rulesets.Osu.UI.Camera
         private readonly IShader shader;
         private readonly BufferedDrawNodeSharedData buffers = new BufferedDrawNodeSharedData();
         private bool cameraWasEnabled;
-        internal GameplayCameraController Camera => camera;
+        public GameplayCameraController Camera => camera;
 
         IShader ITexturedShaderDrawable.TextureShader => shader;
 

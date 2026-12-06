@@ -2,7 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using NUnit.Framework;
-using osu.Game.Rulesets.Osu.UI.Camera;
+using osu.Game.Rulesets.UI.Camera;
 using osuTK;
 
 namespace osu.Game.Rulesets.Osu.Tests

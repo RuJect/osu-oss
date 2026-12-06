@@ -3,6 +3,7 @@
 
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Cursor;
+using osuTK;
 
 namespace osu.Game.Rulesets.UI
 {
@@ -15,6 +16,19 @@ namespace osu.Game.Rulesets.UI
         /// This holds the true visibility value.
         /// </summary>
         public Visibility LastFrameState;
+
+        /// <summary>
+        /// The logical cursor position in screen space, before any visual camera effects.
+        /// Return null for cursors that only suppress the global cursor.
+        /// </summary>
+        public virtual Vector2? CameraTarget => ActiveCursor?.ScreenSpaceDrawQuad.Centre;
+
+        /// <summary>
+        /// Discards transient visuals when gameplay jumps to another point in time.
+        /// </summary>
+        public virtual void ResetEffects()
+        {
+        }
 
         protected override void Update()
         {

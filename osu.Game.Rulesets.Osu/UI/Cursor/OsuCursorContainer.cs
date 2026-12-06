@@ -76,7 +76,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private readonly HashSet<OsuAction> pressed = new HashSet<OsuAction>();
 
-        public void ResetEffects()
+        public override void ResetEffects()
         {
             pressed.Clear();
             ActiveCursor.ResetEffects();

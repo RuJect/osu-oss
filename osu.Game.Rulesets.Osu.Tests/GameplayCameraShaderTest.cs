@@ -25,7 +25,7 @@ namespace osu.Game.Rulesets.Osu.Tests
             using var framework =
                 new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(Framework.Game).Assembly),
                     "Resources/Shaders");
-            using var ruleset = new NamespacedResourceStore<byte[]>(new OsuRuleset().CreateResourceStore(), "Shaders");
+            using var ruleset = new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(OsuGameBase).Assembly), "Resources/Shaders");
 
             string expand(string name)
             {

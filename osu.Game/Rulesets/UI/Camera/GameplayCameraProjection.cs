@@ -4,7 +4,7 @@
 using System;
 using osuTK;
 
-namespace osu.Game.Rulesets.Osu.UI.Camera
+namespace osu.Game.Rulesets.UI.Camera
 {
     /// <summary>
     /// Pixel projection used by the camera shader, expressed in units of playfield width.
