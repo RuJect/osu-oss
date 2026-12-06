@@ -63,6 +63,16 @@ namespace osu.Game.Graphics.Sprites
             onFontChanged();
         }
 
+        protected override void LoadComplete()
+        {
+            base.LoadComplete();
+
+            if (specialFonts != null)
+                specialFonts.FontsChanged += onFontChanged;
+
+            onFontChanged();
+        }
+
         /// <summary>
         /// Overrides the base family of this text, optionally opting out of the global interface font configuration.
         /// </summary>
@@ -91,6 +101,9 @@ namespace osu.Game.Graphics.Sprites
         {
             if (isDisposing)
             {
+                if (specialFonts != null)
+                    specialFonts.FontsChanged -= onFontChanged;
+
                 separateRoles?.UnbindAll();
 
                 foreach (IBindable<string> binding in fontBindings)

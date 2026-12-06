@@ -872,12 +872,14 @@ namespace osu.Game
 
             Storage fontsStorage = SpecialStorage.GetFonts(Storage);
 
-            var customFonts = new SpecialFontManager(fontsStorage, Fonts);
+            var customFonts = new SpecialFontManager(fontsStorage, Fonts, Host.Renderer);
             SpecialFonts = customFonts;
 
             dependencies.CacheAs(customFonts);
-            RegisterImportHandler(new SpecialFontImporter(fontsStorage, customFonts, Scheduler));
+            var fontImporter = new SpecialFontImporter(fontsStorage, customFonts, Scheduler);
+            RegisterImportHandler(fontImporter);
 
+            fontImporter.ImportInstalledVectorFonts();
             customFonts.Refresh();
         }
 

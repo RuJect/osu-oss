@@ -37,7 +37,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 Note =
                 {
                     Value = new SettingsNote.Data(
-                        "Custom fonts use the BMFont format: a .fnt file plus its PNG texture pages. Drop them onto the game window to import them, or place them in osu-oss/fonts and restart.",
+                        "Import a .ttf, .otf, or BMFont .fnt with its PNG pages. Drop the files onto the game window, or place them in osu-oss/fonts and restart.",
                         SettingsNote.Type.Informational)
                 }
             };

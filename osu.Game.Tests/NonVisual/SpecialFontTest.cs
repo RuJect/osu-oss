@@ -10,14 +10,19 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using osu.Framework.Graphics.Rendering.Dummy;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.IO.Stores;
 using osu.Framework.Platform;
 using osu.Framework.Testing;
+using osu.Framework.Text;
 using osu.Framework.Threading;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Fonts;
 using osu.Game.Tests.Resources;
 using SharpFNT;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace osu.Game.Tests.NonVisual
 {
@@ -36,12 +41,13 @@ namespace osu.Game.Tests.NonVisual
         public void TestTextFntWithDetachedPageIsRegistered()
         {
             using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             writeDefinition(storage, "Test Font.fnt");
             writePage(storage, "Test Font.png");
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             manager.Refresh();
 
             Assert.That(manager.Fonts, Has.Count.EqualTo(1));
@@ -54,13 +60,13 @@ namespace osu.Game.Tests.NonVisual
             Assert.That(manager.IsAvailable(info.Id), Is.True);
             Assert.That(manager.IsAvailable(SpecialFontConfiguration.DEFAULT_FONT), Is.True);
             Assert.That(manager.IsAvailable("missing"), Is.False);
-            Assert.That(manager.GetPreviewFont(info.Id).Family, Is.EqualTo(info.Id));
+            Assert.That(manager.GetPreviewFont(info.Id).Family, Is.EqualTo(info.RenderFamily));
 
             Assert.That(storage.Exists("Test Font_0.png"), Is.True, "page should be copied to the canonical name");
 
             // The framework parses .fnt assets as binary by default, so text-based definitions rely on the
             // manager priming its static cache. Verify the registered stores can actually load the font.
-            IGlyphStore store = getRegisteredStores(fontStore).Single(s => s.FontName == info.Id);
+            IGlyphStore store = getRegisteredStores(fontStore).Single(s => s.FontName == info.RenderFamily);
             store.LoadFontAsync().GetAwaiter().GetResult();
 
             Assert.That(store.Baseline, Is.Not.Null);
@@ -71,11 +77,12 @@ namespace osu.Game.Tests.NonVisual
         public void TestFontWithoutTexturePageIsSkipped()
         {
             using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             writeDefinition(storage, "Broken.fnt");
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             manager.Refresh();
 
             Assert.That(manager.Fonts, Is.Empty);
@@ -86,12 +93,13 @@ namespace osu.Game.Tests.NonVisual
         {
             using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
             using var source = new TemporaryNativeStorage($"osu-font-source-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             writeDefinition(source, "Imported.fnt");
             writePage(source, "Imported.png");
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             var scheduler = new Scheduler();
             var importer = new SpecialFontImporter(storage, manager, scheduler);
 
@@ -108,12 +116,13 @@ namespace osu.Game.Tests.NonVisual
         public void TestRemovedFontDisappearsAfterRefresh()
         {
             using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             writeDefinition(storage, "Test Font.fnt");
             writePage(storage, "Test Font.png");
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             manager.Refresh();
 
             Assert.That(manager.Fonts, Has.Count.EqualTo(1));
@@ -128,15 +137,17 @@ namespace osu.Game.Tests.NonVisual
         public void TestConfigurationResolvesFontRoles()
         {
             using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             writeDefinition(storage, "Test Font.fnt");
             writePage(storage, "Test Font.png");
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             manager.Refresh();
 
-            string id = manager.Fonts.Single().Id;
+            var info = manager.Fonts.Single();
+            string id = info.Id;
 
             var config = new SpecialConfigManager(storage);
 
@@ -146,18 +157,18 @@ namespace osu.Game.Tests.NonVisual
             config.GetBindable<string>(SpecialSetting.FontNumeric).Value = id;
             config.GetBindable<string>(SpecialSetting.FontInter).Value = id;
 
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo(id));
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus-Alternate"), Is.EqualTo(id));
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Venera"), Is.EqualTo(id));
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Inter"), Is.EqualTo(id));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo(info.RenderFamily));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus-Alternate"), Is.EqualTo(info.RenderFamily));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Venera"), Is.EqualTo(info.RenderFamily));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Inter"), Is.EqualTo(info.RenderFamily));
 
             config.GetBindable<bool>(SpecialSetting.FontUseSeparateRoles).Value = false;
             config.GetBindable<string>(SpecialSetting.FontCommon).Value = id;
 
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo(id));
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus-Alternate"), Is.EqualTo(id));
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Venera"), Is.EqualTo(id));
-            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Inter"), Is.EqualTo(id));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo(info.RenderFamily));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus-Alternate"), Is.EqualTo(info.RenderFamily));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Venera"), Is.EqualTo(info.RenderFamily));
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Inter"), Is.EqualTo(info.RenderFamily));
 
             // A font which is no longer available falls back to the built-in family.
             config.GetBindable<string>(SpecialSetting.FontCommon).Value = "osuoss-missing";
@@ -169,6 +180,68 @@ namespace osu.Game.Tests.NonVisual
             config.GetBindable<string>(SpecialSetting.FontCommon).Value = SpecialFontConfiguration.DEFAULT_FONT;
 
             Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo("Torus"));
+        }
+
+        [Test]
+        public void TestAtlasLineHeightNormalisesGlyphMetrics()
+        {
+            using var storage = new TemporaryNativeStorage($"osu-font-scale-{Guid.NewGuid():N}");
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
+            enableTextureCache(fontStore, storage);
+
+            const string atlas = """
+                                 info face="Metric Test" size=72 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=1,1,1,1 spacing=0,0 outline=0
+                                 common lineHeight=72 base=63 scaleW=64 scaleH=72 pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4
+                                 page id=0 file="Metrics_0.png"
+                                 chars count=2
+                                 char id=65 x=0 y=0 width=32 height=65 xoffset=-1 yoffset=-1 xadvance=36 page=0 chnl=15
+                                 char id=1046 x=32 y=0 width=32 height=65 xoffset=-1 yoffset=-1 xadvance=36 page=0 chnl=15
+                                 """;
+            File.WriteAllText(storage.GetFullPath("Metrics.fnt", true), atlas);
+            writeAtlasTexture(storage, new Rgba32(255, 255, 255, 255));
+
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
+            manager.Refresh();
+            var info = manager.Fonts.Single();
+            var builder = new TextBuilder(fontStore, new FontUsage(info.RenderFamily, 16));
+            builder.AddText("AЖ");
+
+            Assert.That(builder.Characters.Select(character => character.Character), Is.EqualTo("AЖ".ToCharArray()));
+            Assert.That(builder.LineBaseHeight, Is.EqualTo(14).Within(0.001f));
+            Assert.That(builder.Characters[0].DrawRectangle.Height, Is.EqualTo(65 * 16f / 72).Within(0.001f));
+            Assert.That(builder.Bounds.Y, Is.EqualTo(16).Within(0.001f));
+
+            manager.Refresh();
+            Assert.That(manager.Fonts.Single().RenderFamily, Is.EqualTo(info.RenderFamily), "unchanged assets should keep the cached glyphs");
+
+            writeAtlasTexture(storage, new Rgba32(245, 245, 245, 245));
+            manager.Refresh();
+            var atlasChanged = manager.Fonts.Single();
+            Assert.That(atlasChanged.Id, Is.EqualTo(info.Id));
+            Assert.That(atlasChanged.RenderFamily, Is.Not.EqualTo(info.RenderFamily));
+
+            File.WriteAllText(storage.GetFullPath("Metrics.fnt"), atlas.Replace("lineHeight=72", "lineHeight=100", StringComparison.Ordinal));
+            manager.Refresh();
+            var metricsChanged = manager.Fonts.Single();
+            Assert.That(metricsChanged.Id, Is.EqualTo(info.Id));
+            Assert.That(metricsChanged.RenderFamily, Is.Not.EqualTo(atlasChanged.RenderFamily));
+            var changed = new TextBuilder(fontStore, new FontUsage(metricsChanged.RenderFamily, 16));
+            changed.AddText("A");
+            Assert.That(changed.LineBaseHeight, Is.EqualTo(10.08f).Within(0.001f));
+        }
+
+        private static void enableTextureCache(FontStore fonts, Storage storage)
+        {
+            var cacheStorage = typeof(FontStore).GetField("cacheStorage", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            cacheStorage.SetValue(fonts, storage);
+        }
+
+        private static void writeAtlasTexture(Storage storage, Rgba32 colour)
+        {
+            using var image = new Image<Rgba32>(64, 72, colour);
+            using var stream = storage.CreateFileSafely("Metrics_0.png");
+            image.SaveAsPng(stream);
         }
 
         private static void writeDefinition(Storage storage, string filename)
@@ -231,8 +304,10 @@ namespace osu.Game.Tests.NonVisual
 
         private static IGlyphStore[] getRegisteredStores(FontStore store)
         {
-            var field = typeof(FontStore).GetField("glyphStores", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            return ((IEnumerable)field.GetValue(store)!).Cast<IGlyphStore>().ToArray();
+            var nested = typeof(FontStore).GetField("nestedFontStores", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var glyphs = typeof(FontStore).GetField("glyphStores", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            return ((IEnumerable)nested.GetValue(store)!).OfType<FontStore>()
+                                                        .SelectMany(child => ((IEnumerable)glyphs.GetValue(child)!).Cast<IGlyphStore>()).ToArray();
         }
 
         private static void writePage(Storage storage, string filename)

@@ -39,10 +39,7 @@ namespace osu.Game.Graphics.Fonts
 
             // If the selected font disappeared (deleted file / failed to parse), fall back to the built-in family
             // instead of leaving text on an unresolvable family name.
-            if (fonts == null || !fonts.IsAvailable(selected))
-                return originalFamily;
-
-            return selected;
+            return fonts?.Get(selected)?.RenderFamily ?? originalFamily;
         }
     }
 }
