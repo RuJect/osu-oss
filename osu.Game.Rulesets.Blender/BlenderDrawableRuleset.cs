@@ -79,6 +79,18 @@ namespace osu.Game.Rulesets.Blender
 
         protected override Playfield CreatePlayfield() => new BlenderPlayfield();
 
+        protected override IEnumerable<Playfield> GameplayPlayfields => childRulesets.Select(child => child.Playfield);
+
+        protected override Drawable GameplayCameraContent => Overlays;
+
+        protected override void AddGameplayCameraContent(Drawable content)
+        {
+            // Proxy the complete layer stack once. Keep its existing skin, opacity and draw order, and don't
+            // render an individual camera pass inside each layer or recurse into the proxied overlay.
+            content.Depth = float.MaxValue;
+            AddInternal(content);
+        }
+
         public override void Attach(InputCountController inputCountController)
         {
             // The composite input manager has no actions of its own, so collect the key counters from every layer.

@@ -20,10 +20,13 @@ using osu.Game.Rulesets.Osu.Mods;
 using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Rulesets.Osu.Skinning.Legacy;
 using osu.Game.Rulesets.Osu.UI;
+using osu.Game.Rulesets.Osu.UI.Cursor;
 using osu.Game.Rulesets.UI;
+using osu.Game.Rulesets.UI.Camera;
 using osu.Game.Screens.Play;
 using osu.Game.Screens.Play.HUD;
 using osu.Game.Skinning;
+using osuTK;
 
 namespace osu.Game.Tests.Visual.Gameplay
 {
@@ -53,6 +56,51 @@ namespace osu.Game.Tests.Visual.Gameplay
                 new HitCircle { StartTime = 4000, Position = OsuPlayfield.BASE_SIZE / 2 },
             },
         };
+
+        [Test]
+        public void TestCameraCompositesLayersCursorAndHud()
+        {
+            AddStep("load two layers with camera disabled", () =>
+            {
+                specialConfig.SetValue(SpecialSetting.CameraFollowEnabled, false);
+                specialConfig.SetValue(SpecialSetting.CameraTiltEnabled, false);
+                specialConfig.SetValue(SpecialSetting.CameraFisheyeEnabled, false);
+                LoadPlayer(createCameraTestMods());
+            });
+            AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+
+            var getPasses = () => Player.ChildrenOfType<GameplayCameraPass>().ToArray();
+            AddAssert("exactly three passes: layer stack, cursor and HUD", () => getPasses().Length == 3);
+            AddAssert("all passes use the same flat camera", () => getPasses().All(p => !p.Camera.Enabled && ReferenceEquals(p.Camera, getPasses()[0].Camera)));
+            AddAssert("the layer stack and gameplay cursor are proxied", () =>
+                Player.DrawableRuleset.Overlays.HasProxy && Player.ChildrenOfType<OsuCursorContainer>().Single().HasProxy);
+
+            AddStep("enable camera and move the pointer", () =>
+            {
+                specialConfig.SetValue(SpecialSetting.CameraFollowEnabled, true);
+                specialConfig.SetValue(SpecialSetting.CameraTiltEnabled, true);
+                specialConfig.SetValue(SpecialSetting.CameraFisheyeEnabled, true);
+                var field = Player.ChildrenOfType<OsuPlayfield>().Single();
+                InputManager.MoveMouseTo(field.ToScreenSpace(new Vector2(430, 290)));
+            });
+            AddUntilStep("camera follows the osu! layer's pointer", () => getPasses()[0].Camera.Follow.LengthSquared > 0.0001f);
+            AddAssert("the HUD and cursor use the same projection", () => getPasses().All(p => p.Camera.Fisheye > 0 &&
+                p.ScreenSpaceDrawQuad.AABBFloat.Equals(getPasses()[0].ScreenSpaceDrawQuad.AABBFloat)));
+
+            AddStep("disable camera", () =>
+            {
+                specialConfig.SetValue(SpecialSetting.CameraFollowEnabled, false);
+                specialConfig.SetValue(SpecialSetting.CameraTiltEnabled, false);
+                specialConfig.SetValue(SpecialSetting.CameraFisheyeEnabled, false);
+            });
+            AddUntilStep("all layers return to flat rendering", () => getPasses().All(p => !p.Camera.Enabled));
+        }
+
+        private static Mod[] createCameraTestMods() => BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
+        {
+            new BlenderLayer(new ManiaRuleset().RulesetInfo, Array.Empty<Mod>()),
+            new BlenderLayer(new OsuRuleset().RulesetInfo, new Mod[] { new OsuModHardRock() }, 0.5f),
+        }));
 
         [TestCase(0f)]
         [TestCase(0.5f)]
