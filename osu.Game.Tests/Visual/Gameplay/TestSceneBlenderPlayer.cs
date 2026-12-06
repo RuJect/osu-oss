@@ -96,6 +96,32 @@ namespace osu.Game.Tests.Visual.Gameplay
             AddUntilStep("all layers return to flat rendering", () => getPasses().All(p => !p.Camera.Enabled));
         }
 
+        [Test]
+        public void TestAutomaticCursorScaleUsesTheLayerDifficulty()
+        {
+            AddStep("load mix with Hard Rock on the osu! layer", () =>
+            {
+                LocalConfig.SetValue(OsuSetting.AutoCursorSize, true);
+                LocalConfig.SetValue(OsuSetting.GameplayCursorSize, 1f);
+                LoadPlayer(createCameraTestMods());
+            });
+            AddUntilStep("player loaded", () => Player.IsLoaded && Player.Alpha == 1);
+
+            var getOsu = () => Player.ChildrenOfType<DrawableOsuRuleset>().Single();
+            var getScale = () => ((OsuCursorContainer)getOsu().Cursor).ActiveCursor.CursorScale.Value;
+            AddAssert("Hard Rock only changes the layer circle size", () =>
+                getOsu().Beatmap.Difficulty.CircleSize != Player.GameplayState.Beatmap.Difficulty.CircleSize);
+            AddAssert("cursor is scaled using the layer circle size", () => getScale(),
+                () => Is.EqualTo(OsuCursor.GetScaleForCircleSize(getOsu().Beatmap.Difficulty.CircleSize)).Within(0.0001f));
+
+            AddStep("disable automatic scale and set a custom size", () =>
+            {
+                LocalConfig.SetValue(OsuSetting.AutoCursorSize, false);
+                LocalConfig.SetValue(OsuSetting.GameplayCursorSize, 1.5f);
+            });
+            AddUntilStep("cursor uses the custom size live", () => Math.Abs(getScale() - 1.5f) < 0.0001f);
+        }
+
         private static Mod[] createCameraTestMods() => BlenderModProvider.CreateMods(new BlenderConfiguration(new[]
         {
             new BlenderLayer(new ManiaRuleset().RulesetInfo, Array.Empty<Mod>()),
