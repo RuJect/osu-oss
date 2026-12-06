@@ -46,6 +46,11 @@ namespace osu.Game.Rulesets.UI
 
         private IGameplayClock? parentGameplayClock;
 
+        // A deliberate seek on a parent clock (e.g. skipping a break in osu!blender) must also reach
+        // nested rulesets. Keep their local playback settings intact when the parent resumes stability.
+        private bool requiresFrameStablePlayback => FrameStablePlayback
+                                                    && (parentGameplayClock is not FrameStabilityContainer parent || parent.requiresFrameStablePlayback);
+
         /// <summary>
         /// A clock which is used as reference for time, rate and running state.
         /// </summary>
@@ -144,7 +149,7 @@ namespace osu.Game.Rulesets.UI
 
             double proposedTime = referenceClock.CurrentTime;
 
-            if (FrameStablePlayback)
+            if (requiresFrameStablePlayback)
                 // if we require frame stability, the proposed time will be adjusted to move at most one known
                 // frame interval in the current direction.
                 applyFrameStability(ref proposedTime);
@@ -158,7 +163,7 @@ namespace osu.Game.Rulesets.UI
             }
 
             // TODO: replace IsDebugBuild with a framework flag which asserts we are in a test scene, interactively or otherwise.
-            bool allowReferenceClockSeeks = hasReplayAttached || DebugUtils.IsNUnitRunning || DebugUtils.IsDebugBuild || !FrameStablePlayback;
+            bool allowReferenceClockSeeks = hasReplayAttached || DebugUtils.IsNUnitRunning || DebugUtils.IsDebugBuild || !requiresFrameStablePlayback;
 
             // This is a hotfix for ongoing bass issues we are trying to resolve (see https://www.un4seen.com/forum/?topic=20482.msg145474#msg145474)
             //
@@ -219,7 +224,7 @@ namespace osu.Game.Rulesets.UI
 
             double? newTime;
 
-            if (FrameStablePlayback)
+            if (requiresFrameStablePlayback)
             {
                 // when stability is turned on, we shouldn't execute for time values the replay is unable to satisfy.
                 newTime = ReplayInputHandler.SetFrameFromTime(proposedTime);
