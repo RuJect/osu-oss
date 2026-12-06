@@ -34,7 +34,10 @@ namespace osu.Game.Skinning
         protected readonly IBeatmap Beatmap;
 
         [CanBeNull]
-        private readonly ISkin beatmapSkin;
+        protected ISkin BeatmapSkin { get; set; }
+
+        [CanBeNull]
+        protected virtual Skin SelectedSkinOverride => null;
 
         /// <remarks>
         /// This container already re-exposes all parent <see cref="ISkinSource"/> sources in a ruleset-usable form.
@@ -51,13 +54,13 @@ namespace osu.Game.Skinning
         {
             Ruleset = ruleset;
             Beatmap = beatmap;
-            this.beatmapSkin = beatmapSkin;
+            BeatmapSkin = beatmapSkin;
         }
 
         [BackgroundDependencyLoader]
         private void load(SkinManager skinManager)
         {
-            InternalChild = new BeatmapSkinProvidingContainer(GetRulesetTransformedSkin(beatmapSkin), GetRulesetTransformedSkin(skinManager.DefaultClassicSkin))
+            InternalChild = new BeatmapSkinProvidingContainer(GetRulesetTransformedSkin(BeatmapSkin), GetRulesetTransformedSkin(skinManager.DefaultClassicSkin), SelectedSkinOverride)
             {
                 Child = Content,
                 BeatmapSkins = BeatmapSkins,

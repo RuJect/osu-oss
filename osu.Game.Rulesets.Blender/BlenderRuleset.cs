@@ -53,6 +53,9 @@ namespace osu.Game.Rulesets.Blender
         public override ISkin? CreateSkinTransformer(ISkin skin, IBeatmap beatmap) =>
             skin is LegacySkin ? new BlenderLegacySkinTransformer(skin) : null;
 
-        public ModSelectOverlay CreateModSelectOverlay(IRulesetStore rulesets) => new BlenderModOverlay(rulesets);
+        public ModSelectOverlay CreateModSelectOverlay(IRulesetStore rulesets) => new BlenderModOverlay(rulesets)
+        {
+            ShowPresets = true,
+        };
     }
 }

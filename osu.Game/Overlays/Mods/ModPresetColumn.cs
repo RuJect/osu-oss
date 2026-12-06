@@ -72,6 +72,10 @@ namespace osu.Game.Overlays.Mods
 
         private void asyncLoadPanels(IRealmCollection<ModPreset> presets, ChangeSet? changes)
         {
+            // Realm can deliver an already queued notification after the overlay was disposed.
+            if (IsDisposed)
+                return;
+
             cancellationTokenSource?.Cancel();
 
             bool hasPresets = presets.Any();
@@ -130,9 +134,13 @@ namespace osu.Game.Overlays.Mods
 
         protected override void Dispose(bool isDisposing)
         {
-            base.Dispose(isDisposing);
+            if (isDisposing)
+            {
+                presetSubscription?.Dispose();
+                cancellationTokenSource?.Cancel();
+            }
 
-            presetSubscription?.Dispose();
+            base.Dispose(isDisposing);
         }
     }
 }
