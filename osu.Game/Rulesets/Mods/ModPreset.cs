@@ -8,7 +8,6 @@ using Newtonsoft.Json;
 using osu.Framework.Extensions.ObjectExtensions;
 using osu.Game.Database;
 using osu.Game.Online.API;
-using osu.Game.Scoring;
 using Realms;
 
 namespace osu.Game.Rulesets.Mods
@@ -52,8 +51,7 @@ namespace osu.Game.Rulesets.Mods
                     return Array.Empty<Mod>();
 
                 var apiMods = JsonConvert.DeserializeObject<IEnumerable<APIMod>>(ModsJson);
-                var ruleset = Ruleset.CreateInstance();
-                return apiMods.AsNonNull().Select(mod => mod.ToMod(ruleset)).ToArray();
+                return Ruleset.CreateInstance().ResolveConfiguredMods(apiMods.AsNonNull());
             }
             set
             {
