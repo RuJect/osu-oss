@@ -8,8 +8,7 @@ using osu.Game.API.Scripting;
 namespace osu.Game.API.UI.Scripting
 {
     /// <summary>
-    /// Composition root for the scripting subsystem's user interface. Constructed from
-    /// <c>osu.Desktop/Program.cs</c> around <c>host.Run(game)</c>; wires the
+    /// Composition root for the scripting subsystem's user interface. Wires the
     /// <see cref="ScriptingConsoleOverlay"/> into the game once the runtime has initialised.
     /// </summary>
     public class ScriptingBootstrap : IDisposable
@@ -43,7 +42,7 @@ namespace osu.Game.API.UI.Scripting
                 return;
 
             overlay = new ScriptingConsoleOverlay(manager);
-            overlayRegistration = game.RegisterExternalOverlay(overlay);
+            overlayRegistration = game.RegisterExternalOverlay(overlay, singleDisplay: OperatingSystem.IsAndroid());
             game.ToggleScriptingConsole = toggle;
         }
 

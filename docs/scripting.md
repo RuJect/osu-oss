@@ -8,7 +8,13 @@ Create a script in the editor and run it. This line should appear in the console
 osu.log("Hello from osu!oss " + osu.version);
 ```
 
-To edit scripts outside the client, use **Open scripts folder**. Save files in `osu-oss/scripts` inside the osu! data directory. The client runs `on_launch.js` at startup and `on_exit.js` at shutdown when scripting is enabled. Use the running scripts panel to stop an active script. Disabling scripting stops running scripts.
+To edit scripts outside the desktop client, use **Open scripts folder**. Save files in `osu-oss/scripts` inside the osu! data directory. The client runs `on_launch.js` at startup and `on_exit.js` at shutdown when scripting is enabled. Use the running scripts panel to stop an active script. Disabling scripting stops running scripts.
+
+## Android
+
+JavaScript is off by default. Enable it in **Settings → Special → Scripting**, then tap **Open scripting console**. Use **Keyboard** to show or hide the soft keyboard. Use **Save As** to keep a new script between sessions, and **Run** to execute it.
+
+If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/files/osu-oss/scripts/` (for example via ADB when your device permits it), then tap **Reload** in the console. Scripting is unavailable in Integrity Mode. Third-party plugins are not loaded by the Android client. Android may kill the process without a normal shutdown, so do not rely on `on_exit.js` to save data.
 
 ## Examples
 
