@@ -24,6 +24,7 @@ using osu.Game.Online.Chat;
 using osu.Game.Overlays;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.UI;
 using osuTK.Graphics;
 
 namespace osu.Game.Screens.Select
@@ -265,22 +266,39 @@ namespace osu.Game.Screens.Select
                     return;
                 }
 
+                var currentBeatmap = beatmap.Value;
+                var currentRuleset = ruleset.Value;
+
                 Task.Run(() =>
                 {
-                    // This can take time as it is a synchronous task.
-                    // TODO: We're calling `GetPlayableBeatmap` multiple times every map load at song select.
-                    var playableBeatmap = beatmap.Value.GetPlayableBeatmap(ruleset.Value);
-                    var statistics = playableBeatmap.GetStatistics()
+                    IReadOnlyList<StatisticDifficulty.Data> statistics;
+
+                    try
+                    {
+                        // This can take time as it is a synchronous task.
+                        // TODO: We're calling `GetPlayableBeatmap` multiple times every map load at song select.
+                        var playableBeatmap = currentBeatmap.GetPlayableBeatmap(currentRuleset);
+                        statistics = playableBeatmap.GetStatistics()
                                                     .Select(s => new StatisticDifficulty.Data(s.Name, s.BarDisplayLength ?? 0, s.BarDisplayLength ?? 0, 1, s.Content))
                                                     .ToList();
+                    }
+                    catch (BeatmapInvalidForRulesetException)
+                    {
+                        // Not every ruleset can report counts for the selected beatmap without a specific mod configuration.
+                        statistics = Array.Empty<StatisticDifficulty.Data>();
+                    }
 
                     Schedule(() =>
                     {
                         if (cancellationToken.IsCancellationRequested)
                             return;
 
-                        countStatisticsDisplay.FadeIn(200, Easing.OutQuint);
                         countStatisticsDisplay.Statistics = statistics;
+
+                        if (statistics.Count > 0)
+                            countStatisticsDisplay.FadeIn(200, Easing.OutQuint);
+                        else
+                            countStatisticsDisplay.FadeOut(200, Easing.OutQuint);
                     });
                 }, cancellationToken);
             }

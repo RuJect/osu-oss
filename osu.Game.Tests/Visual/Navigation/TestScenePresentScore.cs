@@ -19,6 +19,7 @@ using osu.Game.Screens.Menu;
 using osu.Game.Screens.Play;
 using osu.Game.Screens.Ranking;
 using osu.Game.Screens.Select;
+using osu.Game.Tests.Resources;
 using FilterControl = osu.Game.Screens.Select.FilterControl;
 
 namespace osu.Game.Tests.Visual.Navigation
@@ -41,6 +42,7 @@ namespace osu.Game.Tests.Visual.Navigation
                         new BeatmapInfo
                         {
                             OnlineID = 1 * 1024,
+                            MD5Hash = Guid.NewGuid().ToString("N"),
                             Metadata = new BeatmapMetadata
                             {
                                 Artist = "SomeArtist",
@@ -53,6 +55,7 @@ namespace osu.Game.Tests.Visual.Navigation
                         new BeatmapInfo
                         {
                             OnlineID = 1 * 2048,
+                            MD5Hash = Guid.NewGuid().ToString("N"),
                             Metadata = new BeatmapMetadata
                             {
                                 Artist = "SomeArtist",
@@ -163,8 +166,8 @@ namespace osu.Game.Tests.Visual.Navigation
             AddStep("enter song select", () => Game.ChildrenOfType<ButtonSystem>().Single().OnSolo?.Invoke());
             AddUntilStep("song select is current", () => Game.ScreenStack.CurrentScreen is SoloSongSelect songSelect && songSelect.CarouselItemsPresented);
 
-            importScore(-1, hash: string.Empty);
-            importScore(3, hash: @"deadbeef");
+            importScore(-1, hash: string.Empty, withReplay: false);
+            importScore(3, hash: @"deadbeef", withReplay: false);
 
             // oftentimes a `PresentScore()` call will be given a `ScoreInfo` which is converted from an online score,
             // in which cases the hash will generally not be available.
@@ -191,19 +194,22 @@ namespace osu.Game.Tests.Visual.Navigation
             AddUntilStep("wait for menu", () => Game.ScreenStack.CurrentScreen is MainMenu);
         }
 
-        private Func<ScoreInfo> importScore(int i, RulesetInfo? ruleset = null, string? hash = null)
+        private Func<ScoreInfo> importScore(int i, RulesetInfo? ruleset = null, string? hash = null, bool withReplay = true)
         {
             ScoreInfo? imported = null;
             AddStep($"import score {i}", () =>
             {
-                imported = Game.ScoreManager.Import(new ScoreInfo
+                var scoreInfo = new ScoreInfo
                 {
                     Hash = hash ?? Guid.NewGuid().ToString(),
                     OnlineID = i,
                     BeatmapInfo = beatmap.Beatmaps.First(),
                     Ruleset = ruleset ?? new OsuRuleset().RulesetInfo,
                     User = new GuestUser(),
-                })!.Value;
+                };
+
+                using var replay = withReplay ? TestResources.CreateTestReplayArchive(scoreInfo) : null;
+                imported = Game.ScoreManager.Import(scoreInfo, replay)!.Value;
             });
 
             AddAssert($"import {i} succeeded", () => imported != null);

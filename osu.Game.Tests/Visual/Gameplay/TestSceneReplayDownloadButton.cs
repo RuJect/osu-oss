@@ -7,6 +7,7 @@ using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Graphics;
 using osu.Game.Online;
+using osu.Game.Online.API;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Extensions;
@@ -179,7 +180,13 @@ namespace osu.Game.Tests.Visual.Gameplay
             AddUntilStep("wait for load", () => downloadButton.IsLoaded);
             checkState(DownloadState.NotDownloaded);
 
-            AddStep("import score", () => imported = scoreManager.Import(getScoreInfo(true)));
+            AddStep("import score with a local replay", () =>
+            {
+                var scoreInfo = getScoreInfo(true);
+                scoreInfo.User = new GuestUser();
+                using var replay = TestResources.CreateTestReplayArchive(scoreInfo);
+                imported = scoreManager.Import(scoreInfo, replay);
+            });
 
             checkState(DownloadState.LocallyAvailable);
             AddAssert("button is enabled", () => downloadButton.ChildrenOfType<DownloadButton>().First().Enabled.Value);

@@ -22,6 +22,7 @@ namespace osu.Game.Tests.Android
             Assembly.Load("osu.Game.Rulesets.Taiko");
             Assembly.Load("osu.Game.Rulesets.Catch");
             Assembly.Load("osu.Game.Rulesets.Mania");
+            Assembly.Load("osu.Game.Rulesets.Blender");
         }
     }
 }

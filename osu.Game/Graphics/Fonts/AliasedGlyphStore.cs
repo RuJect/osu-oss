@@ -44,11 +44,13 @@ namespace osu.Game.Graphics.Fonts
         /// loads in the background as soon as a store is added, and <see cref="SpecialFontManager"/> also waits
         /// for loads to finish, so both paths must share a single task.
         /// </remarks>
-        Task IGlyphStore.LoadFontAsync()
+        public new Task LoadFontAsync()
         {
             lock (loadLock)
                 return loadTask ??= base.LoadFontAsync();
         }
+
+        Task IGlyphStore.LoadFontAsync() => LoadFontAsync();
 
         private string mapName(string name)
         {
