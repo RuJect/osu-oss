@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Game.Beatmaps;
 using osu.Game.Configuration;
 using osu.Game.Database;
@@ -21,9 +22,19 @@ namespace osu.Game.Rulesets.Blender
         {
         }
 
+        protected override Skin? SelectedSkinOverride => preferredSkin;
+
         protected override IReadOnlyDependencyContainer CreateChildDependencies(IReadOnlyDependencyContainer parent)
         {
             skins = parent.Get<SkinManager>();
+
+            // Inherit the working beatmap skin, not the outer provider's already transformed and
+            // flattened sources. The normal beatmap skin options must still gate layer lookups.
+            BeatmapSkin = parent.Get<IBindable<WorkingBeatmap>>().Value.Skin;
+            var config = parent.Get<OsuConfigManager>();
+            config.BindWith(OsuSetting.BeatmapSkins, BeatmapSkins);
+            config.BindWith(OsuSetting.BeatmapColours, BeatmapColours);
+            config.BindWith(OsuSetting.BeatmapHitsounds, BeatmapHitsounds);
             string? preference = parent.Get<SpecialConfigManager>()?.GetRulesetDefault(SpecialSetting.RulesetSkins, Ruleset.ShortName);
 
             if (Guid.TryParse(preference, out var id))
@@ -38,22 +49,9 @@ namespace osu.Game.Rulesets.Blender
             return base.CreateChildDependencies(parent);
         }
 
-        protected override IEnumerable<ISkin> GetParentSkinSources()
-        {
-            foreach (var source in base.GetParentSkinSources())
-            {
-                // Keep the beatmap sources ahead of the layer skin, then replace only the global skin stack.
-                if (preferredSkin != null && ReferenceEquals(GetUnderlyingSkin(source), skins.CurrentSkin.Value))
-                {
-                    foreach (var skin in skins.GetSkinSources(preferredSkin))
-                        yield return skin;
-
-                    yield break;
-                }
-
-                yield return source;
-            }
-        }
+        // A layer's selected skin replaces only the user skin stack. Beatmap sources are
+        // provided by the inner BeatmapSkinProvidingContainer with this layer's transformer.
+        protected override IEnumerable<ISkin> GetParentSkinSources() => preferredSkin != null ? skins.GetSkinSources(preferredSkin) : skins.AllSources;
 
         protected override void Dispose(bool isDisposing)
         {

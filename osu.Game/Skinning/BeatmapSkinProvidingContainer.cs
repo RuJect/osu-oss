@@ -29,14 +29,21 @@ namespace osu.Game.Skinning
 
         private readonly ISkin skin;
         private readonly ISkin? classicFallback;
+        private readonly Skin? selectedSkinOverride;
 
         private Bindable<Skin> currentSkin = null!;
 
         public BeatmapSkinProvidingContainer(ISkin skin, ISkin? classicFallback = null)
+            : this(skin, classicFallback, null)
+        {
+        }
+
+        internal BeatmapSkinProvidingContainer(ISkin skin, ISkin? classicFallback, Skin? selectedSkinOverride)
             : base(skin)
         {
             this.skin = skin;
             this.classicFallback = classicFallback;
+            this.selectedSkinOverride = selectedSkinOverride;
         }
 
         [BackgroundDependencyLoader]
@@ -49,7 +56,7 @@ namespace osu.Game.Skinning
             currentSkin = skins.CurrentSkin.GetBoundCopy();
             currentSkin.BindValueChanged(_ =>
             {
-                bool userSkinIsLegacy = skins.CurrentSkin.Value is LegacySkin;
+                bool userSkinIsLegacy = (selectedSkinOverride ?? skins.CurrentSkin.Value) is LegacySkin;
                 bool beatmapProvidingResources = skin is LegacySkinTransformer legacySkin && legacySkin.IsProvidingLegacyResources;
 
                 // Some beatmaps provide a limited selection of skin elements to add some visual flair.
