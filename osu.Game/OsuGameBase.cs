@@ -867,7 +867,7 @@ namespace osu.Game
 
             Storage fontsStorage = SpecialStorage.GetFonts(Storage);
 
-            var customFonts = new SpecialFontManager(fontsStorage, Fonts);
+            var customFonts = new SpecialFontManager(fontsStorage, Fonts, Host.Renderer);
             SpecialFonts = customFonts;
 
             dependencies.CacheAs(customFonts);

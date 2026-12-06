@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using osu.Framework.Extensions;
+using osu.Framework.Graphics.Rendering;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.IO.Stores;
 using osu.Framework.Logging;
@@ -25,6 +26,8 @@ namespace osu.Game.Graphics.Fonts
     public sealed class SpecialFontManager
     {
         public const string FONT_EXTENSION = ".fnt";
+
+        private const float default_font_scale = 100;
 
         private const string internal_prefix = "osuoss";
 
@@ -55,8 +58,9 @@ namespace osu.Game.Graphics.Fonts
 
         private readonly Storage storage;
         private readonly FontStore fontStore;
+        private readonly IRenderer renderer;
         private readonly ResourceStore<byte[]> resourceStore;
-        private readonly List<AliasedGlyphStore> registeredStores = new List<AliasedGlyphStore>();
+        private readonly Dictionary<string, RegisteredFont> registeredFonts = new Dictionary<string, RegisteredFont>(StringComparer.Ordinal);
         private readonly Dictionary<string, SpecialFontInfo> fonts = new Dictionary<string, SpecialFontInfo>(StringComparer.Ordinal);
 
         /// <summary>
@@ -69,10 +73,11 @@ namespace osu.Game.Graphics.Fonts
         /// </summary>
         public IReadOnlyList<SpecialFontInfo> Fonts { get; private set; } = Array.Empty<SpecialFontInfo>();
 
-        public SpecialFontManager(Storage storage, FontStore fontStore)
+        public SpecialFontManager(Storage storage, FontStore fontStore, IRenderer renderer)
         {
             this.storage = storage;
             this.fontStore = fontStore;
+            this.renderer = renderer;
             resourceStore = new ResourceStore<byte[]>(new StorageBackedResourceStore(storage));
         }
 
@@ -81,10 +86,6 @@ namespace osu.Game.Graphics.Fonts
         /// </summary>
         public void Refresh()
         {
-            foreach (AliasedGlyphStore store in registeredStores)
-                fontStore.RemoveTextureStore(store);
-
-            registeredStores.Clear();
             fonts.Clear();
 
             try
@@ -108,20 +109,8 @@ namespace osu.Game.Graphics.Fonts
                 Logger.Error(ex, "Failed to enumerate the custom font folder.");
             }
 
-            // Ensure fonts are fully parsed before any text can request glyphs. A glyph lookup performed
-            // while the font is still loading is cached as a miss by the framework, which would leave the
-            // custom font invisible until the game is restarted.
-            foreach (AliasedGlyphStore store in registeredStores)
-            {
-                try
-                {
-                    store.LoadFontAsync().GetAwaiter().GetResult();
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error(ex, $"Failed to load custom font '{store.FontName}'.");
-                }
-            }
+            foreach (string removedId in registeredFonts.Keys.Where(id => !fonts.ContainsKey(id)).ToArray())
+                removeRegistration(removedId);
 
             Fonts = fonts.Values.OrderBy(f => f.DisplayName, StringComparer.OrdinalIgnoreCase).ToArray();
             FontsChanged?.Invoke();
@@ -149,10 +138,7 @@ namespace osu.Game.Graphics.Fonts
         /// </summary>
         public FontUsage GetPreviewFont(string? id)
         {
-            if (string.IsNullOrEmpty(id) || id == SpecialFontConfiguration.DEFAULT_FONT || !fonts.ContainsKey(id))
-                return OsuFont.Default;
-
-            return OsuFont.Default.With(family: id);
+            return Get(id) is { } info ? OsuFont.Default.With(family: info.RenderFamily) : OsuFont.Default;
         }
 
         private bool tryRegister(string file, out SpecialFontInfo? info)
@@ -192,12 +178,15 @@ namespace osu.Game.Graphics.Fonts
             }
 
             BitmapFont font;
+            string definitionHash;
 
             using (Stream? stream = storage.GetStream(file))
             {
                 if (stream == null)
                     return false;
 
+                definitionHash = stream.ComputeMD5Hash();
+                stream.Position = 0;
                 font = BitmapFont.FromStream(stream, false);
             }
 
@@ -210,50 +199,72 @@ namespace osu.Game.Graphics.Fonts
 
             int pageNumberWidth = (pageCount - 1).ToString(CultureInfo.InvariantCulture).Length;
 
+            var revision = new StringBuilder(definitionHash);
+
             foreach (int page in font.Pages.Keys.OrderBy(p => p))
             {
                 string canonicalPage = $"{baseName}_{page.ToString(CultureInfo.InvariantCulture).PadLeft(pageNumberWidth, '0')}.png";
 
-                if (storage.Exists(canonicalPage))
-                    continue;
-
-                string? sourcePage = findPageSource(font, page, file, baseName, pageNumberWidth);
-
-                if (sourcePage == null)
+                if (!storage.Exists(canonicalPage))
                 {
-                    Logger.Log($"Skipping custom font '{file}': texture page {page} is missing.", LoggingTarget.Runtime, LogLevel.Error);
-                    return false;
-                }
+                    string? sourcePage = findPageSource(font, page, file, baseName, pageNumberWidth);
 
-                using (Stream? input = storage.GetStream(sourcePage))
-                {
-                    if (input == null)
+                    if (sourcePage == null)
                     {
-                        Logger.Log($"Skipping custom font '{file}': could not read texture page '{sourcePage}'.", LoggingTarget.Runtime, LogLevel.Error);
+                        Logger.Log($"Skipping custom font '{file}': texture page {page} is missing.", LoggingTarget.Runtime, LogLevel.Error);
                         return false;
                     }
 
-                    using (Stream output = storage.CreateFileSafely(canonicalPage))
-                        input.CopyTo(output);
+                    using Stream? input = storage.GetStream(sourcePage);
+                    if (input == null)
+                        return false;
+
+                    using Stream output = storage.CreateFileSafely(canonicalPage);
+                    input.CopyTo(output);
                 }
+
+                using Stream? atlasPage = storage.GetStream(canonicalPage);
+                if (atlasPage == null)
+                    return false;
+
+                revision.Append(atlasPage.ComputeMD5Hash());
             }
 
-            // The framework always tries to parse .fnt assets as binary. Seed its static cache with the
-            // parsed font so text/XML formatted files work without reimplementing the glyph store.
-            if (framework_font_cache != null)
+            // The public ID stays stable for saved settings. The renderer caches glyph lookups
+            // by family, so replacing either the metrics or the atlas needs a new lookup key.
+            string renderFamily = $"{id}-r{revision.ToString().ComputeMD5Hash()}";
+
+            if (registeredFonts.TryGetValue(id, out var previous) && previous.Info.RenderFamily == renderFamily)
             {
-                using (Stream? source = storage.GetStream(file))
-                {
-                    if (source != null)
-                        framework_font_cache[source.ComputeMD5Hash()] = font;
-                }
+                info = previous.Info;
+                return true;
             }
 
+            // The framework parses .fnt as binary. Prime its cache so text/XML definitions also work.
+            if (framework_font_cache != null)
+                framework_font_cache[definitionHash] = font;
+
+            // FontUsage.Size is the line box height. Convert this atlas's pixels to that unit
+            // without touching the common baseline, individual offsets or the page bitmap.
+            float scale = font.Common.LineHeight > 0 ? font.Common.LineHeight : default_font_scale;
+            var scaledStore = new FontStore(renderer, null, scale);
+            fontStore.AddStore(scaledStore);
+
+            try
+            {
+                registerAliases(scaledStore, baseName, renderFamily);
+            }
+            catch
+            {
+                fontStore.RemoveStore(scaledStore);
+                scaledStore.Dispose();
+                throw;
+            }
+
+            removeRegistration(id);
             string displayName = string.IsNullOrWhiteSpace(font.Info?.Face) ? baseName : font.Info.Face.Trim();
-
-            registerAliases(baseName, id);
-
-            info = new SpecialFontInfo(id, displayName, file, pageCount);
+            info = new SpecialFontInfo(id, renderFamily, displayName, file, pageCount);
+            registeredFonts.Add(id, new RegisteredFont(info, scaledStore));
             Logger.Log($"Loaded custom font '{displayName}' ({file}).", LoggingTarget.Runtime, LogLevel.Debug);
             return true;
         }
@@ -297,25 +308,38 @@ namespace osu.Game.Graphics.Fonts
             return null;
         }
 
-        private void registerAliases(string assetName, string id)
+        private void registerAliases(FontStore store, string assetName, string id)
         {
-            addStore(assetName, id);
+            addAlias(store, assetName, id);
 
             foreach (string weight in weights)
             {
-                addStore(assetName, $"{id}-{weight}");
-                addStore(assetName, $"{id}-{weight}Italic");
+                addAlias(store, assetName, $"{id}-{weight}");
+                addAlias(store, assetName, $"{id}-{weight}Italic");
             }
 
-            addStore(assetName, $"{id}-Italic");
+            addAlias(store, assetName, $"{id}-Italic");
         }
 
-        private void addStore(string assetName, string alias)
+        private void addAlias(FontStore store, string assetName, string alias)
         {
-            var store = new AliasedGlyphStore(resourceStore, assetName, alias);
-            fontStore.AddTextureSource(store);
-            registeredStores.Add(store);
+            var glyphs = new AliasedGlyphStore(resourceStore, assetName, alias);
+            store.AddTextureSource(glyphs);
+
+            // The framework queues loads on registration. An early lookup would cache a miss.
+            glyphs.LoadFontAsync().GetAwaiter().GetResult();
         }
+
+        private void removeRegistration(string id)
+        {
+            if (!registeredFonts.Remove(id, out var registration))
+                return;
+
+            fontStore.RemoveStore(registration.Store);
+            registration.Store.Dispose();
+        }
+
+        private record RegisteredFont(SpecialFontInfo Info, FontStore Store);
 
         private static string createId(string baseName)
         {

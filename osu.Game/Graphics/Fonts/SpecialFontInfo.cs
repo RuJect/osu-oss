@@ -9,9 +9,12 @@ namespace osu.Game.Graphics.Fonts
     public sealed class SpecialFontInfo
     {
         /// <summary>
-        /// The internal font family name stored in configuration and passed to the text renderer.
+        /// The stable font ID stored in configuration.
         /// </summary>
         public string Id { get; }
+
+        /// <summary>The renderer family for this version of the font assets.</summary>
+        public string RenderFamily { get; }
 
         /// <summary>
         /// The human-readable name shown in the settings UI.
@@ -28,9 +31,10 @@ namespace osu.Game.Graphics.Fonts
         /// </summary>
         public int PageCount { get; }
 
-        public SpecialFontInfo(string id, string displayName, string fileName, int pageCount)
+        public SpecialFontInfo(string id, string renderFamily, string displayName, string fileName, int pageCount)
         {
             Id = id;
+            RenderFamily = renderFamily;
             DisplayName = displayName;
             FileName = fileName;
             PageCount = pageCount;
