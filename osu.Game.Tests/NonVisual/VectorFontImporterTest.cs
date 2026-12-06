@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using osu.Framework.Graphics.Rendering.Dummy;
 using osu.Framework.IO.Stores;
 using osu.Framework.Testing;
 using osu.Framework.Threading;
@@ -27,7 +28,8 @@ namespace osu.Game.Tests.NonVisual
         {
             using var storage = new TemporaryNativeStorage($"osu-vector-fonts-{Guid.NewGuid():N}");
             using var source = new TemporaryNativeStorage($"osu-vector-source-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             // The fixtures are original synthetic fonts with a space, a Latin triangle and a
             // Cyrillic rectangle extending beneath the baseline; the OTF uses CFF outlines.
@@ -37,7 +39,7 @@ namespace osu.Game.Tests.NonVisual
             using (var output = File.Create(inputPath))
                 fixture.CopyTo(output);
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             var scheduler = new Scheduler();
             var importer = new SpecialFontImporter(storage, manager, scheduler);
 
@@ -92,12 +94,13 @@ namespace osu.Game.Tests.NonVisual
         {
             using var storage = new TemporaryNativeStorage($"osu-invalid-vector-{Guid.NewGuid():N}");
             using var source = new TemporaryNativeStorage($"osu-invalid-source-{Guid.NewGuid():N}");
-            using var fontStore = new FontStore(null!, null, 100);
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
 
             string inputPath = source.GetFullPath("broken.otf");
             File.WriteAllBytes(inputPath, "OTTO\0\0\0\0\0\0\0\0"u8.ToArray());
 
-            var manager = new SpecialFontManager(storage, fontStore);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
             var scheduler = new Scheduler();
             await new SpecialFontImporter(storage, manager, scheduler).Import(inputPath);
             scheduler.Update();

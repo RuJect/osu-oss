@@ -871,8 +871,10 @@ namespace osu.Game
             SpecialFonts = customFonts;
 
             dependencies.CacheAs(customFonts);
-            RegisterImportHandler(new SpecialFontImporter(fontsStorage, customFonts, Scheduler));
+            var fontImporter = new SpecialFontImporter(fontsStorage, customFonts, Scheduler);
+            RegisterImportHandler(fontImporter);
 
+            fontImporter.ImportInstalledVectorFonts();
             customFonts.Refresh();
         }
 
