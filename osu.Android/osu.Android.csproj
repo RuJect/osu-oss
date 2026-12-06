@@ -17,6 +17,13 @@
     <ProjectReference Include="..\osu.Game\osu.Game.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="4.159.0" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.Maui.Essentials" Version="8.0.3" />
   </ItemGroup>
+  <ItemGroup Condition="'$(PkgSkiaSharp_NativeAssets_Android)' != ''">
+    <AndroidAsset Include="$(PkgSkiaSharp_NativeAssets_Android)/LICENSE.txt" Link="Assets/ThirdParty/SkiaSharp/LICENSE.txt" />
+    <AndroidAsset Include="$(PkgSkiaSharp_NativeAssets_Android)/THIRD-PARTY-NOTICES.txt" Link="Assets/ThirdParty/SkiaSharp/THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+
 </Project>

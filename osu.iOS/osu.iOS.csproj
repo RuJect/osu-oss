@@ -19,6 +19,8 @@
     <ProjectReference Include="..\osu.Game.Rulesets.Taiko\osu.Game.Rulesets.Taiko.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.iOS" Version="4.159.0" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.Maui.Essentials" Version="8.0.3" />
   </ItemGroup>
   <ItemGroup>
@@ -36,4 +38,9 @@
                                  &amp;&amp; /usr/libexec/PlistBuddy -c 'Set :$(OsuVersionKey) $(Version)' '$(PlistFilePath)') \
                                  || /usr/libexec/PlistBuddy -c 'Add :$(OsuVersionKey) string $(Version)' '$(PlistFilePath)'&quot;"/>
   </Target>
+  <ItemGroup Condition="'$(PkgSkiaSharp_NativeAssets_iOS)' != ''">
+    <BundleResource Include="$(PkgSkiaSharp_NativeAssets_iOS)/LICENSE.txt" LogicalName="ThirdParty/SkiaSharp/LICENSE.txt" />
+    <BundleResource Include="$(PkgSkiaSharp_NativeAssets_iOS)/THIRD-PARTY-NOTICES.txt" LogicalName="ThirdParty/SkiaSharp/THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+
 </Project>

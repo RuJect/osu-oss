@@ -1,4 +1,4 @@
-// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
@@ -15,7 +15,7 @@ using SharpFNT;
 namespace osu.Game.Graphics.Fonts
 {
     /// <summary>
-    /// Imports user-dropped BMFont files (<c>.fnt</c> plus their PNG texture pages) into the custom font folder.
+    /// Imports user-dropped BMFont files and rasterizes TrueType/OpenType files into the custom font folder.
     /// </summary>
     public sealed class SpecialFontImporter : ICanAcceptFiles
     {
@@ -23,7 +23,9 @@ namespace osu.Game.Graphics.Fonts
         private readonly SpecialFontManager fonts;
         private readonly Scheduler scheduler;
 
-        public IEnumerable<string> HandledExtensions => new[] { SpecialFontManager.FONT_EXTENSION };
+        private static readonly string[] supported_extensions = { SpecialFontManager.FONT_EXTENSION, ".ttf", ".otf" };
+
+        public IEnumerable<string> HandledExtensions => supported_extensions;
 
         public SpecialFontImporter(Storage storage, SpecialFontManager fonts, Scheduler scheduler)
         {
@@ -42,8 +44,7 @@ namespace osu.Game.Graphics.Fonts
                     {
                         foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
                         {
-                            if (string.Equals(Path.GetExtension(file), SpecialFontManager.FONT_EXTENSION, StringComparison.OrdinalIgnoreCase))
-                                importFile(file);
+                            importFile(file);
                         }
                     }
                     catch (Exception ex)
@@ -61,13 +62,42 @@ namespace osu.Game.Graphics.Fonts
 
         public Task Import(ImportTask[] tasks, ImportParameters parameters = default) => Import(tasks.Select(task => task.Path).ToArray());
 
+        /// <summary>
+        /// Converts vector fonts copied directly to the custom font directory. The caller refreshes
+        /// the font list after conversion; already imported unchanged files reuse their atlas.
+        /// </summary>
+        internal void ImportInstalledVectorFonts()
+        {
+            try
+            {
+                foreach (string file in storage.GetFiles(string.Empty, "*"))
+                {
+                    string extension = Path.GetExtension(file);
+                    if (string.Equals(extension, ".ttf", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(extension, ".otf", StringComparison.OrdinalIgnoreCase))
+                        importFile(storage.GetFullPath(file));
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Failed to enumerate installed vector fonts.");
+            }
+        }
+
         private void importFile(string path)
         {
-            if (!File.Exists(path) || !string.Equals(Path.GetExtension(path), SpecialFontManager.FONT_EXTENSION, StringComparison.OrdinalIgnoreCase))
+            string extension = Path.GetExtension(path);
+            if (!supported_extensions.Contains(extension, StringComparer.OrdinalIgnoreCase) || !File.Exists(path))
                 return;
 
             try
             {
+                if (!string.Equals(extension, SpecialFontManager.FONT_EXTENSION, StringComparison.OrdinalIgnoreCase))
+                {
+                    VectorFontRasterizer.Import(path, storage);
+                    return;
+                }
+
                 BitmapFont font = BitmapFont.FromFile(path);
 
                 int pageCount = font.Pages.Count;
