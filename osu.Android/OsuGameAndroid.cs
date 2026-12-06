@@ -11,6 +11,10 @@ using osu.Framework.Development;
 using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Platform;
 using osu.Game;
+using osu.Game.API.Plugins;
+using osu.Game.API.Server;
+using osu.Game.API.UI.Scripting;
+using osu.Game.IO;
 using osu.Game.Performance;
 using osu.Game.Screens;
 using osu.Game.Updater;
@@ -28,6 +32,8 @@ namespace osu.Android
         private readonly HighPerformanceSessionManager highPerformanceSessionManager = new HighPerformanceSessionManager();
 
         private readonly PackageInfo packageInfo;
+        private PluginBootstrap? scriptHost;
+        private ScriptingBootstrap? scripting;
 
         public override Vector2 ScalingContainerTargetDrawSize => new Vector2(1024, 1024 * DrawHeight / DrawWidth);
 
@@ -51,6 +57,14 @@ namespace osu.Android
         protected override void LoadComplete()
         {
             base.LoadComplete();
+
+            if (!IntegrityModeActive && !ServerBootstrap.RequiresIntegrityMode(SpecialStorage.GetRoot(Storage)))
+            {
+                Events.Scheduler = Host.UpdateThread.Scheduler;
+                scriptHost = new PluginBootstrap(this, Host, Events, discoverExternalPlugins: false);
+                scripting = new ScriptingBootstrap(this, scriptHost);
+            }
+
             UserPlayingState.BindValueChanged(_ => updateOrientation());
         }
 
@@ -86,6 +100,18 @@ namespace osu.Android
         {
             base.SetHost(host);
             host.Window.CursorState |= CursorState.Hidden;
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            if (isDisposing)
+            {
+                scriptHost?.Shutdown();
+                scripting?.Dispose();
+                scriptHost?.Dispose();
+            }
+
+            base.Dispose(isDisposing);
         }
 
         protected override UpdateManager CreateUpdateManager() => new MobileUpdateNotifier();

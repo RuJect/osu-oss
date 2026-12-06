@@ -30,6 +30,11 @@ namespace osu.Game.Configuration
         /// </summary>
         public static bool ForkDefaultsEnabled => !isTruthy(Environment.GetEnvironmentVariable(DISABLE_FORK_DEFAULTS_ENV));
 
+        // Older Android APKs wrote the desktop defaults even though the runtime was not available.
+        // Do not interpret previously saved values as consent to run scripts or allow CLR access.
+        public static SpecialSetting ScriptingEnabledSetting => OperatingSystem.IsAndroid() ? SpecialSetting.AndroidScriptingEnabled : SpecialSetting.ScriptingEnabled;
+        public static SpecialSetting AllowClrAccessSetting => OperatingSystem.IsAndroid() ? SpecialSetting.AndroidAllowClrAccess : SpecialSetting.AllowClrAccess;
+
         protected override string Filename => SpecialStorage.CONFIG_FILENAME;
 
         public SpecialConfigManager(Storage storage)
@@ -99,6 +104,8 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.AggressiveTinting, forkDefaults);
             SetDefault(SpecialSetting.ScriptingEnabled, forkDefaults);
             SetDefault(SpecialSetting.AllowClrAccess, forkDefaults);
+            SetDefault(SpecialSetting.AndroidScriptingEnabled, false);
+            SetDefault(SpecialSetting.AndroidAllowClrAccess, false);
             SetDefault(SpecialSetting.IntegrityMode, false);
             SetDefault(SpecialSetting.UseSkinModIcons, forkDefaults);
             SetDefault(SpecialSetting.ShowBeatmapSkinDownloadButton, forkDefaults);
@@ -162,8 +169,8 @@ namespace osu.Game.Configuration
                 GetBindable<bool>(SpecialSetting.UseSkinCursor).Value = false;
                 GetBindable<bool>(SpecialSetting.ThemeGlassEffects).Value = false;
                 GetBindable<bool>(SpecialSetting.AggressiveTinting).Value = false;
-                GetBindable<bool>(SpecialSetting.ScriptingEnabled).Value = false;
-                GetBindable<bool>(SpecialSetting.AllowClrAccess).Value = false;
+                GetBindable<bool>(ScriptingEnabledSetting).Value = false;
+                GetBindable<bool>(AllowClrAccessSetting).Value = false;
                 GetBindable<bool>(SpecialSetting.UseSkinModIcons).Value = false;
                 GetBindable<bool>(SpecialSetting.ShowBeatmapSkinDownloadButton).Value = false;
                 GetBindable<bool>(SpecialSetting.UseAdjustedStarRatingForSorting).Value = false;
@@ -324,6 +331,8 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether scripts may access arbitrary .NET types via the CLR bridge.</summary>
         AllowClrAccess,
+        AndroidScriptingEnabled,
+        AndroidAllowClrAccess,
 
         /// <summary>
         /// Whether the game should start in Integrity Mode, which disables plugins and the

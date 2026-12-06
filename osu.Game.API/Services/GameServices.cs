@@ -37,7 +37,7 @@ namespace osu.Game.API.Services
 
         public INotificationOverlay Notifications { get; }
 
-        public IServerRegistry Servers { get; }
+        public IServerRegistry? Servers { get; }
 
         public Func<InputManager?> InputManager { get; }
 
@@ -45,7 +45,7 @@ namespace osu.Game.API.Services
 
         public GameServices(OsuGame game, GameHost host, OutputLog output, Storage storage, Storage scriptsStorage,
                             MusicController music, OsuConfigManager config, INotificationOverlay notifications,
-                            IServerRegistry servers, Func<InputManager?> inputManager,
+                            IServerRegistry? servers, Func<InputManager?> inputManager,
                             CursorTrailEffectRegistry cursorTrailEffects)
         {
             Game = game;
