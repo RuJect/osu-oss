@@ -61,7 +61,7 @@ namespace osu.Game.Tests.NonVisual
             Assert.That(info.DisplayName, Is.EqualTo("Vector Fixture"));
             Assert.That(bitmap.Common.LineHeight, Is.EqualTo(100));
             Assert.That(bitmap.Common.Base, Is.EqualTo(80).Within(1));
-            Assert.That(bitmap.Characters.Keys, Is.EquivalentTo(new[] { (int)' ', (int)'A', (int)'Я' }));
+            Assert.That(bitmap.Characters.Keys, Is.EquivalentTo(new int[] { ' ', 'A', 'Я' }));
             Assert.That(bitmap.Characters[' '].Width, Is.Zero);
             Assert.That(bitmap.Characters[' '].Height, Is.Zero);
             Assert.That(bitmap.Characters[' '].XAdvance, Is.EqualTo(25).Within(1));
