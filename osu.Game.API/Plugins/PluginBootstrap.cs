@@ -41,6 +41,7 @@ namespace osu.Game.API.Plugins
         private readonly OsuGame game;
         private readonly GameHost host;
         private readonly OsuEventBus events;
+        private readonly bool discoverExternalPlugins;
 
         private readonly ConcurrentQueue<PendingPluginLoad> pendingLoads = new ConcurrentQueue<PendingPluginLoad>();
         private readonly Dictionary<string, PluginManifest> discoveredPlugins = new Dictionary<string, PluginManifest>(StringComparer.OrdinalIgnoreCase);
@@ -111,10 +112,16 @@ namespace osu.Game.API.Plugins
         public event Action? PluginsChanged;
 
         public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events)
+            : this(game, host, events, true)
+        {
+        }
+
+        public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events, bool discoverExternalPlugins)
         {
             this.game = game;
             this.host = host;
             this.events = events;
+            this.discoverExternalPlugins = discoverExternalPlugins;
 
             if (game.IsLoaded)
                 initialise();
@@ -142,32 +149,40 @@ namespace osu.Game.API.Plugins
                     game.Dependencies.Get<MusicController>(),
                     game.Dependencies.Get<OsuConfigManager>(),
                     game.Dependencies.Get<INotificationOverlay>(),
-                    game.Dependencies.Get<IServerRegistry>(),
+                    game.Dependencies.Get(typeof(IServerRegistry)) as IServerRegistry,
                     () => input.Value,
                     game.Dependencies.Get<CursorTrailEffectRegistry>());
 
                 specialConfig = game.Dependencies.Get<SpecialConfigManager>();
                 scriptingSettings = new ScriptingSettings();
 
-                scriptingEnabledBindable = specialConfig.GetBindable<bool>(SpecialSetting.ScriptingEnabled);
-                allowClrAccessBindable = specialConfig.GetBindable<bool>(SpecialSetting.AllowClrAccess);
+                scriptingEnabledBindable = specialConfig.GetBindable<bool>(SpecialConfigManager.ScriptingEnabledSetting);
+                allowClrAccessBindable = specialConfig.GetBindable<bool>(SpecialConfigManager.AllowClrAccessSetting);
 
                 scriptingSettings.Update(scriptingEnabledBindable.Value, allowClrAccessBindable.Value);
 
                 scriptingEnabledBindable.BindValueChanged(_ => updateScriptingSettings());
                 allowClrAccessBindable.BindValueChanged(_ => updateScriptingSettings());
 
-                Storage pluginsStorage = SpecialStorage.GetPlugins(storage);
-                pluginSettings = new PluginSettingsStore(pluginsStorage, Services.CreateLogFallback());
-                pluginLoader = new PluginLoader(Services.Output, Services.CreatePluginLogger);
-
                 Host = new PluginHost(events, Services.CreatePluginServices, Services.CreatePluginLogger, createScriptHost, Services.CreatePluginConfigStorage);
-                toggleController = new PluginToggleController(Host, pluginSettings, requestRuntimeLoad);
+
+                Storage? pluginsStorage = discoverExternalPlugins ? SpecialStorage.GetPlugins(storage) : null;
+
+                if (pluginsStorage != null)
+                {
+                    pluginSettings = new PluginSettingsStore(pluginsStorage, Services.CreateLogFallback());
+                    pluginLoader = new PluginLoader(Services.Output, Services.CreatePluginLogger);
+                    toggleController = new PluginToggleController(Host, pluginSettings, requestRuntimeLoad);
+                }
 
                 game.Add(new PluginRuntimeComponent(Host, input, activateNextPlugin));
 
                 loadSystemPlugin(storage);
-                startDiscovery(pluginsStorage);
+
+                if (pluginsStorage != null)
+                    startDiscovery(pluginsStorage);
+                else
+                    discoveryCompleted = true;
             }
             catch (Exception e)
             {

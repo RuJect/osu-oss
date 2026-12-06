@@ -8,6 +8,7 @@ using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
 using osu.Game.API.Services;
+using osu.Game.Configuration;
 using osu.Game.Events;
 using osu.Game.Graphics.Cursor;
 
@@ -91,6 +92,55 @@ namespace osu.Game.Tests.API.Scripting
             host.ApplySettings(settings);
 
             ClassicAssert.IsTrue(logged("plugin js"));
+        }
+
+        [Test]
+        public void TestAndroidSettingsDoNotInheritDesktopOptIn()
+        {
+            using var storage = new TemporaryNativeStorage("android-scripting-config");
+
+            using (var config = new SpecialConfigManager(storage))
+            {
+                config.SetValue(SpecialSetting.ScriptingEnabled, true);
+                config.SetValue(SpecialSetting.AllowClrAccess, true);
+                config.Save();
+            }
+
+            using var reloaded = new SpecialConfigManager(storage);
+            Assert.That(reloaded.Get<bool>(SpecialSetting.AndroidScriptingEnabled), Is.False);
+            Assert.That(reloaded.Get<bool>(SpecialSetting.AndroidAllowClrAccess), Is.False);
+        }
+
+        [Test]
+        public void TestGlobalScriptsRespectOptInAndStopWhenDisabled()
+        {
+            settings.Update(false, false);
+
+            var storage = new ScriptStorage(scriptRoot);
+            storage.Write(ScriptStorage.LAUNCH_SCRIPT, "osu.log('started'); osu.every(100, () => osu.log('tick'));");
+            storage.Write(ScriptStorage.EXIT_SCRIPT, "osu.log('exited');");
+
+            using var context = createContext(createManifest(PluginManifest.SYSTEM_ID, true));
+            using var host = new PluginScriptHost(context, storage, null, true, null, settings);
+
+            host.Start();
+            Assert.That(host.Manager.Runner.Enabled, Is.False);
+            Assert.That(host.Manager.AllowClrAccess, Is.False);
+            Assert.That(logged("started"), Is.False);
+            Assert.That(host.Manager.RunFile(ScriptStorage.LAUNCH_SCRIPT)?.State, Is.EqualTo(ScriptExecutionState.Stopped));
+
+            settings.Update(true, false);
+            host.ApplySettings(settings);
+
+            Assert.That(logged("started"), Is.True);
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            settings.Update(false, false);
+            host.ApplySettings(settings);
+            host.Shutdown();
+
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+            Assert.That(logged("exited"), Is.False);
         }
 
         [Test]

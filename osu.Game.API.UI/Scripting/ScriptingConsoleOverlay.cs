@@ -86,6 +86,17 @@ namespace osu.Game.API.UI.Scripting
                 createButton("Reload", FontAwesome.Solid.Sync, colours.Orange1, colours.Orange2, 104, reload),
             });
 
+            if (OperatingSystem.IsAndroid())
+            {
+                toolbar.Add(createButton("Keyboard", FontAwesome.Solid.Keyboard, colours.Blue1, colours.Blue2, 112, () =>
+                {
+                    if (textInputActive)
+                        stopTextInput();
+                    else
+                        startTextInput();
+                }));
+            }
+
             var toolbarRow = new Container
             {
                 RelativeSizeAxes = Axes.X,
@@ -223,6 +234,13 @@ namespace osu.Game.API.UI.Scripting
         {
             base.PopIn();
 
+            // Do not cover the console with the soft keyboard when opening it on Android.
+            if (!OperatingSystem.IsAndroid())
+                startTextInput();
+        }
+
+        private void startTextInput()
+        {
             if (textInputActive)
                 return;
 
@@ -234,7 +252,19 @@ namespace osu.Game.API.UI.Scripting
         protected override void PopOutComplete()
         {
             base.PopOutComplete();
+            stopTextInput();
+        }
 
+        protected override void Dispose(bool isDisposing)
+        {
+            if (isDisposing)
+                stopTextInput();
+
+            base.Dispose(isDisposing);
+        }
+
+        private void stopTextInput()
+        {
             if (!textInputActive)
                 return;
 
@@ -322,6 +352,27 @@ namespace osu.Game.API.UI.Scripting
 
         private void reload()
         {
+            if (OperatingSystem.IsAndroid())
+            {
+                string? selectedFile = current?.FileName;
+                repository.Refresh();
+
+                var selection = selectedFile == null ? current : repository.Definitions.FirstOrDefault(d => d.FileName == selectedFile);
+                selection ??= repository.Definitions.FirstOrDefault();
+
+                if (selection != null)
+                    select(selection);
+                else
+                {
+                    current = null;
+                    editor.Text = string.Empty;
+                    scriptList.SetSelected(null);
+                    updateStatus();
+                }
+
+                return;
+            }
+
             if (current == null || !current.IsFile)
                 return;
 

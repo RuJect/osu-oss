@@ -25,8 +25,8 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             this.game = game;
 
-            Bindable<bool> scriptingEnabled = config.GetBindable<bool>(SpecialSetting.ScriptingEnabled);
-            Bindable<bool> allowClrAccess = config.GetBindable<bool>(SpecialSetting.AllowClrAccess);
+            Bindable<bool> scriptingEnabled = config.GetBindable<bool>(SpecialConfigManager.ScriptingEnabledSetting);
+            Bindable<bool> allowClrAccess = config.GetBindable<bool>(SpecialConfigManager.AllowClrAccessSetting);
 
             SettingsItemV2 scriptingEnabledItem;
 
