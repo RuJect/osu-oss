@@ -41,13 +41,13 @@ namespace osu.Game.Scoring
         }
 
         public ScoreManager(RulesetStore rulesets, Func<BeatmapManager> beatmaps, Storage storage, RealmAccess realm, IAPIProvider api,
-                            OsuConfigManager? configManager = null)
+                            OsuConfigManager? configManager = null, SpecialConfigManager? specialConfig = null)
             : base(storage, realm)
         {
             this.beatmaps = beatmaps;
             this.configManager = configManager;
 
-            scoreImporter = new ScoreImporter(rulesets, beatmaps, storage, realm, api)
+            scoreImporter = new ScoreImporter(rulesets, beatmaps, storage, realm, api, specialConfig)
             {
                 PostNotification = obj => PostNotification?.Invoke(obj)
             };

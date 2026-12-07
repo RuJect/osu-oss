@@ -13,6 +13,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Extensions;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps;
+using osu.Game.Configuration;
 using osu.Game.Database;
 using osu.Game.IO.Archives;
 using osu.Game.Online.API;
@@ -237,6 +238,39 @@ namespace osu.Game.Tests.Scores.IO
                     };
 
                     Assert.Throws<InvalidOperationException>(() => LoadScoreIntoOsu(osu, toImport));
+                }
+                finally
+                {
+                    host.Exit();
+                }
+            }
+        }
+
+        [Test]
+        public void TestInvalidModCombinationsImportWhenAllowed()
+        {
+            using (HeadlessGameHost host = new CleanRunHeadlessGameHost())
+            {
+                try
+                {
+                    var osu = LoadOsuIntoHost(host, true);
+                    osu.Dependencies.Get<SpecialConfigManager>().SetValue(SpecialSetting.AllowIncompatibleMods, true);
+
+                    var beatmap = BeatmapImportHelper.LoadOszIntoOsu(osu, TestResources.GetQuickTestBeatmapForImport()).GetResultSafely();
+
+                    var toImport = new ScoreInfo
+                    {
+                        User = new APIUser { Username = "Test user" },
+                        BeatmapInfo = beatmap.Beatmaps.First(),
+                        Ruleset = new OsuRuleset().RulesetInfo,
+                        ClientVersion = "12345",
+                        Mods = new Mod[] { new OsuModRelax(), new OsuModAutopilot() },
+                    };
+
+                    var imported = LoadScoreIntoOsu(osu, toImport);
+
+                    ClassicAssert.True(imported.Mods.Any(m => m is OsuModRelax));
+                    ClassicAssert.True(imported.Mods.Any(m => m is OsuModAutopilot));
                 }
                 finally
                 {

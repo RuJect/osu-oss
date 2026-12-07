@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.Beatmaps;
+using osu.Game.Configuration;
 using osu.Game.Database;
 using osu.Game.Extensions;
 using osu.Game.IO.Archives;
@@ -37,13 +38,16 @@ namespace osu.Game.Scoring
         private readonly Func<BeatmapManager> beatmaps;
 
         private readonly IAPIProvider api;
+        private readonly SpecialConfigManager? specialConfig;
 
-        public ScoreImporter(RulesetStore rulesets, Func<BeatmapManager> beatmaps, Storage storage, RealmAccess realm, IAPIProvider api)
+        public ScoreImporter(RulesetStore rulesets, Func<BeatmapManager> beatmaps, Storage storage, RealmAccess realm, IAPIProvider api,
+                             SpecialConfigManager? specialConfig = null)
             : base(storage, realm)
         {
             this.rulesets = rulesets;
             this.beatmaps = beatmaps;
             this.api = api;
+            this.specialConfig = specialConfig;
         }
 
         protected override ScoreInfo? CreateModel(ArchiveReader archive, ImportParameters parameters)
@@ -134,7 +138,8 @@ namespace osu.Game.Scoring
             ArgumentNullException.ThrowIfNull(model.BeatmapInfo);
             ArgumentNullException.ThrowIfNull(model.Ruleset);
 
-            if (!ModUtils.CheckCompatibleSet(model.Mods))
+            // Allow local scores with incompatible mods to be stored when the user has explicitly opted into them.
+            if (specialConfig?.Get<bool>(SpecialSetting.AllowIncompatibleMods) != true && !ModUtils.CheckCompatibleSet(model.Mods))
                 throw new InvalidOperationException(@"The score specifies an incompatible set of mods!");
 
             if (string.IsNullOrEmpty(model.StatisticsJson))
