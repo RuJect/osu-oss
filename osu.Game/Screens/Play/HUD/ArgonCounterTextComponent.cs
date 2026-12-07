@@ -132,7 +132,7 @@ namespace osu.Game.Screens.Play.HUD
             }, true);
         }
 
-        private partial class ArgonCounterSpriteText : OsuSpriteText
+        private partial class ArgonCounterSpriteText : SpriteText
         {
             private readonly Func<char, string> getLookup;
 
@@ -144,7 +144,6 @@ namespace osu.Game.Screens.Play.HUD
             {
                 this.getLookup = getLookup;
 
-                Shadow = false;
                 UseFullGlyphHeight = false;
             }
 

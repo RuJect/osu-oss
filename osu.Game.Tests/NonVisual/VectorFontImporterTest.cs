@@ -7,8 +7,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using osu.Framework.Graphics.Rendering.Dummy;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.IO.Stores;
 using osu.Framework.Testing;
+using osu.Framework.Text;
 using osu.Framework.Threading;
 using osu.Game.Graphics.Fonts;
 using osu.Game.Tests.Resources;
@@ -22,6 +24,7 @@ namespace osu.Game.Tests.NonVisual
     public class VectorFontImporterTest
     {
         [TestCase("ttf", false)]
+        [TestCase("ttf", true)]
         [TestCase("otf", false)]
         [TestCase("otf", true)]
         public async Task TestImportBmpGlyphsFromVectorFace(string extension, bool copyToFontFolder)
@@ -30,6 +33,7 @@ namespace osu.Game.Tests.NonVisual
             using var source = new TemporaryNativeStorage($"osu-vector-source-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
+            SpecialFontTest.EnableTextureCache(fontStore, storage);
 
             // The fixtures are original synthetic fonts with a space, a Latin triangle and a
             // Cyrillic rectangle extending beneath the baseline; the OTF uses CFF outlines.
@@ -75,6 +79,14 @@ namespace osu.Game.Tests.NonVisual
                 var latin = bitmap.Characters['A'];
                 Assert.That(atlas[latin.X + latin.Width / 2, latin.Y + latin.Height / 2].A, Is.GreaterThan(0));
             }
+
+            // Look up textured glyphs through the same aliases and layout path used by UI text.
+            var builder = new TextBuilder(fontStore, new FontUsage(info.RenderFamily, 20, "Bold"));
+            builder.AddText("A Я");
+            Assert.That(builder.Characters.Select(glyph => glyph.Character), Is.EqualTo("A Я".ToCharArray()));
+            Assert.That(builder.Characters.All(glyph => glyph.Texture != null), Is.True);
+            Assert.That(builder.LineBaseHeight, Is.EqualTo(16).Within(0.2f));
+            Assert.That(builder.Bounds.Y, Is.GreaterThanOrEqualTo(20));
 
             // Re-importing identical source bytes must not publish a second font.
             await importer.Import(inputPath);

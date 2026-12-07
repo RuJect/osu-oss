@@ -51,7 +51,7 @@ namespace osu.Game.Skinning
         private void load(ISkinSource skin)
         {
             string fontPrefix = skin.GetFontPrefix(font);
-            base.Font = new FontUsage(fontPrefix, 1, fixedWidth: FixedWidth);
+            SetBaseFont(new FontUsage(fontPrefix, 1, fixedWidth: FixedWidth), ignoreSpecialFonts: true);
             Spacing = new Vector2(-skin.GetFontOverlap(font), 0);
 
             glyphStore = new LegacyGlyphStore(fontPrefix, skin, MaxSizePerGlyph);
