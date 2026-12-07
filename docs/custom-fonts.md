@@ -1,6 +1,6 @@
 # Custom interface fonts
 
-Open **Interface → Fonts** to choose a common font or select separate fonts for the main, alternate, numeric and Inter roles. Choose **Default** to restore the built-in font.
+Open **Interface → Fonts** to choose a common font or select separate fonts for the main, alternate, numeric and Inter roles. Choose **Default** to restore the built-in font. Digits drawn from skin textures (such as legacy hit-circle numbers and the segmented Argon counters) still use their skin assets.
 
 - **BMFont:** import a `.fnt` descriptor together with its PNG pages. Each atlas uses its own BMFont line height as the scale, so it does not have to be exported at 100 px.
 - **TrueType/OpenType:** import `.ttf` or `.otf`. osu!oss generates cached bitmap pages using the font's own baseline and glyph metrics. The imported face appears in the same selector as a BMFont face.
