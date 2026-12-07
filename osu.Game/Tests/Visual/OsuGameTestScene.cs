@@ -178,6 +178,14 @@ namespace osu.Game.Tests.Visual
                 API = api;
             }
 
+            public override void SetHost(GameHost host)
+            {
+                base.SetHost(host);
+
+                // Tests shouldn't be blocked by the fork-specific first-run overlay.
+                SpecialConfig.SetValue(SpecialSetting.OsuOssFirstSetupCompleted, true);
+            }
+
             protected override void LoadComplete()
             {
                 base.LoadComplete();
