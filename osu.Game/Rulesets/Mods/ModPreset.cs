@@ -45,10 +45,7 @@ namespace osu.Game.Rulesets.Mods
         [Ignored]
         public ICollection<Mod> Mods
         {
-            get
-            {
-                return GetMods(allowOutOfRange: false);
-            }
+            get => GetMods(allowOutOfRange: false);
             set
             {
                 var apiMods = value.Select(mod => new APIMod(mod)).ToArray();
