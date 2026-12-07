@@ -8,6 +8,7 @@ using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
+using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Rulesets.Objects.Drawables;
@@ -41,6 +42,8 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
         private readonly Bindable<Color4> accentColour = new Bindable<Color4>();
         private readonly IBindable<int> indexInCurrentCombo = new Bindable<int>();
 
+        private IBindable<bool>? hideNumbersBindable;
+
         [Resolved(canBeNull: true)] // Can't really be null but required to handle potential of disposal before DI completes.
         private DrawableHitObject? drawableObject { get; set; }
 
@@ -49,6 +52,9 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
 
         [Resolved]
         private OsuRulesetConfigManager? osuConfig { get; set; }
+
+        [Resolved(canBeNull: true)]
+        private SpecialConfigManager? specialConfig { get; set; }
 
         public LegacyMainCirclePiece(string? priorityLookupPrefix = null, bool hasNumber = true)
         {
@@ -152,7 +158,15 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
             }, true);
 
             if (hasNumber)
+            {
                 indexInCurrentCombo.BindValueChanged(index => hitCircleText.Text = (index.NewValue + 1).ToString(), true);
+
+                if (specialConfig != null)
+                {
+                    hideNumbersBindable = specialConfig.GetBindable<bool>(SpecialSetting.HideHitCircleNumbers);
+                    hideNumbersBindable.BindValueChanged(e => hitCircleText.Alpha = e.NewValue ? 0 : 1, true);
+                }
+            }
 
             if (drawableObject != null)
             {
@@ -206,6 +220,8 @@ namespace osu.Game.Rulesets.Osu.Skinning.Legacy
         protected override void Dispose(bool isDisposing)
         {
             base.Dispose(isDisposing);
+
+            hideNumbersBindable?.UnbindAll();
 
             if (drawableObject != null)
                 drawableObject.ApplyCustomUpdateState -= updateStateTransforms;

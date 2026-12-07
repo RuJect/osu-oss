@@ -1,11 +1,14 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Graphics;
+using osu.Framework.Platform;
+using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.ControlPoints;
 using osu.Game.Configuration;
@@ -13,8 +16,11 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu.Configuration;
 using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Rulesets.Osu.Objects.Drawables;
+using osu.Game.Rulesets.Osu.Skinning.Default;
+using osu.Game.Rulesets.Osu.Skinning.Legacy;
 using osu.Game.Rulesets.Osu.UI;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Skinning;
 using osuTK;
 
 namespace osu.Game.Rulesets.Osu.Tests
@@ -26,6 +32,31 @@ namespace osu.Game.Rulesets.Osu.Tests
 
         [Resolved]
         private OsuConfigManager config { get; set; } = null!;
+
+        [Cached]
+        private readonly SpecialConfigManager specialConfig = new SpecialConfigManager(new TemporaryNativeStorage($"hit-circle-numbers-{Guid.NewGuid():N}"));
+
+        [Test]
+        public void TestHideNoteNumbers()
+        {
+            AddStep("show hit circles", () => SetContents(_ => testSingle(2)));
+
+            AddUntilStep("numbers shown", () => numberTexts().Any() && numberTexts().All(text => text.Alpha > 0));
+
+            AddAssert("numbers not hidden by default", () => !specialConfig.Get<bool>(SpecialSetting.HideHitCircleNumbers));
+
+            AddStep("hide note numbers", () => specialConfig.SetValue(SpecialSetting.HideHitCircleNumbers, true));
+            AddUntilStep("numbers hidden", () => numberTexts().Any() && numberTexts().All(text => text.Alpha == 0));
+
+            AddStep("show note numbers again", () => specialConfig.SetValue(SpecialSetting.HideHitCircleNumbers, false));
+            AddUntilStep("numbers shown again", () => numberTexts().Any() && numberTexts().All(text => text.Alpha > 0));
+
+            Drawable[] numberTexts() => this.ChildrenOfType<MainCirclePiece>()
+                                            .SelectMany(piece => piece.ChildrenOfType<NumberPiece>().SelectMany(number => number.ChildrenOfType<SkinnableSpriteText>()))
+                                            .Concat(this.ChildrenOfType<LegacyMainCirclePiece>().SelectMany(piece => piece.ChildrenOfType<SkinnableSpriteText>()))
+                                            .Cast<Drawable>()
+                                            .ToArray();
+        }
 
         [Test]
         public void TestHits()

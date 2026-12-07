@@ -111,6 +111,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.IntegrityMode, false);
             SetDefault(SpecialSetting.UseSkinModIcons, forkDefaults);
             SetDefault(SpecialSetting.ShowBeatmapSkinDownloadButton, forkDefaults);
+            SetDefault(SpecialSetting.HideHitCircleNumbers, false);
             SetDefault(SpecialSetting.UseAdjustedStarRatingForSorting, forkDefaults);
             SetDefault(SpecialSetting.HighlightFavouriteBeatmapSets, forkDefaults);
             SetDefault(SpecialSetting.UnlockLocalSupporterFeatures, false);
@@ -361,6 +362,9 @@ namespace osu.Game.Configuration
 
         /// <summary>Whether beatmaps with custom skins should display a button to install the skin.</summary>
         ShowBeatmapSkinDownloadButton,
+
+        /// <summary>Whether the combo numbers displayed on hit circles should be hidden.</summary>
+        HideHitCircleNumbers,
 
         /// <summary>
         /// Whether difficulties within an expanded beatmap set should be ordered using the star rating

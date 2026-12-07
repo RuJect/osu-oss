@@ -33,6 +33,15 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 }),
                 new SettingsItemV2(new FormCheckBox
                 {
+                    Caption = "Hide note numbers",
+                    HintText = "Hide the combo numbers shown on hit circles.",
+                    Current = config.GetBindable<bool>(SpecialSetting.HideHitCircleNumbers),
+                })
+                {
+                    Keywords = new[] { @"note", @"number", @"combo", @"hitcircle", @"digits", @"skin" },
+                },
+                new SettingsItemV2(new FormCheckBox
+                {
                     Caption = "Show beatmap skin download button",
                     HintText = "Show a download button for beatmaps that include a custom skin.",
                     Current = config.GetBindable<bool>(SpecialSetting.ShowBeatmapSkinDownloadButton),
