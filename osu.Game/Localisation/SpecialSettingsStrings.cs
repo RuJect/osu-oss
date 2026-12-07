@@ -30,6 +30,11 @@ namespace osu.Game.Localisation
         public static LocalisableString AutoSkipBreaksAndIntroOutro => new TranslatableString(getKey(@"auto_skip_breaks_and_intro_outro"), @"Break times and intro/outro");
 
         /// <summary>
+        /// "Disabled"
+        /// </summary>
+        public static LocalisableString AuthModeOff => new TranslatableString(getKey(@"auth_mode_off"), @"Disabled");
+
+        /// <summary>
         /// "Redirect (official auth module)"
         /// </summary>
         public static LocalisableString AuthModeRedirect => new TranslatableString(getKey(@"auth_mode_redirect"), @"Redirect (official auth module)");
@@ -40,9 +45,9 @@ namespace osu.Game.Localisation
         public static LocalisableString AuthModeAndroid => new TranslatableString(getKey(@"auth_mode_android"), @"Android (canonical signing)");
 
         /// <summary>
-        /// "Redirect uses the official auth module and requires downloaded files. Android signs requests locally and needs no downloads."
+        /// "Disabled keeps the stock signing behaviour. Redirect uses the official auth module and requires downloaded files. Android signs requests locally and needs no downloads."
         /// </summary>
-        public static LocalisableString BanchoAuthorizationInfo => new TranslatableString(getKey(@"bancho_authorization_info"), @"Redirect uses the official auth module and requires downloaded files. Android signs requests locally and needs no downloads.");
+        public static LocalisableString BanchoAuthorizationInfo => new TranslatableString(getKey(@"bancho_authorization_info"), @"Disabled keeps the stock signing behaviour. Redirect uses the official auth module and requires downloaded files. Android signs requests locally and needs no downloads.");
 
         /// <summary>
         /// "Bancho Authorization"

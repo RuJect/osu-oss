@@ -12,6 +12,12 @@ namespace osu.Game.Configuration
     public enum AuthMode
     {
         /// <summary>
+        /// Leaves request signing untouched, matching the stock client behaviour.
+        /// </summary>
+        [LocalisableDescription(typeof(SpecialSettingsStrings), nameof(SpecialSettingsStrings.AuthModeOff))]
+        Off,
+
+        /// <summary>
         /// Loads the proprietary auth module into an isolated context and redirects its
         /// integrity measurements to pristine official files. Requires the official auth files.
         /// </summary>

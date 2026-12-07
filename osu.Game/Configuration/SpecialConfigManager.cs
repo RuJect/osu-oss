@@ -120,7 +120,7 @@ namespace osu.Game.Configuration
 
             SetDefault(SpecialSetting.SelectedServerId, "bancho");
 
-            SetDefault(SpecialSetting.AuthMode, AuthMode.Redirect);
+            SetDefault(SpecialSetting.AuthMode, AuthMode.Off);
 
             SetDefault(SpecialSetting.LegacyFooterUseSkin, false);
             SetDefault(SpecialSetting.LegacySongSelectFooter, false);

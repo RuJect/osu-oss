@@ -16,18 +16,19 @@ namespace osu.Game.Auth
     /// </summary>
     public sealed class AuthLoader : IDisposable
     {
-        private readonly IAuthSigner signer;
+        private readonly IAuthSigner? signer;
 
         public AuthLoader(AuthMode mode, GameHost host, OsuGameBase game)
         {
             signer = mode switch
             {
+                AuthMode.Off => null,
                 AuthMode.Android => new AndroidSigner(game.Version),
                 AuthMode.Redirect => new RedirectSigner(host, game),
                 _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
             };
         }
 
-        public void Dispose() => signer.Dispose();
+        public void Dispose() => signer?.Dispose();
     }
 }

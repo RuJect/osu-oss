@@ -143,7 +143,7 @@ namespace osu.Desktop
             // entirely local; the Redirect mode requires the proprietary auth module and, on
             // Linux/macOS, the measurement redirect shim to be preloaded by re-executing the
             // process, so this has to happen before any single-instance resources are acquired.
-            AuthMode authMode = AuthMode.Redirect;
+            AuthMode authMode = AuthMode.Off;
             bool enableAuth = false;
 
             if (!tournamentClient && !noNetwork)
@@ -152,7 +152,7 @@ namespace osu.Desktop
 
                 if (authMode == AuthMode.Android)
                     enableAuth = true;
-                else
+                else if (authMode == AuthMode.Redirect)
                 {
                     enableAuth = requiresOfficialAuth();
 
@@ -345,8 +345,8 @@ namespace osu.Desktop
             }
             catch (Exception e)
             {
-                Logger.Log($@"Could not read the auth mode ({e.Message}); assuming redirect.", LoggingTarget.Runtime, LogLevel.Important);
-                return AuthMode.Redirect;
+                Logger.Log($@"Could not read the auth mode ({e.Message}); assuming disabled.", LoggingTarget.Runtime, LogLevel.Important);
+                return AuthMode.Off;
             }
         }
 
