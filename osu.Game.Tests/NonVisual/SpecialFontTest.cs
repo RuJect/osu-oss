@@ -113,6 +113,39 @@ namespace osu.Game.Tests.NonVisual
         }
 
         [Test]
+        public void TestReimportUpdatesDetachedPageAndKeepsSelection()
+        {
+            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var source = new TemporaryNativeStorage($"osu-font-source-{Guid.NewGuid():N}");
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
+            var scheduler = new Scheduler();
+            var importer = new SpecialFontImporter(storage, manager, scheduler);
+
+            writeDefinition(source, "Detached.fnt");
+            writePage(source, "Test Font.png");
+            string descriptor = source.GetFullPath("Detached.fnt");
+            importer.Import(descriptor);
+            scheduler.Update();
+            var initial = manager.Fonts.Single();
+
+            using (var updated = new Image<Rgba32>(1, 1, new Rgba32(100, 50, 25, 255)))
+            using (var stream = source.CreateFileSafely("Test Font.png"))
+                updated.SaveAsPng(stream);
+
+            importer.Import(descriptor);
+            scheduler.Update();
+            var refreshed = manager.Fonts.Single();
+            Assert.That(refreshed.Id, Is.EqualTo(initial.Id));
+            Assert.That(refreshed.RenderFamily, Is.Not.EqualTo(initial.RenderFamily));
+
+            using (var canonicalPage = storage.GetStream("Detached_0.png")!)
+            using (var atlas = Image.Load<Rgba32>(canonicalPage))
+                Assert.That(atlas[0, 0], Is.EqualTo(new Rgba32(100, 50, 25, 255)));
+        }
+
+        [Test]
         public void TestRemovedFontDisappearsAfterRefresh()
         {
             using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
@@ -188,7 +221,7 @@ namespace osu.Game.Tests.NonVisual
             using var storage = new TemporaryNativeStorage($"osu-font-scale-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
-            enableTextureCache(fontStore, storage);
+            EnableTextureCache(fontStore, storage);
 
             const string atlas = """
                                  info face="Metric Test" size=72 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=1,1,1,1 spacing=0,0 outline=0
@@ -231,7 +264,7 @@ namespace osu.Game.Tests.NonVisual
             Assert.That(changed.LineBaseHeight, Is.EqualTo(10.08f).Within(0.001f));
         }
 
-        private static void enableTextureCache(FontStore fonts, Storage storage)
+        internal static void EnableTextureCache(FontStore fonts, Storage storage)
         {
             var cacheStorage = typeof(FontStore).GetField("cacheStorage", BindingFlags.NonPublic | BindingFlags.Instance)!;
             cacheStorage.SetValue(fonts, storage);
