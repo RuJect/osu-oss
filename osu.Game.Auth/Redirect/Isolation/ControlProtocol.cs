@@ -3,7 +3,7 @@
 
 using System.Runtime.InteropServices;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
     /// Wire format of the game &lt;-&gt; supervisor control channel.

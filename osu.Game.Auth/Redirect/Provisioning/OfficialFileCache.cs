@@ -15,7 +15,7 @@ using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.IO;
 
-namespace osu.Game.Auth.Provisioning
+namespace osu.Game.Auth.Redirect.Provisioning
 {
     /// <summary>
     /// Manages pristine official copies of the assemblies measured by the native auth
@@ -31,6 +31,12 @@ namespace osu.Game.Auth.Provisioning
         public const string DIR_ENV = "AUTH_OFFICIAL_DIR";
 
         private const string marker_file_name = ".version";
+
+        /// <summary>
+        /// Present when a redownload was requested but the cached files could not be removed
+        /// (for example, because the proprietary module still has them open on Windows).
+        /// </summary>
+        private const string redownload_marker_file_name = ".redownload";
 
         private const string release_base_url = "https://github.com/ppy/osu/releases/download/";
         private const string appimage_asset_name = "osu.AppImage";
@@ -77,12 +83,6 @@ namespace osu.Game.Auth.Provisioning
 
         private readonly Storage directory;
 
-        /// <summary>
-        /// Resolves the central osu!oss storage directory which owns the auth cache.
-        /// </summary>
-        internal static Storage ResolveStorage(GameHost host, Storage? specialStorageRoot)
-            => specialStorageRoot ?? host.GetStorage(SpecialStorage.GetDefaultRootPath());
-
         public OfficialFileCache(Storage specialStorageRoot, string gameVersion, bool isTachyon)
         {
             directory = specialStorageRoot.GetStorageForDirectory(SpecialStorage.AUTH_BLOBS_FOLDER);
@@ -114,6 +114,9 @@ namespace osu.Game.Auth.Provisioning
             {
                 try
                 {
+                    if (directory.Exists(redownload_marker_file_name))
+                        return false;
+
                     if (!directory.Exists(marker_file_name))
                         return false;
 
@@ -134,11 +137,46 @@ namespace osu.Game.Auth.Provisioning
         }
 
         /// <summary>
+        /// Removes every cached file. If some files are still in use and cannot be removed, a
+        /// marker is left behind so the cache is cleared before the next download.
+        /// </summary>
+        public bool Clear()
+        {
+            try
+            {
+                deleteIfExists(marker_file_name);
+
+                foreach (string name in cached_file_names)
+                    deleteIfExists(name);
+
+                deleteIfExists(redownload_marker_file_name);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.Log($"Failed to remove cached official auth files ({e.Message}); scheduling removal for next launch.", LoggingTarget.Network);
+
+                using var marker = new StreamWriter(directory.GetStream(redownload_marker_file_name, FileAccess.Write, FileMode.Create));
+                marker.Write(ReleaseTag);
+                return false;
+            }
+        }
+
+        private void deleteIfExists(string name)
+        {
+            if (directory.Exists(name))
+                directory.Delete(name);
+        }
+
+        /// <summary>
         /// Downloads the platform release archive and extracts the measured assemblies into the cache.
         /// <paramref name="progress"/> is reported in the range [0, 1].
         /// </summary>
         public async Task DownloadAsync(IProgress<double>? progress, CancellationToken token)
         {
+            if (directory.Exists(redownload_marker_file_name))
+                Clear();
+
             if (OperatingSystem.IsLinux())
             {
                 await downloadLinuxAsync(progress, token).ConfigureAwait(false);
@@ -341,6 +379,8 @@ namespace osu.Game.Auth.Provisioning
 
             using var marker = new StreamWriter(directory.GetStream(marker_file_name, FileAccess.Write, FileMode.Create));
             marker.Write(ReleaseTag);
+
+            deleteIfExists(redownload_marker_file_name);
         }
 
         private static string sourceFileName(string cachedFileName)

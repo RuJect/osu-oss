@@ -2,7 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
-using osu.Game.Auth.Isolation;
+using osu.Game.Auth.Redirect.Isolation;
 using System.IO;
 using System.Runtime.InteropServices;
 
@@ -23,6 +23,7 @@ namespace osu.Game.Auth.Supervisor
         private const int enoent = 2;
 
         private static readonly object log_lock = new object();
+        private static readonly IsolationPolicy policy = new IsolationPolicy();
 
         private static TextWriter? logWriter;
         private static bool audit;
@@ -60,7 +61,7 @@ namespace osu.Game.Auth.Supervisor
                 }
             }
 
-            IsolationPolicy.Resolve();
+            policy.Resolve();
 
             int listener = Libc.ReceiveFileDescriptor(ctrl);
 
@@ -224,14 +225,14 @@ namespace osu.Game.Auth.Supervisor
 
             int nr = notif.Data.Nr;
 
-            if (nr == IsolationPolicy.CloneSyscall)
+            if (nr == policy.CloneSyscall)
                 return (notif.Data.Arg0 & IsolationPolicy.CLONE_THREAD) != 0;
 
             // clone3 (struct in target memory) cannot be inspected here; allow it (documented gap).
-            if (nr == IsolationPolicy.Clone3Syscall)
+            if (nr == policy.Clone3Syscall)
                 return true;
 
-            if (IsolationPolicy.IsNetwork(nr))
+            if (policy.IsNetwork(nr))
                 return !net_deny;
 
             return false;

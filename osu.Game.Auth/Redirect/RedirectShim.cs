@@ -20,10 +20,8 @@ namespace osu.Game.Auth.Redirect
     /// mechanism, so the shim is loaded here; its <c>DllMain</c> registers a DLL-load
     /// notification that redirects the native module's own imports when it is loaded later.
     /// </remarks>
-    internal static class RedirectShim
+    internal sealed class RedirectShim
     {
-        private static readonly Logger logger = Logger.GetLogger("auth");
-
         /// <summary>Environment variable overriding the shim path.</summary>
         private const string path_env = "OSU_AUTHREDIRECT";
 
@@ -36,7 +34,9 @@ namespace osu.Game.Auth.Redirect
         /// <summary>Common file name stem of the shim on every platform.</summary>
         internal const string SHIM_NAME = "authredirect";
 
-        private static bool? active;
+        private readonly Logger logger = Logger.GetLogger("auth");
+
+        private bool? active;
 
         /// <summary>
         /// Resolves the shim path for the current platform, honouring <c>OSU_AUTHREDIRECT</c>.
@@ -59,7 +59,7 @@ namespace osu.Game.Auth.Redirect
         /// On Windows this attempts to load the DLL; on Linux/macOS it only verifies that
         /// the process was started with the shim preloaded.
         /// </summary>
-        public static bool EnsureActive()
+        public bool EnsureActive()
         {
             if (active.HasValue)
                 return active.Value;
@@ -81,7 +81,7 @@ namespace osu.Game.Auth.Redirect
             return loader != null && loader.Contains(SHIM_NAME, StringComparison.Ordinal);
         }
 
-        private static bool loadWindowsShim()
+        private bool loadWindowsShim()
         {
             string path = ResolvePath();
 

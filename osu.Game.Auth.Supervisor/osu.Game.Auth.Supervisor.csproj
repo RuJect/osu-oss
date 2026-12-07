@@ -12,9 +12,9 @@
   <!-- Compile the shared isolation primitives directly: the supervisor must not depend on
        osu.Game.Auth (and therefore on osu.Game/osu.Framework) at runtime. -->
   <ItemGroup Label="Shared isolation sources">
-    <Compile Include="..\osu.Game.Auth\Isolation\ControlProtocol.cs" Link="Isolation\ControlProtocol.cs" />
-    <Compile Include="..\osu.Game.Auth\Isolation\IsolationPolicy.cs" Link="Isolation\IsolationPolicy.cs" />
-    <Compile Include="..\osu.Game.Auth\Isolation\Libc.cs" Link="Isolation\Libc.cs" />
-    <Compile Include="..\osu.Game.Auth\Isolation\Seccomp.cs" Link="Isolation\Seccomp.cs" />
+    <Compile Include="..\osu.Game.Auth\Redirect\Isolation\ControlProtocol.cs" Link="Isolation\ControlProtocol.cs" />
+    <Compile Include="..\osu.Game.Auth\Redirect\Isolation\IsolationPolicy.cs" Link="Isolation\IsolationPolicy.cs" />
+    <Compile Include="..\osu.Game.Auth\Redirect\Isolation\Libc.cs" Link="Isolation\Libc.cs" />
+    <Compile Include="..\osu.Game.Auth\Redirect\Isolation\Seccomp.cs" Link="Isolation\Seccomp.cs" />
   </ItemGroup>
 </Project>

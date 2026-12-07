@@ -3,7 +3,7 @@
 
 using System;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
     /// Configuration of the auth blob isolation, sourced from the environment.

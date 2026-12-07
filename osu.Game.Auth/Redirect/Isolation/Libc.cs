@@ -3,7 +3,7 @@
 
 using System.Runtime.InteropServices;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
     /// The libc primitives (and CMSG helpers) needed to ferry the seccomp listener fd and the
@@ -14,9 +14,7 @@ namespace osu.Game.Auth.Isolation
     {
         public const int AF_UNIX = 1;
         public const int SOCK_SEQPACKET = 5;
-        public const int SOCK_CLOEXEC = 0x80000;
 
-        public const int F_GETFD = 1;
         public const int F_SETFD = 2;
         public const int FD_CLOEXEC = 1;
 

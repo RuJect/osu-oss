@@ -10,7 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using osu.Framework.Logging;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
     /// Linux isolation: a process-wide <c>SECCOMP_RET_USER_NOTIF</c> filter plus a separate
@@ -24,11 +24,12 @@ namespace osu.Game.Auth.Isolation
     /// install time, so they are published by polling <c>/proc/self/maps</c> (a small fail-open
     /// window while the mappings are being published).
     /// </remarks>
-    internal sealed class LinuxSeccompBackend : IIsolationBackend
+    internal sealed class LinuxSeccompBackend : IDisposable
     {
-        private static readonly Logger logger = Logger.GetLogger("auth");
+        private readonly Logger logger = Logger.GetLogger("auth");
 
         private readonly IsolationOptions options;
+        private readonly IsolationPolicy policy = new IsolationPolicy();
 
         private IntPtr ctx = IntPtr.Zero;
         private int ctrlFd = -1;
@@ -39,8 +40,6 @@ namespace osu.Game.Auth.Isolation
         {
             this.options = options;
         }
-
-        public bool IsSupported => OperatingSystem.IsLinux();
 
         public void Start()
         {
@@ -66,7 +65,7 @@ namespace osu.Game.Auth.Isolation
                 return;
             }
 
-            IsolationPolicy.Resolve();
+            policy.Resolve();
 
             int[] sv = new int[2];
 
@@ -158,7 +157,7 @@ namespace osu.Game.Auth.Isolation
 
             int added = 0;
 
-            foreach (int nr in IsolationPolicy.NotifySyscalls)
+            foreach (int nr in policy.NotifySyscalls)
             {
                 if (nr < 0)
                     continue;

@@ -554,6 +554,11 @@ namespace osu.Game
                 VersionHash = $"{Version}-{RuntimeInfo.OS}".ComputeMD5Hash();
             }
 
+            // Let the Android auth mode emulate the Android client's version_hash (used as the
+            // multipart `version_hash` value) from a desktop process.
+            if (Environment.GetEnvironmentVariable("OSU_AUTH_VERSION_HASH") is { Length: > 0 } authVersionHash)
+                VersionHash = authVersionHash;
+
             Resources.AddStore(new DllResourceStore(OsuResources.ResourceAssembly));
 
             dependencies.Cache(realm = new RealmAccess(Storage, CLIENT_DATABASE_FILENAME, Host.UpdateThread));
@@ -910,6 +915,17 @@ namespace osu.Game
 
         protected override IReadOnlyDependencyContainer CreateChildDependencies(IReadOnlyDependencyContainer parent) =>
             dependencies = new DependencyContainer(base.CreateChildDependencies(parent));
+
+        /// <summary>
+        /// Registers a dependency for the game and anything loaded after the call.
+        /// </summary>
+        /// <remarks>
+        /// The dependency container is created while the game loads, so this must only be called
+        /// once <see cref="Drawable.IsLoaded"/> is <see langword="true"/>.
+        /// </remarks>
+        public void RegisterDependency<T>(T instance)
+            where T : class
+            => dependencies.CacheAs(instance);
 
         public override void SetHost(GameHost host)
         {

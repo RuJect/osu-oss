@@ -7,16 +7,15 @@ using System.Reflection;
 using System.Runtime.Loader;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
-using osu.Game.Auth.Isolation;
-using osu.Game.Auth.Provisioning;
-using osu.Game.Auth.Redirect;
+using osu.Game.Auth.Redirect.Isolation;
+using osu.Game.Auth.Redirect.Provisioning;
 
-namespace osu.Game.Auth.Transplant
+namespace osu.Game.Auth.Redirect
 {
     /// <summary>
     /// Signing method which transplants the proprietary managed auth module from the
     /// provisioned official-file cache into an isolated load context and delegates to
-    /// its <see cref="Loader"/>, which installs the real <c>APIRequest.Sign</c> /
+    /// its <c>Loader</c>, which installs the real <c>APIRequest.Sign</c> /
     /// <c>HubClientConnector.Sign</c> delegates.
     /// </summary>
     /// <remarks>
@@ -28,7 +27,7 @@ namespace osu.Game.Auth.Transplant
     /// </remarks>
     internal sealed class TransplantSigner : IDisposable
     {
-        private static readonly Logger logger = Logger.GetLogger("auth");
+        private readonly Logger logger = Logger.GetLogger("auth");
 
         /// <summary>Environment variable overriding the proprietary assembly path.</summary>
         private const string path_env = "OSU_AUTH_TRANSPLANT";
@@ -44,7 +43,7 @@ namespace osu.Game.Auth.Transplant
             this.authFilesDirectory = authFilesDirectory;
 
             // Establish the syscall isolation before the proprietary module can execute anything.
-            IDisposable? startedIsolation = IsolationController.Start(IsolationOptions.FromEnvironment());
+            IDisposable? startedIsolation = new IsolationController().Start(IsolationOptions.FromEnvironment());
 
             try
             {

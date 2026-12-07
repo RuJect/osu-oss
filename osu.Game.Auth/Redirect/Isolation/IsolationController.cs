@@ -4,17 +4,17 @@
 using System;
 using osu.Framework.Logging;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
-    /// Selects and starts the platform isolation backend. Failures are logged and swallowed so that
+    /// Starts the platform isolation backend. Failures are logged and swallowed so that
     /// signing continues unguarded rather than breaking.
     /// </summary>
-    internal static class IsolationController
+    internal sealed class IsolationController
     {
-        private static readonly Logger logger = Logger.GetLogger("auth");
+        private readonly Logger logger = Logger.GetLogger("auth");
 
-        public static IDisposable? Start(IsolationOptions options)
+        public IDisposable? Start(IsolationOptions options)
         {
             if (!options.Enabled)
             {
@@ -22,14 +22,15 @@ namespace osu.Game.Auth.Isolation
                 return null;
             }
 
-            IIsolationBackend backend = create(options);
-
-            if (!backend.IsSupported)
+            // Only Linux has a syscall-notification backend. On Windows/macOS the measurement
+            // redirect shim is the only isolation layer.
+            if (!OperatingSystem.IsLinux())
             {
                 logger.Add("Auth blob isolation is not available on this platform.");
-                backend.Dispose();
                 return null;
             }
+
+            var backend = new LinuxSeccompBackend(options);
 
             try
             {
@@ -42,17 +43,6 @@ namespace osu.Game.Auth.Isolation
                 backend.Dispose();
                 return null;
             }
-        }
-
-        private static IIsolationBackend create(IsolationOptions options)
-        {
-            if (OperatingSystem.IsLinux())
-                return new LinuxSeccompBackend(options);
-
-            if (OperatingSystem.IsWindows())
-                return new WindowsIatBackend(options);
-
-            return new MacShimBackend(options);
         }
     }
 }

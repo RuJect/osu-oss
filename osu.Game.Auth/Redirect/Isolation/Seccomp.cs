@@ -4,7 +4,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
     /// The slice of <c>libseccomp</c> used by the auth isolation.

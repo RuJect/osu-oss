@@ -120,6 +120,8 @@ namespace osu.Game.Configuration
 
             SetDefault(SpecialSetting.SelectedServerId, "bancho");
 
+            SetDefault(SpecialSetting.AuthMode, AuthMode.Redirect);
+
             SetDefault(SpecialSetting.LegacyFooterUseSkin, false);
             SetDefault(SpecialSetting.LegacySongSelectFooter, false);
             SetDefault(SpecialSetting.LegacyFont, false);
@@ -381,6 +383,11 @@ namespace osu.Game.Configuration
         /// serialised directly into the configuration.
         /// </summary>
         SelectedServerId,
+
+        /// <summary>
+        /// Selects how requests to the active server are signed. Requires a restart.
+        /// </summary>
+        AuthMode,
 
         /// <summary>Whether the legacy stable-style footer should be used in song select.</summary>
         LegacyFooterUseSkin,

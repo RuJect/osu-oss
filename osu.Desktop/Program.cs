@@ -21,6 +21,7 @@ using osu.Game.API.UI.Plugins;
 using osu.Game.API.UI.Scripting;
 using osu.Game.Auth;
 using osu.Game.Auth.Redirect;
+using osu.Game.Configuration;
 using osu.Game.IO;
 using osu.Game.IPC;
 using osu.Game.Recording;
@@ -138,17 +139,26 @@ namespace osu.Desktop
                 }
             }
 
-            // Decide whether the proprietary auth module is required before the host is created.
-            // On Linux/macOS the measurement redirect shim must be preloaded by re-executing the
+            // Resolve the signing implementation before the host is created. The Android mode is
+            // entirely local; the Redirect mode requires the proprietary auth module and, on
+            // Linux/macOS, the measurement redirect shim to be preloaded by re-executing the
             // process, so this has to happen before any single-instance resources are acquired.
-            bool enableOfficialAuth = false;
+            AuthMode authMode = AuthMode.Redirect;
+            bool enableAuth = false;
 
             if (!tournamentClient && !noNetwork)
             {
-                enableOfficialAuth = requiresOfficialAuth();
+                authMode = resolveAuthMode();
 
-                if (enableOfficialAuth)
-                    RedirectBootstrap.EnsurePreloaded();
+                if (authMode == AuthMode.Android)
+                    enableAuth = true;
+                else
+                {
+                    enableAuth = requiresOfficialAuth();
+
+                    if (enableAuth)
+                        RedirectBootstrap.EnsurePreloaded();
+                }
             }
 
             if (sharedData && dataPath == null)
@@ -260,10 +270,9 @@ namespace osu.Desktop
 
                     Logger.Log($"Integrity Mode: {(integrityMode ? "enabled" : "disabled")}.", LoggingTarget.Runtime, LogLevel.Important);
 
-                    // Proprietary auth transplant: initialises APIRequest.Sign /
-                    // HubClientConnector.Sign (token signing). Requires the native
-                    // auth module + file-measurement redirect (see Auth/).
-                    using var authLoader = enableOfficialAuth ? new Loader(host, game) : null;
+                    // Auth module: initialises APIRequest.Sign / HubClientConnector.Sign
+                    // (token signing) using the selected mode (see AuthLoader).
+                    using var authLoader = enableAuth ? new AuthLoader(authMode, host, game) : null;
                     // Game event API: shared typed event bus consumed by the scripting subsystem and plugins.
                     using OsuEventBootstrap? events = integrityMode ? null : new OsuEventBootstrap(host, game);
                     // C# plugin subsystem: loads plugins from osu-oss/plugins and hosts the built-in "system" plugin.
@@ -321,6 +330,25 @@ namespace osu.Desktop
         }
 
         private static string getDefaultDataPath() => SpecialStorage.GetDefaultRootPath();
+
+        /// <summary>
+        /// Reads the configured auth mode from the fixed osu!oss storage root before the game
+        /// host exists, so the signer can be selected without constructing the game.
+        /// </summary>
+        private static AuthMode resolveAuthMode()
+        {
+            try
+            {
+                var storage = new NativeStorage(SpecialStorage.GetDefaultRootPath());
+                using var config = new SpecialConfigManager(storage);
+                return config.Get<AuthMode>(SpecialSetting.AuthMode);
+            }
+            catch (Exception e)
+            {
+                Logger.Log($@"Could not read the auth mode ({e.Message}); assuming redirect.", LoggingTarget.Runtime, LogLevel.Important);
+                return AuthMode.Redirect;
+            }
+        }
 
         /// <summary>
         /// Reads the selected server from the fixed osu!oss storage root before the game host

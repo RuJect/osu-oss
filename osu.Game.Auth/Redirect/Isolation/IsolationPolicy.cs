@@ -1,19 +1,20 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 
-namespace osu.Game.Auth.Isolation
+namespace osu.Game.Auth.Redirect.Isolation
 {
     /// <summary>
     /// The syscall policy applied to proprietary-origin callers. Ported from the former
     /// <c>authisolate.h</c>; kept as syscall names so libseccomp resolves the arch-specific
     /// numbers.
     /// </summary>
-    public static class IsolationPolicy
+    public sealed class IsolationPolicy
     {
         // Denied for proprietary-origin callers (non-network).
-        private static readonly string[] deny =
+        private readonly string[] deny =
         {
             // process creation / launch
             "execve", "execveat", "fork", "vfork",
@@ -38,43 +39,38 @@ namespace osu.Game.Auth.Isolation
         // The send/recv family is intentionally absent: the control channel hands the listener fd
         // to the supervisor using sendmsg, so notifying it would deadlock the handoff. Network is
         // enforced at socket-creation / connect.
-        private static readonly string[] network =
+        private readonly string[] network =
         {
             "socket", "socketpair", "connect", "bind", "listen", "accept", "accept4",
         };
 
-        private static int[]? notifySyscalls;
-        private static int[]? networkSyscalls;
-        private static int cloneSyscall = Seccomp.SYSCALL_RESOLVE_ERROR;
-        private static int clone3Syscall = Seccomp.SYSCALL_RESOLVE_ERROR;
+        private int[]? notifySyscalls;
+        private int[]? networkSyscalls;
 
         /// <summary>All syscalls the filter notifies on (deny set + network set).</summary>
-        public static int[] NotifySyscalls => notifySyscalls ??= resolve(deny, network);
+        public int[] NotifySyscalls => notifySyscalls ??= resolve(deny, network);
 
         /// <summary>The network subset of <see cref="NotifySyscalls"/>.</summary>
-        public static int[] NetworkSyscalls => networkSyscalls ??= resolve(network);
+        public int[] NetworkSyscalls => networkSyscalls ??= resolve(network);
 
         /// <summary><c>__NR_clone</c> for this architecture, or -1.</summary>
-        public static int CloneSyscall => cloneSyscall;
+        public int CloneSyscall { get; private set; } = Seccomp.SYSCALL_RESOLVE_ERROR;
 
         /// <summary><c>__NR_clone3</c> for this architecture, or -1.</summary>
-        public static int Clone3Syscall => clone3Syscall;
+        public int Clone3Syscall { get; private set; } = Seccomp.SYSCALL_RESOLVE_ERROR;
 
         /// <summary>Resolves all policy names once the native library is loaded.</summary>
-        public static void Resolve()
+        public void Resolve()
         {
-            notifySyscalls ??= resolve(deny, network);
-            networkSyscalls ??= resolve(network);
-            cloneSyscall = Seccomp.seccomp_syscall_resolve_name("clone");
-            clone3Syscall = Seccomp.seccomp_syscall_resolve_name("clone3");
+            notifySyscalls = resolve(deny, network);
+            networkSyscalls = resolve(network);
+            CloneSyscall = Seccomp.seccomp_syscall_resolve_name("clone");
+            Clone3Syscall = Seccomp.seccomp_syscall_resolve_name("clone3");
         }
 
         private static int[] resolve(params string[][] groups)
         {
             var result = new List<int>();
-
-            cloneSyscall = Seccomp.seccomp_syscall_resolve_name("clone");
-            clone3Syscall = Seccomp.seccomp_syscall_resolve_name("clone3");
 
             foreach (string[] group in groups)
             {
@@ -91,7 +87,7 @@ namespace osu.Game.Auth.Isolation
         }
 
         /// <summary>True if <paramref name="nr"/> is one of the network policy syscalls.</summary>
-        public static bool IsNetwork(int nr)
+        public bool IsNetwork(int nr)
         {
             foreach (int n in NetworkSyscalls)
             {
