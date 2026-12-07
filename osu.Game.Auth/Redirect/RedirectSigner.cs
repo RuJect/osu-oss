@@ -19,14 +19,23 @@ namespace osu.Game.Auth.Redirect
     {
         private readonly Logger logger = Logger.GetLogger("auth");
 
-        private readonly AuthBlobProvisioner provisioner;
+        private readonly AuthBlobProvisioner? provisioner;
         private readonly TransplantSigner? transplant;
 
         public RedirectSigner(GameHost host, OsuGameBase game)
         {
-            Storage storage = game.SpecialStorageRoot ?? host.GetStorage(SpecialStorage.GetDefaultRootPath());
+            OfficialFileCache files;
 
-            var files = new OfficialFileCache(storage, game.Version, game.Version.Contains("tachyon", StringComparison.Ordinal));
+            try
+            {
+                Storage storage = game.SpecialStorageRoot ?? host.GetStorage(SpecialStorage.GetDefaultRootPath());
+                files = new OfficialFileCache(storage, game.Version, game.Version.Contains("tachyon", StringComparison.Ordinal));
+            }
+            catch (Exception e)
+            {
+                logger.Add($"Could not resolve auth storage ({e.Message}); signing disabled.");
+                return;
+            }
 
             provisioner = new AuthBlobProvisioner(host, game, files);
 
@@ -59,7 +68,7 @@ namespace osu.Game.Auth.Redirect
         protected override void DisposeCore()
         {
             transplant?.Dispose();
-            provisioner.Dispose();
+            provisioner?.Dispose();
         }
     }
 }
