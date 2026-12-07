@@ -110,6 +110,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "osu.Game.API.UI", "osu.Game
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "osu.Game.Rulesets.Blender", "osu.Game.Rulesets.Blender\osu.Game.Rulesets.Blender.csproj", "{F872C31B-840A-4DA7-85E4-3FFD639CFF09}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "osu.Game.Auth.Tests", "osu.Game.Auth.Tests\osu.Game.Auth.Tests.csproj", "{90A98E39-199F-427D-843C-83D9EBE009A6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -600,6 +602,18 @@ Global
 		{F872C31B-840A-4DA7-85E4-3FFD639CFF09}.Release|x64.Build.0 = Release|Any CPU
 		{F872C31B-840A-4DA7-85E4-3FFD639CFF09}.Release|x86.ActiveCfg = Release|Any CPU
 		{F872C31B-840A-4DA7-85E4-3FFD639CFF09}.Release|x86.Build.0 = Release|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Debug|x64.Build.0 = Debug|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Debug|x86.Build.0 = Debug|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Release|x64.ActiveCfg = Release|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Release|x64.Build.0 = Release|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Release|x86.ActiveCfg = Release|Any CPU
+		{90A98E39-199F-427D-843C-83D9EBE009A6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
