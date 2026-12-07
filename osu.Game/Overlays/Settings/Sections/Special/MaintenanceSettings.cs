@@ -61,6 +61,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 config.GetBindable<bool>(SpecialSetting.UseAdjustedStarRatingForSorting).Value = true;
                 config.GetBindable<bool>(SpecialSetting.HighlightFavouriteBeatmapSets).Value = true;
                 config.GetBindable<bool>(SpecialSetting.UnlockLocalSupporterFeatures).Value = false;
+                config.GetBindable<AuthMode>(SpecialSetting.AuthMode).Value = AuthMode.Redirect;
                 config.GetBindable<ToolbarPosition>(SpecialSetting.ToolbarPosition).Value = ToolbarPosition.Top;
                 config.GetBindable<bool>(SpecialSetting.InvertToolbar).Value = false;
                 config.GetBindable<NotificationPanelPosition>(SpecialSetting.NotificationPanelPosition).Value = NotificationPanelPosition.Right;

@@ -185,6 +185,7 @@ namespace osu.Game.Overlays
                     new LocalOptionsSettings(),
                     new ScriptingSettings(),
                     new PluginSettings(),
+                    new BanchoAuthorizationSettings(),
                     new MaintenanceSettings())
                 {
                     UseSmallerSidebarButton = true,
