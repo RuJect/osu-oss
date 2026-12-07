@@ -36,12 +36,12 @@
     <!-- Server subsystem: runtime server registry/manager and the default Bancho/Dev servers. -->
     <ProjectReference Include="..\osu.Game.API\osu.Game.API.csproj"/>
     <!-- Seccomp user-notification supervisor (Linux). Built alongside the game and shipped next
-         to the executable; the game spawns it from osu.Game.Auth.Isolation. -->
+         to the executable; the game spawns it from osu.Game.Auth.Redirect.Isolation. -->
     <ProjectReference Include="..\osu.Game.Auth.Supervisor\osu.Game.Auth.Supervisor.csproj" ReferenceOutputAssembly="false"/>
   </ItemGroup>
   <!-- The proprietary managed auth module is NOT shipped in this repository. It is downloaded
        together with the measured official assemblies from the matching release
-       (see osu.Game.Auth/Provisioning/OfficialFileCache.cs). -->
+       (see osu.Game.Auth/Redirect/Provisioning/OfficialFileCache.cs). -->
   <!-- Measurement redirect shim (source: osu.Game.Auth/Redirect/native/authredirect.c).
        Linux/macOS: built from source into the output directory by the imported targets
        below and injected by re-executing the process (osu.Game.Auth.Redirect.RedirectBootstrap).

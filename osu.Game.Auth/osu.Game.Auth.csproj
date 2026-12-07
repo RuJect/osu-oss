@@ -5,7 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CA1401</NoWarn>
-    <Description>Transplanted osu! authentication/token-signing module loader and isolation.</Description>
+    <Description>osu! authentication/token-signing module with redirect and Android signing modes.</Description>
   </PropertyGroup>
 
   <ItemGroup Label="Project References">
