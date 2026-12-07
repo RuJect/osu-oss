@@ -19,7 +19,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
     /// </summary>
     internal sealed class AuthBlobProvisioner : IAuthBlobProvisioner, IDisposable
     {
-        private static readonly Logger logger = Logger.GetLogger("auth");
+        private readonly Logger logger = Logger.GetLogger("auth");
 
         private readonly GameHost host;
         private readonly OsuGameBase game;
