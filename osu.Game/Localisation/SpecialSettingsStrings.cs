@@ -75,9 +75,9 @@ namespace osu.Game.Localisation
         public static LocalisableString ClearAuthFilesConfirmation => new TranslatableString(getKey(@"clear_auth_files_confirmation"), @"This will delete the cached official authentication files and start downloading them again. This cannot be undone. Are you sure?");
 
         /// <summary>
-        /// "Only available with the Redirect authentication mode."
+        /// "Only available when the official auth module is in use."
         /// </summary>
-        public static LocalisableString ClearAuthFilesUnavailable => new TranslatableString(getKey(@"clear_auth_files_unavailable"), @"Only available with the Redirect authentication mode.");
+        public static LocalisableString ClearAuthFilesUnavailable => new TranslatableString(getKey(@"clear_auth_files_unavailable"), @"Only available when the official auth module is in use.");
 
         private static string getKey(string key) => $@"{prefix}:{key}";
     }
