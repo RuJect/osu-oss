@@ -15,9 +15,9 @@ namespace osu.Game.Localisation
         public static LocalisableString Header => new TranslatableString(getKey(@"header"), @"osu!oss setup");
 
         /// <summary>
-        /// "Authentication"
+        /// "Choose how osu!oss authenticates with the game server."
         /// </summary>
-        public static LocalisableString Description => new TranslatableString(getKey(@"description"), @"Authentication");
+        public static LocalisableString Description => new TranslatableString(getKey(@"description"), @"Choose how osu!oss authenticates with the game server.");
 
         /// <summary>
         /// "Custom osu!lazer builds cannot officially submit scores to the official Bancho server."

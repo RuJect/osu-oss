@@ -5,10 +5,13 @@ using System;
 using osu.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
+using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Effects;
 using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
 using osu.Game.Graphics;
@@ -31,6 +34,9 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
     /// </summary>
     public partial class OsuOssFirstSetupOverlay : ShearedOverlayContainer
     {
+        private const float corner_radius = 10;
+        private const float content_padding = 20;
+
         [Resolved]
         private SpecialConfigManager specialConfig { get; set; } = null!;
 
@@ -44,6 +50,8 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
         private INotificationOverlay notificationOverlay { get; set; } = null!;
 
         private readonly Bindable<bool> showFirstRunSetup = new Bindable<bool>();
+
+        private bool selectionMade;
 
         public OsuOssFirstSetupOverlay()
             : base(OverlayColourScheme.Purple)
@@ -107,6 +115,11 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
 
         private void select(AuthMode mode)
         {
+            if (selectionMade)
+                return;
+
+            selectionMade = true;
+
             specialConfig.SetValue(SpecialSetting.AuthMode, mode);
             specialConfig.SetValue(SpecialSetting.OsuOssFirstSetupCompleted, true);
 
@@ -118,7 +131,11 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
 
         private Drawable createWarning(OsuColour colours)
         {
-            var text = new OsuTextFlowContainer(t => t.Font = OsuFont.Default.With(size: 16))
+            var text = new OsuTextFlowContainer(t =>
+            {
+                t.Font = OsuFont.Default.With(size: 16);
+                t.Colour = ColourProvider.Content1;
+            })
             {
                 RelativeSizeAxes = Axes.X,
                 AutoSizeAxes = Axes.Y,
@@ -128,21 +145,76 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
             text.AddParagraph(OsuOssFirstSetupStrings.WarningUnofficial, t =>
             {
                 t.Font = t.Font.With(weight: FontWeight.Bold);
-                t.Colour = colours.Red;
+                t.Colour = colours.RedLight;
             });
             text.AddParagraph(OsuOssFirstSetupStrings.WarningTos, t =>
             {
                 t.Font = t.Font.With(weight: FontWeight.Bold);
-                t.Colour = colours.Red;
+                t.Colour = colours.RedLight;
             });
             text.AddParagraph(OsuOssFirstSetupStrings.WarningQuestion);
 
-            return text;
+            return new Container
+            {
+                RelativeSizeAxes = Axes.X,
+                AutoSizeAxes = Axes.Y,
+                Masking = true,
+                CornerRadius = corner_radius,
+                EdgeEffect = createShadow(),
+                Children = new Drawable[]
+                {
+                    new Box
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = ColourProvider.Background4,
+                    },
+                    new Box
+                    {
+                        Anchor = Anchor.CentreLeft,
+                        Origin = Anchor.CentreLeft,
+                        RelativeSizeAxes = Axes.Y,
+                        Width = 4,
+                        Colour = colours.Red2.Opacity(0.75f),
+                    },
+                    new GridContainer
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        AutoSizeAxes = Axes.Y,
+                        Padding = new MarginPadding
+                        {
+                            Vertical = content_padding,
+                            Left = content_padding + 4,
+                            Right = content_padding,
+                        },
+                        ColumnDimensions = new[]
+                        {
+                            new Dimension(GridSizeMode.AutoSize),
+                            new Dimension(),
+                        },
+                        RowDimensions = new[] { new Dimension(GridSizeMode.AutoSize) },
+                        Content = new[]
+                        {
+                            new Drawable[]
+                            {
+                                new SpriteIcon
+                                {
+                                    Icon = FontAwesome.Solid.ExclamationTriangle,
+                                    Size = new Vector2(22),
+                                    Margin = new MarginPadding { Right = 16, Top = 2 },
+                                    Colour = colours.RedLight,
+                                },
+                                text,
+                            }
+                        }
+                    }
+                }
+            };
         }
 
         private Drawable createOptions()
         {
             Drawable android = createCard(
+                FontAwesome.Brands.Android,
                 OsuOssFirstSetupStrings.AndroidSpoofingTitle,
                 OsuOssFirstSetupStrings.AndroidSpoofingDescription,
                 OsuOssFirstSetupStrings.AndroidSpoofingButton,
@@ -168,6 +240,7 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
                     new Drawable[]
                     {
                         createCard(
+                            FontAwesome.Solid.FileDownload,
                             OsuOssFirstSetupStrings.ProprietaryBlobsTitle,
                             OsuOssFirstSetupStrings.ProprietaryBlobsDescription,
                             OsuOssFirstSetupStrings.ProprietaryBlobsButton,
@@ -184,36 +257,108 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
             };
         }
 
-        private Drawable createCard(LocalisableString title, LocalisableString description, LocalisableString buttonText, AuthMode mode)
+        private Drawable createCard(IconUsage icon, LocalisableString title, LocalisableString description, LocalisableString buttonText, AuthMode mode)
+            => new AuthModeCard(icon, title, description, buttonText, mode, select, ColourProvider);
+
+        private static EdgeEffectParameters createShadow() => new EdgeEffectParameters
         {
-            return new Container
+            Type = EdgeEffectType.Shadow,
+            Offset = new Vector2(0, 1),
+            Radius = 3,
+            Colour = Colour4.Black.Opacity(0.2f),
+        };
+
+        /// <summary>
+        /// A selectable authentication method. The button and the surrounding card both select it.
+        /// </summary>
+        private partial class AuthModeCard : OsuClickableContainer
+        {
+            private readonly IconUsage icon;
+            private readonly LocalisableString title;
+            private readonly LocalisableString description;
+            private readonly LocalisableString buttonText;
+            private readonly AuthMode mode;
+            private readonly Action<AuthMode> select;
+            private readonly OverlayColourProvider colourProvider;
+
+            private Box background = null!;
+
+            public AuthModeCard(IconUsage icon, LocalisableString title, LocalisableString description, LocalisableString buttonText, AuthMode mode,
+                                Action<AuthMode> select, OverlayColourProvider colourProvider)
+                : base(HoverSampleSet.Button)
             {
-                RelativeSizeAxes = Axes.X,
-                AutoSizeAxes = Axes.Y,
-                Masking = true,
-                CornerRadius = 10,
-                Children = new Drawable[]
+                this.icon = icon;
+                this.title = title;
+                this.description = description;
+                this.buttonText = buttonText;
+                this.mode = mode;
+                this.select = select;
+                this.colourProvider = colourProvider;
+
+                RelativeSizeAxes = Axes.X;
+                AutoSizeAxes = Axes.Y;
+                Action = () => this.select(mode);
+            }
+
+            [BackgroundDependencyLoader]
+            private void load()
+            {
+                Masking = true;
+                CornerRadius = corner_radius;
+                EdgeEffect = createShadow();
+
+                AddRange(new Drawable[]
                 {
-                    new Box
+                    background = new Box
                     {
                         RelativeSizeAxes = Axes.Both,
-                        Colour = ColourProvider.Background5,
+                        Colour = colourProvider.Background4,
                     },
                     new FillFlowContainer
                     {
                         RelativeSizeAxes = Axes.X,
                         AutoSizeAxes = Axes.Y,
-                        Padding = new MarginPadding(16),
+                        Padding = new MarginPadding(content_padding),
                         Direction = FillDirection.Vertical,
-                        Spacing = new Vector2(0, 12),
+                        Spacing = new Vector2(0, 14),
                         Children = new Drawable[]
                         {
-                            new OsuSpriteText
+                            new GridContainer
                             {
-                                Text = title,
-                                Font = OsuFont.TorusAlternate.With(size: 20),
+                                RelativeSizeAxes = Axes.X,
+                                AutoSizeAxes = Axes.Y,
+                                ColumnDimensions = new[]
+                                {
+                                    new Dimension(GridSizeMode.AutoSize),
+                                    new Dimension(),
+                                },
+                                RowDimensions = new[] { new Dimension(GridSizeMode.AutoSize) },
+                                Content = new[]
+                                {
+                                    new Drawable[]
+                                    {
+                                        new SpriteIcon
+                                        {
+                                            Icon = icon,
+                                            Size = new Vector2(20),
+                                            Margin = new MarginPadding { Right = 12 },
+                                            Colour = colourProvider.Highlight1,
+                                        },
+                                        new OsuSpriteText
+                                        {
+                                            Text = title,
+                                            Font = OsuFont.TorusAlternate.With(size: 20),
+                                            Anchor = Anchor.CentreLeft,
+                                            Origin = Anchor.CentreLeft,
+                                        },
+                                    }
+                                }
                             },
-                            new OsuTextFlowContainer(t => t.Font = OsuFont.Default.With(size: 14))
+                            new OsuTextFlowContainer(t =>
+                            {
+                                t.Font = OsuFont.Default.With(size: 14);
+                                t.Colour = colourProvider.Content2;
+                            })
                             {
                                 Text = description,
                                 RelativeSizeAxes = Axes.X,
@@ -223,13 +368,25 @@ namespace osu.Game.Overlays.OsuOssFirstSetup
                             {
                                 Text = buttonText,
                                 RelativeSizeAxes = Axes.X,
-                                BackgroundColour = ColourProvider.Colour2,
-                                Action = () => select(mode),
+                                BackgroundColour = colourProvider.Colour3,
+                                Action = () => this.select(mode),
                             },
                         }
                     }
-                }
-            };
+                });
+            }
+
+            protected override bool OnHover(HoverEvent e)
+            {
+                background.FadeColour(colourProvider.Background3, 200, Easing.OutQuint);
+                return base.OnHover(e);
+            }
+
+            protected override void OnHoverLost(HoverLostEvent e)
+            {
+                background.FadeColour(colourProvider.Background4, 200, Easing.OutQuint);
+                base.OnHoverLost(e);
+            }
         }
 
         private partial class OsuOssFirstSetupFooter : VisibilityContainer
