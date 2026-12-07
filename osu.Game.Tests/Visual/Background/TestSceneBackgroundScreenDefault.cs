@@ -5,6 +5,7 @@
 
 using System;
 using System.Linq;
+using System.Threading;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Audio;
@@ -36,6 +37,7 @@ namespace osu.Game.Tests.Visual.Background
     {
         private BackgroundScreenStack stack;
         private TestBackgroundScreenDefault screen;
+        private ManualResetEventSlim storyboardLoadGate;
         private Graphics.Backgrounds.Background getCurrentBackground() => screen.ChildrenOfType<Graphics.Backgrounds.Background>().FirstOrDefault();
 
         [Resolved]
@@ -249,6 +251,42 @@ namespace osu.Game.Tests.Visual.Background
         }
 
         [Test]
+        public void TestStaticBackgroundShownWhileStoryboardLoads()
+        {
+            BackgroundScreenBeatmap beatmapBackground = null;
+            WorkingBeatmap storyboardBeatmap = null;
+
+            storyboardLoadGate = new ManualResetEventSlim();
+
+            AddStep("push beatmap background", () =>
+            {
+                var beatmap = createTestWorkingBeatmapWithUniqueBackground();
+                beatmap.LoadTrack();
+                stack.Push(beatmapBackground = new BackgroundScreenBeatmap(beatmap));
+            });
+            AddUntilStep("wait for screen to load", () => beatmapBackground.IsLoaded && beatmapBackground.IsCurrentScreen());
+
+            AddStep("enable storyboard background", () => beatmapBackground.ShowStoryboardBackground.Value = true);
+
+            AddStep("switch to beatmap with storyboard", () =>
+            {
+                storyboardBeatmap = createTestWorkingBeatmapWithStoryboard(storyboardLoadGate);
+                storyboardBeatmap.LoadTrack();
+                beatmapBackground.Beatmap = storyboardBeatmap;
+            });
+
+            AddUntilStep("static background for new beatmap shown", () =>
+                beatmapBackground.ChildrenOfType<BeatmapBackgroundWithStoryboard>()
+                                 .Any(b => b.IsAlive && b.Beatmap == storyboardBeatmap && b.Alpha > 0.9f && b.Sprite.Texture != null));
+
+            AddAssert("storyboard not loaded yet", () => !beatmapBackground.ChildrenOfType<DrawableStoryboard>().Any());
+
+            AddStep("allow storyboard load", () => storyboardLoadGate.Set());
+
+            AddUntilStep("storyboard loaded", () => beatmapBackground.ChildrenOfType<DrawableStoryboard>().Any());
+        }
+
+        [Test]
         public void TestBackgroundFlashToggle()
         {
             BackgroundScreenBeatmap beatmapBackground = null;
@@ -353,7 +391,7 @@ namespace osu.Game.Tests.Visual.Background
             });
 
         private WorkingBeatmap createTestWorkingBeatmapWithUniqueBackground() => new UniqueBackgroundTestWorkingBeatmap(renderer, Audio);
-        private WorkingBeatmap createTestWorkingBeatmapWithStoryboard() => new TestWorkingBeatmapWithStoryboard(Audio);
+        private WorkingBeatmap createTestWorkingBeatmapWithStoryboard(ManualResetEventSlim loadGate = null) => new TestWorkingBeatmapWithStoryboard(Audio, loadGate);
 
         private partial class TestBackgroundScreenDefault : BackgroundScreenDefault
         {
@@ -389,22 +427,29 @@ namespace osu.Game.Tests.Visual.Background
 
         private partial class TestWorkingBeatmapWithStoryboard : TestWorkingBeatmap
         {
-            public TestWorkingBeatmapWithStoryboard(AudioManager audioManager)
-                : base(new Beatmap(), createStoryboard(), audioManager)
+            public TestWorkingBeatmapWithStoryboard(AudioManager audioManager, ManualResetEventSlim loadGate = null)
+                : base(new Beatmap(), createStoryboard(loadGate), audioManager)
             {
             }
 
             protected override Track GetBeatmapTrack() => new TrackVirtual(100000);
 
-            private static Storyboard createStoryboard()
+            private static Storyboard createStoryboard(ManualResetEventSlim loadGate)
             {
                 var storyboard = new Storyboard();
-                storyboard.Layers.Last().Add(new TestStoryboardElement());
+                storyboard.Layers.Last().Add(new TestStoryboardElement(loadGate));
                 return storyboard;
             }
 
             private class TestStoryboardElement : IStoryboardElementWithDuration
             {
+                private readonly ManualResetEventSlim loadGate;
+
+                public TestStoryboardElement(ManualResetEventSlim loadGate)
+                {
+                    this.loadGate = loadGate;
+                }
+
                 public string Path => string.Empty;
                 public bool IsDrawable => true;
                 public double StartTime => double.MinValue;
@@ -412,18 +457,29 @@ namespace osu.Game.Tests.Visual.Background
                 public double EndTimeForDisplay => double.MaxValue;
                 public StoryboardElementSource Source => StoryboardElementSource.Beatmap;
 
-                public Drawable CreateDrawable() => new DrawableTestStoryboardElement();
+                public Drawable CreateDrawable() => new DrawableTestStoryboardElement(loadGate);
             }
 
             private partial class DrawableTestStoryboardElement : OsuSpriteText
             {
+                private readonly ManualResetEventSlim loadGate;
+
                 public override bool RemoveWhenNotAlive => false;
 
-                public DrawableTestStoryboardElement()
+                public DrawableTestStoryboardElement(ManualResetEventSlim loadGate)
                 {
+                    this.loadGate = loadGate;
+
                     Anchor = Origin = Anchor.Centre;
                     Font = OsuFont.Default.With(size: 32);
                     Text = "(not started)";
+                }
+
+                [BackgroundDependencyLoader]
+                private void load()
+                {
+                    // Halt loading until the test explicitly allows the storyboard to finish loading.
+                    loadGate?.Wait(TimeSpan.FromSeconds(30));
                 }
 
                 protected override void Update()
@@ -443,6 +499,11 @@ namespace osu.Game.Tests.Visual.Background
         private void setDefaultSkin() => AddStep("set default skin", () => skins.CurrentSkinInfo.SetDefault());
 
         [TearDownSteps]
-        public void TearDown() => setDefaultSkin();
+        public void TearDown()
+        {
+            // Ensure a failed assertion can't leave a load thread blocked forever.
+            AddStep("release storyboard load gate", () => storyboardLoadGate?.Set());
+            setDefaultSkin();
+        }
     }
 }

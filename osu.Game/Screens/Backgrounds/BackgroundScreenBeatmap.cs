@@ -129,7 +129,8 @@ namespace osu.Game.Screens.Backgrounds
         }
 
         private BeatmapBackground createBackground(WorkingBeatmap beatmap) => ShowStoryboardBackground.Value
-            ? new BeatmapBackgroundWithStoryboard(beatmap)
+            // Load the storyboard asynchronously so the static background can be displayed while it loads.
+            ? new BeatmapBackgroundWithStoryboard(beatmap, loadStoryboardAsync: true)
             : new BeatmapBackground(beatmap);
 
         private void switchBackground(BeatmapBackground b)

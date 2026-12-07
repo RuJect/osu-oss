@@ -27,6 +27,9 @@ namespace osu.Game.Graphics.Backgrounds
         private DrawableStoryboard? drawableStoryboard;
         private CancellationTokenSource? loadCancellationSource = new CancellationTokenSource();
 
+        private readonly bool loadStoryboardAsync;
+        private bool storyboardReady;
+
         public Action? StoryboardLoaded { get; set; }
 
         public readonly BindableBool ShowStoryboard = new BindableBool(true);
@@ -37,9 +40,17 @@ namespace osu.Game.Graphics.Backgrounds
         [Resolved]
         private IBindable<IReadOnlyList<Mod>> mods { get; set; } = null!;
 
-        public BeatmapBackgroundWithStoryboard(WorkingBeatmap beatmap, string fallbackTextureName = "Backgrounds/bg1")
+        /// <param name="beatmap">The beatmap to display.</param>
+        /// <param name="fallbackTextureName">The texture to use if the beatmap has no background.</param>
+        /// <param name="loadStoryboardAsync">
+        /// Whether to load the storyboard asynchronously, allowing the static background to be displayed while it loads.
+        /// Loads synchronously by default to avoid changing the behaviour of existing consumers.
+        /// </param>
+        public BeatmapBackgroundWithStoryboard(WorkingBeatmap beatmap, string fallbackTextureName = "Backgrounds/bg1", bool loadStoryboardAsync = false)
             : base(beatmap, fallbackTextureName)
         {
+            this.loadStoryboardAsync = loadStoryboardAsync;
+
             storyboardClock = new InterpolatingFramedClock();
 
             AddInternal(Storyboard = new AudioContainer
@@ -52,7 +63,7 @@ namespace osu.Game.Graphics.Backgrounds
         [BackgroundDependencyLoader]
         private void load()
         {
-            LoadStoryboard(false);
+            LoadStoryboard(loadStoryboardAsync);
         }
 
         public void LoadStoryboard(bool async = true)
@@ -79,6 +90,7 @@ namespace osu.Game.Graphics.Backgrounds
             {
                 Storyboard.FadeInFromZero(BackgroundScreen.TRANSITION_LENGTH, Easing.OutQuint);
                 Storyboard.Add(s);
+                storyboardReady = true;
 
                 StoryboardLoaded?.Invoke();
                 updateStoryboardVisibility();
@@ -97,6 +109,7 @@ namespace osu.Game.Graphics.Backgrounds
             Storyboard.Clear();
 
             drawableStoryboard = null;
+            storyboardReady = false;
             updateStoryboardVisibility();
         }
 
@@ -113,7 +126,7 @@ namespace osu.Game.Graphics.Backgrounds
 
         private void updateStoryboardVisibility()
         {
-            bool showStoryboard = drawableStoryboard != null && ShowStoryboard.Value;
+            bool showStoryboard = storyboardReady && ShowStoryboard.Value;
             bool showBackground = !showStoryboard || !Beatmap.Storyboard.ReplacesBackground;
 
             Storyboard.FadeTo(showStoryboard ? 1 : 0, BackgroundScreen.TRANSITION_LENGTH, Easing.OutQuint);
