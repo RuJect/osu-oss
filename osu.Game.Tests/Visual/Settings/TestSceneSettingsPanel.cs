@@ -19,6 +19,7 @@ using osu.Game.Overlays;
 using osu.Game.Overlays.Settings;
 using osu.Game.Overlays.Settings.Sections;
 using osu.Game.Overlays.Settings.Sections.Input;
+using osu.Game.Overlays.Settings.Sections.Special;
 using osuTK.Input;
 
 namespace osu.Game.Tests.Visual.Settings
@@ -63,31 +64,46 @@ namespace osu.Game.Tests.Visual.Settings
         [Test]
         public void TestSpecialSections()
         {
-            AddUntilStep("special sections loaded", () => settings.IsLoaded && settings.SectionsContainer.ChildrenOfType<SpecialSection>().Count() == 7);
+            string[] expectedSections = { "Special", "Interface", "Skinning", "Gameplay", "Cursor", "Songs", "Online", "Extras" };
 
-            AddAssert("special category uses stock sidebar sizing", () => settings.SectionsContainer
-                                                                             .ChildrenOfType<SpecialSection>()
+            AddUntilStep("special sections loaded", () => settings.IsLoaded && specialSections().Length == expectedSections.Length);
+
+            AddAssert("special sections in expected order", () => specialSections().Select(section => section.Header.ToString()).SequenceEqual(expectedSections));
+
+            AddAssert("special category uses stock sidebar sizing", () => specialSections()
                                                                              .Single(section => !section.UseSmallerSidebarButton)
                                                                              .Header == "Special");
 
-            AddAssert("all special subcategories use smaller sidebar buttons", () => settings.SectionsContainer
-                                                                                           .ChildrenOfType<SpecialSection>()
-                                                                                           .Count(section => section.UseSmallerSidebarButton) == 6);
+            AddAssert("all special subcategories use smaller sidebar buttons", () => specialSections()
+                                                                                   .Count(section => section.UseSmallerSidebarButton) == expectedSections.Length - 1);
 
             AddAssert("all special subcategories have subsections", () => specialSubcategories().All(section => section.ChildrenOfType<SettingsSubsection>().Any()));
 
             AddAssert("all special subcategories use form controls", () => specialSubcategories().All(section => section.ChildrenOfType<SettingsItemV2>().Any()));
 
+            AddAssert("skinning section contains skin and font settings", () => skinningSection().ChildrenOfType<SkinningSettings>().Any()
+                                                                                    && skinningSection().ChildrenOfType<FontSettingsSubsection>().Any());
+
+            AddAssert("interface section no longer contains skin or font settings", () => !interfaceSection().ChildrenOfType<SkinningSettings>().Any()
+                                                                                            && !interfaceSection().ChildrenOfType<FontSettingsSubsection>().Any());
+
             AddStep("scroll to each special section", () =>
             {
-                foreach (var section in settings.SectionsContainer.ChildrenOfType<SpecialSection>().ToArray())
+                foreach (var section in specialSections())
                     settings.SectionsContainer.ScrollTo(section);
             });
 
-            SpecialSection[] specialSubcategories() => settings.SectionsContainer
-                                                               .ChildrenOfType<SpecialSection>()
-                                                               .Where(section => section.UseSmallerSidebarButton)
-                                                               .ToArray();
+            SpecialSection[] specialSections() => settings.SectionsContainer
+                                                         .ChildrenOfType<SpecialSection>()
+                                                         .ToArray();
+
+            SpecialSection skinningSection() => specialSections().Single(section => section.Header == "Skinning");
+
+            SpecialSection interfaceSection() => specialSections().Single(section => section.Header == "Interface");
+
+            SpecialSection[] specialSubcategories() => specialSections()
+                                                       .Where(section => section.UseSmallerSidebarButton)
+                                                       .ToArray();
         }
 
         [Test]

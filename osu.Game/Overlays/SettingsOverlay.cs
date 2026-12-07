@@ -142,13 +142,17 @@ namespace osu.Game.Overlays
                                 SettingsNote.Type.Informational)
                         },
                     }),
-                new SpecialSection(@"Interface", OsuIcon.SkinA,
+                new SpecialSection(@"Interface", FontAwesome.Solid.Palette,
                     new InterfaceLayoutSettings(),
                     new NotificationSettings(),
                     new ThemeSettingsSubsection(),
-                    new FontSettingsSubsection(),
-                    new SkinningSettings(),
                     new VisualEffectsSettings())
+                {
+                    UseSmallerSidebarButton = true,
+                },
+                new SpecialSection(@"Skinning", OsuIcon.SkinA,
+                    new SkinningSettings(),
+                    new FontSettingsSubsection())
                 {
                     UseSmallerSidebarButton = true,
                 },
