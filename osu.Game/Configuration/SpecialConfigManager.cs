@@ -121,6 +121,7 @@ namespace osu.Game.Configuration
             SetDefault(SpecialSetting.SelectedServerId, "bancho");
 
             SetDefault(SpecialSetting.AuthMode, AuthMode.Off);
+            SetDefault(SpecialSetting.OsuOssFirstSetupCompleted, false);
 
             SetDefault(SpecialSetting.LegacyFooterUseSkin, false);
             SetDefault(SpecialSetting.LegacySongSelectFooter, false);
@@ -388,6 +389,11 @@ namespace osu.Game.Configuration
         /// Selects how requests to the active server are signed. Requires a restart.
         /// </summary>
         AuthMode,
+
+        /// <summary>
+        /// Whether the osu!oss first-run setup has been completed. Hidden from the settings UI.
+        /// </summary>
+        OsuOssFirstSetupCompleted,
 
         /// <summary>Whether the legacy stable-style footer should be used in song select.</summary>
         LegacyFooterUseSkin,
