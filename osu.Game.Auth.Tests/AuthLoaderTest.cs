@@ -2,7 +2,6 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
-using System.Net.Http;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using NUnit.Framework;
 using osu.Framework.IO.Network;

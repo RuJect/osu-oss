@@ -20,14 +20,14 @@ namespace osu.Game.Auth.Signing
 
             disposed = true;
             DisposeCore();
-            ResetSigningDelegates();
+            resetSigningDelegates();
         }
 
         protected virtual void DisposeCore()
         {
         }
 
-        private void ResetSigningDelegates()
+        private void resetSigningDelegates()
         {
             APIRequest.Sign = delegate
             {
