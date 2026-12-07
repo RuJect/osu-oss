@@ -24,9 +24,9 @@ namespace osu.Game.Auth.Redirect.Provisioning
         private readonly GameHost host;
         private readonly OsuGameBase game;
         private readonly OfficialFileCache files;
-        private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private readonly object stateLock = new object();
 
+        private CancellationTokenSource? downloadCancellation;
         private bool loaded;
         private bool downloadRunning;
         private bool autoDownloadRequested;
@@ -110,12 +110,16 @@ namespace osu.Game.Auth.Redirect.Provisioning
 
         private void startDownload(bool clearFirst)
         {
+            CancellationToken token;
+
             lock (stateLock)
             {
-                if (disposed || downloadRunning || cancellation.IsCancellationRequested)
+                if (disposed || downloadRunning)
                     return;
 
                 downloadRunning = true;
+                downloadCancellation = new CancellationTokenSource();
+                token = downloadCancellation.Token;
             }
 
             INotificationOverlay? notifications = null;
@@ -140,7 +144,9 @@ namespace osu.Game.Auth.Redirect.Provisioning
                     CompletionText = "Official authentication files downloaded. Restart the game to enable signing.",
                     CancelRequested = () =>
                     {
-                        cancellation.Cancel();
+                        lock (stateLock)
+                            downloadCancellation?.Cancel();
+
                         return true;
                     },
                 };
@@ -174,7 +180,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
                         return;
                     }
 
-                    await files.DownloadAsync(progress, cancellation.Token).ConfigureAwait(false);
+                    await files.DownloadAsync(progress, token).ConfigureAwait(false);
 
                     logger.Add("Official auth files downloaded; signing will be enabled on next launch.");
 
@@ -210,9 +216,13 @@ namespace osu.Game.Auth.Redirect.Provisioning
                 finally
                 {
                     lock (stateLock)
+                    {
                         downloadRunning = false;
+                        downloadCancellation?.Dispose();
+                        downloadCancellation = null;
+                    }
                 }
-            }, cancellation.Token);
+            }, token);
         }
 
         public void Dispose()
@@ -223,10 +233,8 @@ namespace osu.Game.Auth.Redirect.Provisioning
                     return;
 
                 disposed = true;
+                downloadCancellation?.Cancel();
             }
-
-            cancellation.Cancel();
-            cancellation.Dispose();
         }
     }
 }
