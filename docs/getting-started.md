@@ -20,7 +20,7 @@ chmod +x osuoss.AppImage
 
 For offline play, choose **Keep Disabled** on the first-launch setup screen. You don't need to sign in, download authentication files, or restart the client.
 
-**Official osu! servers:** Use the official osu! client to play online there. Connecting with a modified client can lead to account restrictions.
+**Bancho (osu!'s production server):** Use the official osu! client to play on Bancho. Connecting to Bancho with a modified client can lead to account restrictions.
 
 ## Updating and finding your files
 
