@@ -427,10 +427,12 @@ namespace osu.Game.Screens.Play
             // add the overlay components as a separate step as they proxy some elements from the above underlay/gameplay components.
             // also give the overlays the ruleset skin provider to allow rulesets to potentially override HUD elements (used to disable combo counters etc.)
             // we may want to limit this in the future to disallow rulesets from outright replacing elements the user expects to be there.
-            failAnimationContainer.Add(createOverlayComponents());
+            var overlayComponents = createOverlayComponents();
 
-            // Used by ReplaySettingsOverlay for button positioning.
+            // ReplaySettingsOverlay needs the HUD for button positioning. Cache it before attaching the overlay,
+            // as its skinnable components resolve dependencies on a background thread.
             dependencies.CacheAs(HUDOverlay);
+            failAnimationContainer.Add(overlayComponents);
 
             if (!DrawableRuleset.AllowGameplayOverlays)
             {
