@@ -481,6 +481,7 @@ namespace osu.Game
 
         private BeatmapDifficultyCache difficultyCache;
 
+        private LocalCachedBeatmapMetadataSource localMetadataCache;
         private IBeatmapUpdater beatmapUpdater;
         private OnlineAssetCachingStore onlineAssetStore;
 
@@ -608,6 +609,9 @@ namespace osu.Game
             dependencies.CacheAs<ISkinSource>(SkinManager);
 
             var defaultBeatmap = new DummyWorkingBeatmap(Audio, Textures);
+
+            // Cached once so both the beatmap updater and background processing share the same instance.
+            dependencies.CacheAs(localMetadataCache = new LocalCachedBeatmapMetadataSource(Storage, NoNetwork));
 
             // Initialise the server registry and manager.
             // Concrete implementations (and the default Bancho/Dev servers) live in osu.Game.API.
@@ -1030,7 +1034,7 @@ namespace osu.Game
             }
         }
 
-        protected virtual IBeatmapUpdater CreateBeatmapUpdater() => new BeatmapUpdater(BeatmapManager, difficultyCache, API, Storage, NoNetwork);
+        protected virtual IBeatmapUpdater CreateBeatmapUpdater() => new BeatmapUpdater(BeatmapManager, difficultyCache, API, localMetadataCache);
 
         protected override UserInputManager CreateUserInputManager() => new OsuUserInputManager();
 

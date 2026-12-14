@@ -77,19 +77,19 @@ namespace osu.Game.Screens.Footer
         private bool legacyFooterLoading;
         private int legacyFooterGeneration;
 
-        public ScreenStackFooter(ScreenStack screenStack, ScreenFooter.BackReceptor? backReceptor = null)
+        public ScreenStackFooter(ScreenStack screenStack, ScreenFooter.InputReceptor? inputReceptor = null)
         {
             RelativeSizeAxes = Axes.Both;
 
             InternalChildren = new Drawable[]
             {
-                BackButton = new BackButton(backReceptor)
+                BackButton = new BackButton(inputReceptor)
                 {
                     Anchor = Anchor.BottomLeft,
                     Origin = Anchor.BottomLeft,
                     Action = () => BackButtonPressed?.Invoke(),
                 },
-                Footer = new ScreenFooter(backReceptor)
+                Footer = new ScreenFooter(inputReceptor)
                 {
                     RequestLogoInFront = v => RequestLogoInFront?.Invoke(v),
                     BackButtonPressed = () => BackButtonPressed?.Invoke()
@@ -283,6 +283,9 @@ namespace osu.Game.Screens.Footer
 
         private void footerContentChanged()
         {
+            // Reset whenever footer content changes else this could get stuck in a disabled state.
+            Footer.BackButton.Enabled.Value = true;
+
             switch (footerContent.Value.Mode)
             {
                 case ScreenFooterContent.FooterMode.None:
@@ -304,6 +307,7 @@ namespace osu.Game.Screens.Footer
                 case ScreenFooterContent.FooterMode.Argon:
                     BackButton.State.Value = Visibility.Hidden;
                     Footer.Show();
+                    Footer.BackButton.Enabled.Value = footerContent.Value.BackButton;
 
                     var osuScreen = screenTracker.LeadingScreen as OsuScreen;
                     Debug.Assert(osuScreen != null);
