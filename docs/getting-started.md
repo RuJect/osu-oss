@@ -18,7 +18,9 @@ chmod +x osuoss.AppImage
 ./osuoss.AppImage
 ```
 
-On first launch, let the authentication files finish downloading and restart the client. Using a modified client on the official osu! servers carries a risk of account restrictions.
+For offline play, choose **Keep Disabled** on the first-launch setup screen. You don't need to sign in, download authentication files, or restart the client.
+
+**Bancho (osu!'s production server):** Use the official osu! client to play on Bancho. Connecting to Bancho with a modified client can lead to account restrictions.
 
 ## Updating and finding your files
 
@@ -29,5 +31,4 @@ Windows and Linux builds use Velopack for updates. On macOS, download the newer 
 ## If something goes wrong
 
 - If the client cannot launch, check that you downloaded the file for your OS and architecture. On Linux, also check executable permissions.
-- If sign-in fails on the first launch, check the download status and restart after it completes.
 - If a build or update fails, include the exact version, OS, and error in your report. Follow the [contribution guide](../CONTRIBUTING.md) and report issues on [Forgejo](https://git.ruject.fun/RuJect/osu-oss/issues).
