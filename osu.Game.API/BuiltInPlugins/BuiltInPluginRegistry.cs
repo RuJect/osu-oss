@@ -1,16 +1,30 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System;
 using System.Collections.Generic;
+using osu.Framework.Graphics.Sprites;
 using osu.Game.API.Plugins;
+using osu.Game.API.BuiltInPlugins.KeyOverlay;
 
 namespace osu.Game.API.BuiltInPlugins
 {
     /// <summary>Registers plugins shipped in the client assembly.</summary>
     internal static class BuiltInPluginRegistry
     {
-        public static IReadOnlyList<PluginRegistration> Create() => Array.Empty<PluginRegistration>();
+        public static IReadOnlyList<PluginRegistration> Create() => new[]
+        {
+            Register<KeyOverlayPlugin>(new PluginManifest
+            {
+                Id = "key_overlay",
+                Name = "Key Overlay",
+                Icon = FontAwesome.Solid.Keyboard,
+                Description = "Displays local keyboard and mouse button events in a vertical overlay.",
+                Version = "1.0.0",
+                ApiVersion = PluginApi.VERSION,
+                EnabledByDefault = true,
+                CanUnloadAtRuntime = true,
+            }),
+        };
 
         internal static PluginRegistration Register<T>(PluginManifest manifest)
             where T : PluginBase, new()

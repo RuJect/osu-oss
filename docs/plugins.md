@@ -92,3 +92,13 @@ built-ins before discovering external packages, and reserves their IDs even
 when disabled. Built-in plugins use the same permissions, configuration,
 storage paths, and lifecycle as external plugins. Their manifests are
 defined in code and their C# entry points are compiled into the client.
+
+
+### Key Overlay
+
+Key Overlay is a built-in plugin that shows local keyboard and mouse button
+presses and releases in a vertical log across the client. Open the plugin
+manager and select Key Overlay to change its corner, colours, size, opacity,
+display and fade durations, entry limit, and input filters. The default palette follows the active theme; custom colours are opt-in. Rapid press/release pairs merge into one entry by default, with an adjustable 80 ms window. Disable the
+plugin using its switch in the manager. Password entry is excluded from
+the log.
