@@ -73,7 +73,7 @@ Transpilers run only while the patch is applied, so apply-time failures are caug
 
 If applying any patch class fails (missing target, invalid signature, transpiler error), all classes from that plugin are rolled back, the plugin becomes `Error`, and `PluginLoadFailedEvent` is published.
 
-Harmony-requiring plugins are loaded synchronously when the game finishes loading, before other plugins are discovered in the background and before UI overlays are loaded. This gives their patches a chance to affect startup code and already-created drawables. Other plugins keep the existing background/per-frame loading.
+Enabled built-in plugins load first when the game finishes loading. External Harmony-requiring C# plugins load synchronously before the remaining external packages are prepared in the background. This gives their patches a chance to affect startup code that has yet to run. The [plugin API is experimental](plugins.md), and patch targets may change between client versions.
 
 ## Packaging
 

@@ -30,7 +30,7 @@ All other platforms and architectures, including iOS, are planned or currently u
 - Custom themes, glass effects, and adjustable toolbar, notification, and settings panel positions.
 - Custom interface fonts loaded from BMFont files, assignable per interface role, with live previews.
 - Menu skin cursors, configurable cursor trails, and gameplay presentation options.
-- JavaScript scripting with an in-game editor and console (`Ctrl+F4`), a command palette (`Ctrl+Space`), and C# plugins.
+- JavaScript scripting with an in-game editor and console (`Ctrl+F4`), a command palette (`Ctrl+Space`), and an [experimental plugin system](docs/plugins.md) with built-in C# plugins and external C#/JavaScript packages.
 
 See the [documentation](docs/README.md) for setup, settings, themes, scripting, plugins, and building from source.
 

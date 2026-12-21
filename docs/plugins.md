@@ -1,5 +1,20 @@
 # Plugins
 
+Plugins extend the client with C# code and JavaScript. The plugin subsystem in [`osu.Game.API`](../osu.Game.API/) manages discovery, activation, enabled state, plugin-scoped services, configuration, and cleanup. The Plugin Manager displays the discovered plugins and controls their runtime lifecycle.
+
+> [!IMPORTANT]
+> The plugin system and its API are experimental. Breaking changes can occur between osu!oss releases, including changes to interfaces, lifecycle behavior, and scripting APIs. Build and test plugins against the client version you intend to support.
+
+## Plugin types
+
+- **External plugins** are installed from directories under `osu-oss/plugins`. A package may contain a C# DLL, a JavaScript entry point, or both.
+- **Built-in plugins** are compiled into the client and registered in code. They use the same plugin API and lifecycle as external plugins and load before external discovery. See [built-in plugin development](builtin_plugins.md).
+- **System (Scripting)** is the built-in host for the global JavaScript scripting environment. Global scripts run in its shared plugin context, with scripting controlled by the Scripting settings.
+
+Desktop clients support both external and built-in plugins. Android currently loads built-in plugins and the system scripting host only. [Integrity Mode](integrity-mode.md) disables the plugin subsystem, including built-in plugins and scripting.
+
+## Installation
+
 Use **Settings → Special → Plugins → Open plugins folder** to find `osu-oss/plugins`. Extract each plugin into its own directory. The manifest belongs at the root of that directory. Restart the client after adding a plugin, then use **Open plugin manager** to check its status or enable and disable it. Install plugins from authors you trust. C# plugins run inside the client process.
 
 ## Package layout
@@ -11,7 +26,13 @@ osu-oss/plugins/hello_world/
   manifest.json
   bin/hello_world.dll
   scripts/hello_world.js
+  res/
+  data/
+  logs/plugin.log
+  config.ini
 ```
+
+The host provides plugin-scoped directories for read-only resources, persistent data, and logs. A plugin that creates a configuration uses `config.ini` in its plugin directory. Storage is scoped by the manifest ID, so use the ID as the directory name.
 
 For the C# example below, the DLL is the only entry point you need. Save this manifest next to the `bin` directory.
 
@@ -26,7 +47,23 @@ For the C# example below, the DLL is the only entry point you need. Save this ma
 
 Set `"enabledByDefault": false` in the manifest to make a plugin opt-in. The default is `true`, and a saved user preference takes precedence over the manifest default.
 
-Use lowercase letters, digits, and underscores in the ID, starting with a letter. Both versions use semantic versioning. The loader checks the API major version when `apiVersion` is supplied. Test against the version of osu!oss you intend to support. Features added in a later minor version may be unavailable in an older client.
+Use lowercase letters, digits, and underscores in the ID, starting with a letter. IDs are unique across built-in and external plugins, including disabled ones. `system` is reserved for the scripting host.
+
+Both versions use semantic versioning. The loader checks the API major version when `apiVersion` is supplied. This check is an initial compatibility filter. The experimental API requires testing against the intended client version even when the major versions match. The current version is defined in [`PluginApi`](../osu.Game.API/Plugins/PluginApi.cs).
+
+### Manifest permissions
+
+Declare the required capabilities in the manifest's `permissions` object.
+
+| Permission | Capability |
+| --- | --- |
+| `bus` | Subscribe to and publish events through the plugin event service. |
+| `data` | Access the plugin's persistent data directory. |
+| `js` | Run the plugin's JavaScript entry point, subject to global scripting settings. |
+| `harmony` | Register Harmony patches. |
+| `trusted` | Grants all of the above. Intended for trusted built-in infrastructure. |
+
+Permissions default to false. They control host-provided capabilities. C# code still runs with the privileges of the client process.
 
 ## A minimal C# plugin
 
@@ -44,7 +81,50 @@ public sealed class HelloWorldPlugin : PluginBase
 
 Build with `dotnet build -c Release`, then copy `hello_world.dll` into the plugin's `bin` directory. The loader looks for a public, concrete `PluginBase` subclass with a public parameterless constructor. Keep one entry class per DLL. The host supplies `osu.Game.dll`, `osu.Game.API.dll`, and `0Harmony.dll`. The loader rejects packages that include them in `bin`.
 
-Use `Unload` to release resources owned by your plugin. For patch permissions, lifecycle, and examples, see [Harmony patches](plugin_harmony.md).
+## JavaScript plugins
+
+For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](scripting.md), with services and storage scoped to its plugin. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
+
+## Lifecycle and enabled state
+
+- At startup, the host activates the system plugin and enabled built-in plugins, then discovers external packages. Harmony-enabled C# packages are loaded synchronously at startup, and other external packages are prepared in the background and activated on the update thread.
+- `PluginBase.Load(PluginContext)` initialises the plugin. `GetHarmonyPatches()` supplies patch classes after `Load` succeeds. See [Harmony patches](plugin_harmony.md).
+- `canLoadAtRuntime` defaults to `true` and `canUnloadAtRuntime` defaults to `false`. These flags determine whether enabling, disabling, and reloading can take effect in the running client or require a restart. Enabled state is saved in `osu-oss/plugins/plugins.json`.
+- `Unload()` releases resources that the plugin owns, including resources created during a partially completed `Load()`. The host also releases context-owned registrations, scripts, scheduler callbacks, and Harmony patches. Fatal load or scheduler failures follow this cleanup path and leave the plugin in the Error state.
+- Reloading creates a fresh plugin instance. Restart the client after replacing a C# plugin DLL, because its assembly stays loaded in the process.
+
+## C# API surface
+
+[`PluginBase`](../osu.Game.API/Plugins/PluginBase.cs) is the entry point contract. [`PluginContext`](../osu.Game.API/Plugins/PluginContext.cs) exposes services scoped to the current activation. Use the existing services when possible and perform drawable, registration, and lifecycle operations on the update thread.
+
+| Entry point | Purpose |
+| --- | --- |
+| `context.Manifest`, `context.Logger` | Plugin metadata and per-plugin diagnostic logging. |
+| `context.Events` | Typed event subscriptions and publication, with the `bus` permission. |
+| `context.Scheduler` | Frame callbacks and timers. Timer intervals and elapsed time are measured in milliseconds. |
+| `context.CreateConfig<TSetting>()` | Persistent configuration with one typed enum contract per plugin. |
+| `context.Data`, `context.Resources` | Persistent data with the `data` permission, and read-only packaged resources. |
+| `context.Input` | Root keyboard and mouse button transitions, including input reset events. |
+| `context.Hud` | Passive, game-wide drawables that pass input through to the underlying interface. |
+| `context.Toolbar` | Toolbar widget registration, positioning, and visibility. |
+| `context.CursorTrails` | Registration of custom cursor trail effects. |
+| `context.Settings` | A factory for the plugin's settings view in the Plugin Manager. |
+| `context.Services` | Game and host references, music control, notifications, upstream settings, input state, server registry, and output logging. |
+
+The [`Services`](../osu.Game.API/Services/) and [`Plugins`](../osu.Game.API/Plugins/) namespaces contain the current implementation and method signatures. JavaScript has its own [scripting API](scripting.md). Access to game internals and Harmony patches is particularly sensitive to upstream changes.
+
+### Plugin configuration and UI
+
+Create a configuration during `Load()` and register a settings view factory through `context.Settings.Register(() => new MySettingsView(config))`. The view can bind to the plugin's configuration and use the standard osu! UI controls. Use the plugin's configuration for its own settings, and reserve the stock client configuration for upstream settings.
+
+For example, this creates a default value and retrieves its bindable.
+
+```csharp
+var config = context.CreateConfig<MySetting>(c => c.SetDefault(MySetting.Enabled, true));
+var enabled = config.GetBindable<bool>(MySetting.Enabled);
+```
+
+`MySetting` is a plugin-defined enum. The host owns the configuration's lifetime. Registered HUD elements, toolbar widgets, settings views, input subscriptions, and cursor trail effects are also scoped to the current plugin activation. Dispose registration handles when you want to remove a registration early.
 
 ## Diagnosing a load failure
 
@@ -72,33 +152,10 @@ widgets until that happens. A plugin only controls its own widget IDs.
 
 ## Built-in plugins
 
-Client features can be implemented as ordinary C# plugins in `osu.Game.API/BuiltInPlugins/`.
-Add the plugin class there and register it in `BuiltInPluginRegistry.Create()`:
-
-```csharp
-Register<ExamplePlugin>(new PluginManifest
-{
-    Id = "example",
-    Name = "Example",
-    Version = "1.0.0",
-    EnabledByDefault = true,
-    CanUnloadAtRuntime = true,
-})
-```
-
-The registry returns one registration per built-in plugin. The host creates
-a fresh instance when the plugin is enabled or reloaded, activates enabled
-built-ins before discovering external packages, and reserves their IDs even
-when disabled. Built-in plugins use the same permissions, configuration,
-storage paths, and lifecycle as external plugins. Their manifests are
-defined in code and their C# entry points are compiled into the client.
-
+Built-in plugin registration and the criteria for deciding where a client feature belongs are described in [built-in plugin development](builtin_plugins.md).
 
 ### Key Overlay
 
 Key Overlay is a built-in plugin that shows local keyboard and mouse button
 presses and releases in a vertical log across the client. Open the plugin
-manager and select Key Overlay to change its corner, colours, size, overlay scale (relative to global UI scaling), opacity,
-display and fade durations, entry limit, and input filters. The default palette follows the active theme; custom colours are opt-in. Rapid press/release pairs merge into one entry by default, with an adjustable 80 ms window. Disable the
-plugin using its switch in the manager. Password entry is excluded from
-the log.
+manager and select Key Overlay to change its corner, colours, size, overlay scale (relative to global UI scaling), opacity, display and fade durations, entry limit, and input filters. The default palette follows the active theme. Custom colours are opt-in, and rapid press/release pairs merge into one entry by default with an adjustable 80 ms window. Disable the plugin using its switch in the manager. Password entry is excluded from the log.
