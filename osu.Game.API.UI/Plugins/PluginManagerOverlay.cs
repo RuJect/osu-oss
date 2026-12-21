@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using osu.Framework;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
@@ -61,6 +62,7 @@ namespace osu.Game.API.UI.Plugins
             var openFolderButton = new PluginActionButton(FontAwesome.Solid.FolderOpen, "Open plugins folder")
             {
                 Width = 174,
+                Alpha = RuntimeInfo.IsDesktop ? 1 : 0,
                 Anchor = Anchor.CentreRight,
                 Origin = Anchor.CentreRight,
                 DarkerColour = ColourProvider.Colour3,

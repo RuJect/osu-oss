@@ -13,6 +13,7 @@ using osu.Framework.Platform;
 using osu.Game;
 using osu.Game.API.Plugins;
 using osu.Game.API.Server;
+using osu.Game.API.UI.Plugins;
 using osu.Game.API.UI.Scripting;
 using osu.Game.IO;
 using osu.Game.Performance;
@@ -34,6 +35,7 @@ namespace osu.Android
         private readonly PackageInfo packageInfo;
         private PluginBootstrap? scriptHost;
         private ScriptingBootstrap? scripting;
+        private PluginManagerBootstrap? pluginManager;
 
         public override Vector2 ScalingContainerTargetDrawSize => new Vector2(1024, 1024 * DrawHeight / DrawWidth);
 
@@ -63,6 +65,7 @@ namespace osu.Android
                 Events.Scheduler = Host.UpdateThread.Scheduler;
                 scriptHost = new PluginBootstrap(this, Host, Events, discoverExternalPlugins: false);
                 scripting = new ScriptingBootstrap(this, scriptHost);
+                pluginManager = new PluginManagerBootstrap(this, scriptHost);
             }
 
             UserPlayingState.BindValueChanged(_ => updateOrientation());
@@ -106,6 +109,7 @@ namespace osu.Android
         {
             if (isDisposing)
             {
+                pluginManager?.Dispose();
                 scriptHost?.Shutdown();
                 scripting?.Dispose();
                 scriptHost?.Dispose();

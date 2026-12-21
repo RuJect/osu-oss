@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using osu.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -277,19 +278,22 @@ namespace osu.Game.API.UI.Plugins.Components
                 Spacing = new Vector2(8, 0),
             };
 
-            actions.Add(new PluginActionButton(FontAwesome.Solid.FolderOpen, "Open folder")
+            if (RuntimeInfo.IsDesktop)
             {
-                Width = 132,
-                Enabled = { Value = !info.IsSystem },
-                Action = () => openFolder(info),
-            });
+                actions.Add(new PluginActionButton(FontAwesome.Solid.FolderOpen, "Open folder")
+                {
+                    Width = 132,
+                    Enabled = { Value = !info.IsSystem },
+                    Action = () => openFolder(info),
+                });
 
-            actions.Add(new PluginActionButton(FontAwesome.Solid.FileAlt, "Open log")
-            {
-                Width = 112,
-                Enabled = { Value = !info.IsSystem },
-                Action = () => openLog(info),
-            });
+                actions.Add(new PluginActionButton(FontAwesome.Solid.FileAlt, "Open log")
+                {
+                    Width = 112,
+                    Enabled = { Value = !info.IsSystem },
+                    Action = () => openLog(info),
+                });
+            }
 
             bool canReload = !info.IsSystem && info.IsEnabled && info.Manifest.CanLoadAtRuntime && info.Manifest.CanUnloadAtRuntime;
 
