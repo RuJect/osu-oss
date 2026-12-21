@@ -39,13 +39,13 @@ namespace osu.Game.API.Services
 
         public IServerRegistry? Servers { get; }
 
-        public Func<InputManager?> InputManager { get; }
+        public InputManagerProvider InputManager { get; }
 
         public CursorTrailEffectRegistry CursorTrailEffects { get; }
 
         public GameServices(OsuGame game, GameHost host, OutputLog output, Storage storage, Storage scriptsStorage,
                             MusicController music, OsuConfigManager config, INotificationOverlay notifications,
-                            IServerRegistry? servers, Func<InputManager?> inputManager,
+                            IServerRegistry? servers, InputManagerProvider inputManager,
                             CursorTrailEffectRegistry cursorTrailEffects)
         {
             Game = game;

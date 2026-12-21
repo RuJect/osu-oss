@@ -16,7 +16,7 @@ namespace osu.Game.API.Services
     /// </summary>
     public class ApiServices
     {
-        private readonly Func<InputManager?>? inputManager;
+        internal InputManagerProvider InputProvider { get; }
 
         public OsuGame Game { get; }
 
@@ -45,7 +45,7 @@ namespace osu.Game.API.Services
         public NotificationService? Notifications { get; }
 
         /// <summary>The game's root input manager, if it has been resolved.</summary>
-        public InputManager? InputManager => inputManager?.Invoke();
+        public InputManager? InputManager => InputProvider.Value;
 
         /// <summary>The registry of all servers available at runtime. Plugins and scripts can register
         /// custom servers here; they are never persisted to the user's configuration file. Built-in
@@ -57,7 +57,7 @@ namespace osu.Game.API.Services
 
         public ApiServices(OsuGame game, GameHost host, OutputLog output, StorageService? storage = null,
                            MusicService? music = null, ConfigService? config = null,
-                           NotificationService? notifications = null, Func<InputManager?>? inputManager = null,
+                           NotificationService? notifications = null, InputManagerProvider? inputManager = null,
                            IServerRegistry? servers = null,
                            ResourceStore? resources = null, CursorTrailService? cursorTrails = null)
         {
@@ -68,7 +68,7 @@ namespace osu.Game.API.Services
             Music = music;
             Config = config;
             Notifications = notifications;
-            this.inputManager = inputManager;
+            InputProvider = inputManager ?? new InputManagerProvider();
             Servers = servers;
             Resources = resources;
             CursorTrails = cursorTrails;
@@ -87,7 +87,7 @@ namespace osu.Game.API.Services
             Music = other.Music;
             Config = other.Config;
             Notifications = other.Notifications;
-            inputManager = other.inputManager;
+            InputProvider = other.InputProvider;
             Servers = other.Servers;
             Resources = other.Resources;
             CursorTrails = other.CursorTrails;

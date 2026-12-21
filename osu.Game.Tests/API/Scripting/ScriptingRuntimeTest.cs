@@ -650,7 +650,7 @@ namespace osu.Game.Tests.API.Scripting
             };
 
             var services = new ApiServices(new OsuGame(), null!, new OutputLog(), storage, null, config, notifications,
-                () => input.Value);
+                input);
 
             return new PluginContext(
                 services,

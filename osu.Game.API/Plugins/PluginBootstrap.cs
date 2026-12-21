@@ -158,7 +158,7 @@ namespace osu.Game.API.Plugins
                     game.Dependencies.Get<OsuConfigManager>(),
                     game.Dependencies.Get<INotificationOverlay>(),
                     game.Dependencies.Get(typeof(IServerRegistry)) as IServerRegistry,
-                    () => input.Value,
+                    input,
                     game.Dependencies.Get<CursorTrailEffectRegistry>());
 
                 specialConfig = game.Dependencies.Get<SpecialConfigManager>();

@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using osu.Framework.Input;
 
 namespace osu.Game.API.Services
@@ -10,6 +11,21 @@ namespace osu.Game.API.Services
     /// </summary>
     public sealed class InputManagerProvider
     {
-        public InputManager? Value { get; set; }
+        private InputManager? value;
+
+        public event Action? Changed;
+
+        public InputManager? Value
+        {
+            get => value;
+            set
+            {
+                if (ReferenceEquals(this.value, value))
+                    return;
+
+                this.value = value;
+                Changed?.Invoke();
+            }
+        }
     }
 }

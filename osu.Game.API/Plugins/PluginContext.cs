@@ -39,6 +39,8 @@ namespace osu.Game.API.Plugins
 
         public ToolbarWidgetService? Toolbar { get; }
 
+        public RootInputService Input { get; }
+
         /// <summary>This plugin's configuration, or <c>null</c> if it has not created one.</summary>
         public IPluginConfig? Config => config;
 
@@ -56,6 +58,7 @@ namespace osu.Game.API.Plugins
                                PluginLogger logger, PluginManifest manifest, ToolbarWidgetService? toolbar, Storage? configStorage = null)
         {
             Services = services;
+            Input = new RootInputService(services.InputProvider, logger);
             Events = events;
             Scheduler = scheduler;
             Logger = logger;
@@ -97,6 +100,7 @@ namespace osu.Game.API.Plugins
 
             disposed = true;
 
+            dispose(Input);
             dispose(config);
             dispose(CursorTrails);
             dispose(Toolbar);
