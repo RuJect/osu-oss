@@ -33,7 +33,7 @@ namespace osu.Game.API.Plugins
         }
 
         internal PluginRegistration Register(PluginManifest manifest)
-            => new PluginRegistration(manifest, () => LoadFromManifest(manifest).FirstOrDefault());
+            => new PluginRegistration(manifest, PluginOrigin.External, () => LoadFromManifest(manifest).FirstOrDefault());
 
         /// <summary>Loads every plugin from the given repository.</summary>
         public IEnumerable<PluginLoadResult> LoadFrom(PluginRepository repository)

@@ -8,7 +8,12 @@ namespace osu.Game.API.Plugins
         PluginManifest Manifest,
         bool IsEnabled,
         bool IsLoaded,
-        bool IsSystem,
+        PluginOrigin Origin,
         PluginRuntimeStatus Status,
-        PluginToggleResult? LastToggleResult);
+        PluginToggleResult? LastToggleResult)
+    {
+        public bool IsBuiltIn => Origin == PluginOrigin.BuiltIn;
+
+        public bool IsSystem => IsBuiltIn && Manifest.Id == PluginManifest.SYSTEM_ID;
+    }
 }

@@ -66,6 +66,9 @@ namespace osu.Game.API.Plugins
 
         public PluginToggleResult Reload(PluginManifest manifest)
         {
+            if (!settings.IsEnabled(manifest))
+                return PluginToggleResult.AlreadyInState;
+
             LoadedPlugin? loaded = host.GetLoaded(manifest.Id);
 
             if (loaded != null && !manifest.CanUnloadAtRuntime)

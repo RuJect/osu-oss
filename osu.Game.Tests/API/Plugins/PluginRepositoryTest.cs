@@ -32,6 +32,18 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestReservedBuiltinIdsAreSkipped()
+        {
+            writeManifest("builtin", "{\"Id\":\"builtin\",\"Version\":\"1.0.0\"}");
+            writeManifest("external", "{\"Id\":\"external\",\"Version\":\"1.0.0\"}");
+
+            PluginManifest[] manifests = repository.EnumeratePlugins(new[] { "BUILTIN" }).ToArray();
+
+            ClassicAssert.AreEqual(1, manifests.Length);
+            ClassicAssert.AreEqual("external", manifests[0].Id);
+        }
+
+        [Test]
         public void TestEnumerateDiscoversValidManifests()
         {
             writeManifest("alpha", "{\"Id\":\"alpha\",\"Version\":\"1.0.0\"}");

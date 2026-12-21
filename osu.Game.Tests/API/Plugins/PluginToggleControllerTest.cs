@@ -180,6 +180,16 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestReloadDisabledPluginDoesNotRequestLoad()
+        {
+            PluginManifest manifest = createManifest(canUnload: true);
+            manifest.EnabledByDefault = false;
+
+            ClassicAssert.AreEqual(PluginToggleResult.AlreadyInState, controller.Reload(manifest));
+            ClassicAssert.IsEmpty(requestedLoads);
+        }
+
+        [Test]
         public void TestReloadRequiresUnloadSupport()
         {
             PluginManifest manifest = createManifest(canUnload: false);

@@ -110,7 +110,7 @@ namespace osu.Game.Tests.Visual.UserInterface
                 },
             };
 
-            return new PluginInfo(manifest, enabled, loaded, system, status, null);
+            return new PluginInfo(manifest, enabled, loaded, system ? PluginOrigin.BuiltIn : PluginOrigin.External, status, null);
         }
 
         private class FakePluginManager : IPluginManager

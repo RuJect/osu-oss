@@ -43,7 +43,7 @@ namespace osu.Game.API.UI.Plugins.Components
             Action = () => onSelected(info);
 
             string displayName = string.IsNullOrWhiteSpace(info.Manifest.Name) ? info.Manifest.Id : info.Manifest.Name!;
-            string detailText = info.IsSystem ? $"Built-in · v{info.Manifest.Version}" : $"{info.Manifest.Id} · v{info.Manifest.Version}";
+            string detailText = info.IsBuiltIn ? $"Built-in · v{info.Manifest.Version}" : $"{info.Manifest.Id} · v{info.Manifest.Version}";
 
             Children = new Drawable[]
             {

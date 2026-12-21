@@ -69,3 +69,26 @@ context.Toolbar?.Move("status", ToolbarGroup.Start, 0);
 Dispose the registration to remove the widget early. The host also releases it
 when the plugin unloads. Plugins that require a restart to unload retain their
 widgets until that happens. A plugin only controls its own widget IDs.
+
+## Built-in plugins
+
+Client features can be implemented as ordinary C# plugins in `osu.Game.API/BuiltInPlugins/`.
+Add the plugin class there and register it in `BuiltInPluginRegistry.Create()`:
+
+```csharp
+Register<ExamplePlugin>(new PluginManifest
+{
+    Id = "example",
+    Name = "Example",
+    Version = "1.0.0",
+    EnabledByDefault = true,
+    CanUnloadAtRuntime = true,
+})
+```
+
+The registry returns one registration per built-in plugin. The host creates
+a fresh instance when the plugin is enabled or reloaded, activates enabled
+built-ins before discovering external packages, and reserves their IDs even
+when disabled. Built-in plugins use the same permissions, configuration,
+storage paths, and lifecycle as external plugins. Their manifests are
+defined in code and their C# entry points are compiled into the client.

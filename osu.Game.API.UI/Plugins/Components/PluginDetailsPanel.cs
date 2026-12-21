@@ -291,7 +291,7 @@ namespace osu.Game.API.UI.Plugins.Components
                 Action = () => openLog(info),
             });
 
-            bool canReload = !info.IsSystem && info.Manifest.CanLoadAtRuntime && info.Manifest.CanUnloadAtRuntime;
+            bool canReload = !info.IsSystem && info.IsEnabled && info.Manifest.CanLoadAtRuntime && info.Manifest.CanUnloadAtRuntime;
 
             actions.Add(new PluginActionButton(FontAwesome.Solid.Sync, "Reload")
             {

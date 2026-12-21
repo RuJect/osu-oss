@@ -12,6 +12,7 @@ using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
+using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.Scripting;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
@@ -26,7 +27,7 @@ namespace osu.Game.API.Plugins
     /// <summary>
     /// Composition root of the plugin subsystem. Constructed from <c>osu.Desktop/Program.cs</c> around
     /// <c>host.Run(game)</c>; once the game has loaded, resolves the game services, registers the built-in
-    /// "system" plugin (which the scripting subsystem runs against) and discovers plugins from
+    /// "system" plugin (which the scripting subsystem runs against), activates built-in plugins, and discovers plugins from
     /// <c>osu-oss/plugins</c> in the background for activation on the update thread.
     /// </summary>
     /// <remarks>
@@ -42,6 +43,7 @@ namespace osu.Game.API.Plugins
         private readonly GameHost host;
         private readonly OsuEventBus events;
         private readonly bool discoverExternalPlugins;
+        private readonly IReadOnlyList<PluginRegistration> builtInPlugins;
 
         private readonly ConcurrentQueue<PendingPluginLoad> pendingLoads = new ConcurrentQueue<PendingPluginLoad>();
         private readonly Dictionary<string, PluginRegistration> discoveredPlugins = new Dictionary<string, PluginRegistration>(StringComparer.OrdinalIgnoreCase);
@@ -87,10 +89,10 @@ namespace osu.Game.API.Plugins
                 var result = new List<PluginInfo>(discoveredPlugins.Count + 1);
 
                 if (SystemPlugin != null)
-                    result.Add(createInfo(SystemPlugin.Manifest, true));
+                    result.Add(createInfo(SystemPlugin.Manifest, PluginOrigin.BuiltIn));
 
                 foreach (PluginRegistration registration in discoveredPlugins.Values)
-                    result.Add(createInfo(registration.Manifest, false));
+                    result.Add(createInfo(registration.Manifest, registration.Origin));
 
                 return result;
             }
@@ -117,11 +119,17 @@ namespace osu.Game.API.Plugins
         }
 
         public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events, bool discoverExternalPlugins)
+            : this(game, host, events, discoverExternalPlugins, BuiltInPluginRegistry.Create())
+        {
+        }
+
+        internal PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events, bool discoverExternalPlugins, IReadOnlyList<PluginRegistration> builtInPlugins)
         {
             this.game = game;
             this.host = host;
             this.events = events;
             this.discoverExternalPlugins = discoverExternalPlugins;
+            this.builtInPlugins = builtInPlugins;
 
             if (game.IsLoaded)
                 initialise();
@@ -174,6 +182,7 @@ namespace osu.Game.API.Plugins
                 game.Add(new PluginRuntimeComponent(Host, input, activateNextPlugin));
 
                 loadSystemPlugin(storage);
+                loadBuiltInPlugins(storage);
 
                 if (discoverExternalPlugins)
                     startDiscovery(pluginsStorage);
@@ -254,6 +263,32 @@ namespace osu.Game.API.Plugins
             SystemPluginLoaded?.Invoke(entry);
         }
 
+        private void loadBuiltInPlugins(Storage storage)
+        {
+            foreach (PluginRegistration registration in builtInPlugins)
+            {
+                PluginManifest manifest = registration.Manifest;
+
+                if (!manifest.TryValidate(out string? error))
+                {
+                    logger.Add($"invalid built-in plugin '{manifest.Id}': {error}", LogLevel.Error);
+                    continue;
+                }
+
+                if (manifest.Id == PluginManifest.SYSTEM_ID || discoveredPlugins.ContainsKey(manifest.Id))
+                {
+                    logger.Add($"duplicate built-in plugin id '{manifest.Id}'", LogLevel.Error);
+                    continue;
+                }
+
+                manifest.DirectoryPath = SpecialStorage.GetPluginRoot(storage, manifest.Id).GetFullPath(string.Empty);
+                discoveredPlugins.Add(manifest.Id, registration);
+            }
+
+            foreach (PluginRegistration registration in discoveredPlugins.Values.ToArray())
+                loadAtStartup(registration);
+        }
+
         private void startDiscovery(Storage pluginsStorage)
         {
             GameServices services = Services!;
@@ -267,7 +302,7 @@ namespace osu.Game.API.Plugins
 
             try
             {
-                registrations = new PluginRepository(pluginsStorage, services.CreateLogFallback()).EnumeratePlugins().Select(loader.Register).ToArray();
+                registrations = new PluginRepository(pluginsStorage, services.CreateLogFallback()).EnumeratePlugins(discoveredPlugins.Keys).Select(loader.Register).ToArray();
             }
             catch (Exception e)
             {
@@ -284,7 +319,10 @@ namespace osu.Game.API.Plugins
                     break;
 
                 if (registration.Manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(registration.Manifest))
+                {
+                    discoveredPlugins.Add(registration.Manifest.Id, registration);
                     loadAtStartup(registration);
+                }
             }
 
             Task.Run(() =>
@@ -321,18 +359,23 @@ namespace osu.Game.API.Plugins
 
         private void loadAtStartup(PluginRegistration registration)
         {
-            discoveredPlugins.Add(registration.Manifest.Id, registration);
-
             if (pluginSettings?.IsEnabled(registration.Manifest) != true)
                 return;
 
-            PluginLoadResult? result = prepare(registration);
+            try
+            {
+                PluginLoadResult? result = prepare(registration);
 
-            if (result != null && !shutdown && !disposed)
-                Host?.Load(result);
+                if (result != null && !shutdown && !disposed)
+                    Host?.Load(result);
+            }
+            catch (Exception e)
+            {
+                logger.Add($"failed to load plugin '{registration.Manifest.Id}': {e.Message}", LogLevel.Error);
+            }
         }
 
-        private static PluginLoadResult? prepare(PluginRegistration registration)
+        private PluginLoadResult? prepare(PluginRegistration registration)
         {
             try
             {
@@ -340,7 +383,7 @@ namespace osu.Game.API.Plugins
             }
             catch (Exception e)
             {
-                logger.Add($"failed to prepare plugin '{registration.Manifest.Id}': {e.Message}", LogLevel.Error);
+                Services?.CreatePluginLogger(registration.Manifest).Error($"failed to prepare plugin: {e.Message}");
                 return null;
             }
         }
@@ -390,6 +433,12 @@ namespace osu.Game.API.Plugins
             if (!pendingLoadIds.Add(manifest.Id))
                 return;
 
+            if (registration.Origin == PluginOrigin.BuiltIn)
+            {
+                pendingLoads.Enqueue(new PendingPluginLoad(registration, prepare(registration)));
+                return;
+            }
+
             Task.Run(() =>
             {
                 PluginLoadResult? result = prepare(registration);
@@ -423,8 +472,11 @@ namespace osu.Game.API.Plugins
             // reporting that no change was requested.
             if (enabled && pluginSettings.IsEnabled(manifest))
             {
-                if (getStatus(manifest) != PluginRuntimeStatus.Error)
+                if (createInfo(manifest, registration.Origin).Status != PluginRuntimeStatus.Error)
                     return PluginToggleResult.AlreadyInState;
+
+                if (!manifest.CanLoadAtRuntime)
+                    return PluginToggleResult.RestartRequired;
 
                 if (Host?.GetLoaded(id) is { } failed)
                     Host.Unload(failed);
@@ -470,10 +522,9 @@ namespace osu.Game.API.Plugins
             return result;
         }
 
-        private PluginRuntimeStatus getStatus(PluginManifest manifest) => createInfo(manifest, false).Status;
-
-        private PluginInfo createInfo(PluginManifest manifest, bool isSystem)
+        private PluginInfo createInfo(PluginManifest manifest, PluginOrigin origin)
         {
+            bool isSystem = origin == PluginOrigin.BuiltIn && manifest.Id == PluginManifest.SYSTEM_ID;
             bool enabled = isSystem || (pluginSettings?.IsEnabled(manifest) ?? false);
             LoadedPlugin? loaded = Host?.GetLoaded(manifest.Id);
             bool isLoaded = loaded != null;
@@ -499,7 +550,7 @@ namespace osu.Game.API.Plugins
             else
                 status = PluginRuntimeStatus.Error;
 
-            return new PluginInfo(manifest, enabled, isLoaded, isSystem, status, lastResult);
+            return new PluginInfo(manifest, enabled, isLoaded, origin, status, lastResult);
         }
 
         /// <summary>

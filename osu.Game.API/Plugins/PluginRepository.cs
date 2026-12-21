@@ -27,10 +27,10 @@ namespace osu.Game.API.Plugins
         }
 
         /// <summary>Enumerates the manifests of every valid plugin directory. Invalid ones are skipped and logged.</summary>
-        public IReadOnlyList<PluginManifest> EnumeratePlugins()
+        public IReadOnlyList<PluginManifest> EnumeratePlugins(IEnumerable<string>? reservedIds = null)
         {
             var manifests = new List<PluginManifest>();
-            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ids = new HashSet<string>(reservedIds ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
 
             foreach (string dir in storage.GetDirectories(string.Empty))
             {

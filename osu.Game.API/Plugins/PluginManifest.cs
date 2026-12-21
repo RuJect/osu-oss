@@ -6,8 +6,9 @@ using System.Text.RegularExpressions;
 namespace osu.Game.API.Plugins
 {
     /// <summary>
-    /// Describes a plugin as a directory under <c>osu-oss/plugins</c> containing a <c>manifest.json</c>.
-    /// Entry points (<c>bin/&lt;id&gt;.dll</c>, <c>scripts/&lt;id&gt;.js</c>) are detected on disk, not stored in the manifest.
+    /// Describes a plugin's metadata, permissions, and runtime capabilities.
+    /// Built-in manifests are defined in code. External manifests are loaded from <c>manifest.json</c>
+    /// and their entry point paths are resolved by the loader.
     /// </summary>
     public sealed class PluginManifest
     {

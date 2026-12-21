@@ -200,6 +200,7 @@ namespace osu.Game.API.UI.Plugins
 
                 PluginInfo[] plugins = manager.Plugins
                                               .OrderByDescending(p => p.IsSystem)
+                                              .ThenByDescending(p => p.IsBuiltIn)
                                               .ThenBy(p => string.IsNullOrWhiteSpace(p.Manifest.Name) ? p.Manifest.Id : p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
                                               .ToArray();
 
