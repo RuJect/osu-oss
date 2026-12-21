@@ -41,6 +41,8 @@ namespace osu.Game.API.Plugins
 
         public RootInputService Input { get; }
 
+        public PluginHudService Hud { get; }
+
         /// <summary>This plugin's configuration, or <c>null</c> if it has not created one.</summary>
         public IPluginConfig? Config => config;
 
@@ -59,6 +61,7 @@ namespace osu.Game.API.Plugins
         {
             Services = services;
             Input = new RootInputService(services.InputProvider, logger);
+            Hud = new PluginHudService(services.Game, logger);
             Events = events;
             Scheduler = scheduler;
             Logger = logger;
@@ -101,6 +104,7 @@ namespace osu.Game.API.Plugins
             disposed = true;
 
             dispose(Input);
+            dispose(Hud);
             dispose(config);
             dispose(CursorTrails);
             dispose(Toolbar);
