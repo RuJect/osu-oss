@@ -39,6 +39,24 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestRegistrationResolvesEntryPointWhenActivated()
+        {
+            const string id = "script_only";
+            var manifest = new PluginManifest { Id = id, DirectoryPath = createPluginDirectory(id) };
+            PluginRegistration registration = loader.Register(manifest);
+
+            ClassicAssert.IsNull(manifest.JavaScriptEntryPoint);
+            string scripts = Path.Combine(manifest.DirectoryPath, "scripts");
+            Directory.CreateDirectory(scripts);
+            File.WriteAllText(Path.Combine(scripts, $"{id}.js"), "console.log('hi')");
+
+            PluginLoadResult? result = registration.CreateLoadResult();
+
+            ClassicAssert.AreSame(manifest, result!.Manifest);
+            ClassicAssert.IsTrue(result.HasJavaScript);
+        }
+
+        [Test]
         public void TestScriptOnlyPluginProducesOneResult()
         {
             const string id = "script_only";

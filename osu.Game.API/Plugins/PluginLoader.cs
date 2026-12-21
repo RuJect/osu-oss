@@ -32,6 +32,9 @@ namespace osu.Game.API.Plugins
             this.loggerFactory = loggerFactory ?? (manifest => new PluginLogger(manifest.Id));
         }
 
+        internal PluginRegistration Register(PluginManifest manifest)
+            => new PluginRegistration(manifest, () => LoadFromManifest(manifest).FirstOrDefault());
+
         /// <summary>Loads every plugin from the given repository.</summary>
         public IEnumerable<PluginLoadResult> LoadFrom(PluginRepository repository)
             => repository.EnumeratePlugins().SelectMany(LoadFromManifest);

@@ -44,7 +44,7 @@ namespace osu.Game.API.Plugins
         private readonly bool discoverExternalPlugins;
 
         private readonly ConcurrentQueue<PendingPluginLoad> pendingLoads = new ConcurrentQueue<PendingPluginLoad>();
-        private readonly Dictionary<string, PluginManifest> discoveredPlugins = new Dictionary<string, PluginManifest>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, PluginRegistration> discoveredPlugins = new Dictionary<string, PluginRegistration>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> pendingLoadIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, PluginToggleResult> lastToggleResults = new Dictionary<string, PluginToggleResult>(StringComparer.OrdinalIgnoreCase);
 
@@ -89,8 +89,8 @@ namespace osu.Game.API.Plugins
                 if (SystemPlugin != null)
                     result.Add(createInfo(SystemPlugin.Manifest, true));
 
-                foreach (PluginManifest manifest in discoveredPlugins.Values)
-                    result.Add(createInfo(manifest, false));
+                foreach (PluginRegistration registration in discoveredPlugins.Values)
+                    result.Add(createInfo(registration.Manifest, false));
 
                 return result;
             }
@@ -263,11 +263,11 @@ namespace osu.Game.API.Plugins
             loadCancellation = new CancellationTokenSource();
             CancellationToken token = loadCancellation.Token;
 
-            IReadOnlyList<PluginManifest> manifests;
+            IReadOnlyList<PluginRegistration> registrations;
 
             try
             {
-                manifests = new PluginRepository(pluginsStorage, services.CreateLogFallback()).EnumeratePlugins();
+                registrations = new PluginRepository(pluginsStorage, services.CreateLogFallback()).EnumeratePlugins().Select(loader.Register).ToArray();
             }
             catch (Exception e)
             {
@@ -278,33 +278,33 @@ namespace osu.Game.API.Plugins
 
             // Harmony plugins are loaded on the update thread before UI components start loading so their
             // patches apply to startup code and already-created drawables. Everything else stays backgrounded.
-            foreach (PluginManifest manifest in manifests)
+            foreach (PluginRegistration registration in registrations)
             {
                 if (token.IsCancellationRequested)
                     break;
 
-                if (manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(manifest))
-                    loadHarmonyPlugin(manifest, settings, loader);
+                if (registration.Manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(registration.Manifest))
+                    loadAtStartup(registration);
             }
 
             Task.Run(() =>
             {
                 try
                 {
-                    foreach (PluginManifest manifest in manifests)
+                    foreach (PluginRegistration registration in registrations)
                     {
                         if (token.IsCancellationRequested)
                             break;
 
-                        if (manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(manifest))
+                        if (registration.Manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(registration.Manifest))
                             continue;
 
-                        PluginLoadResult? result = settings.IsEnabled(manifest)
-                            ? loader.LoadFromManifest(manifest).FirstOrDefault()
+                        PluginLoadResult? result = settings.IsEnabled(registration.Manifest)
+                            ? prepare(registration)
                             : null;
 
                         if (!token.IsCancellationRequested)
-                            pendingLoads.Enqueue(new PendingPluginLoad(manifest, result));
+                            pendingLoads.Enqueue(new PendingPluginLoad(registration, result));
                     }
                 }
                 catch (Exception e)
@@ -319,23 +319,29 @@ namespace osu.Game.API.Plugins
             }, token);
         }
 
-        private void loadHarmonyPlugin(PluginManifest manifest, PluginSettingsStore settings, PluginLoader loader)
+        private void loadAtStartup(PluginRegistration registration)
         {
-            discoveredPlugins[manifest.Id] = manifest;
+            discoveredPlugins.Add(registration.Manifest.Id, registration);
 
-            if (!settings.IsEnabled(manifest))
+            if (pluginSettings?.IsEnabled(registration.Manifest) != true)
                 return;
 
+            PluginLoadResult? result = prepare(registration);
+
+            if (result != null && !shutdown && !disposed)
+                Host?.Load(result);
+        }
+
+        private static PluginLoadResult? prepare(PluginRegistration registration)
+        {
             try
             {
-                PluginLoadResult? result = loader.LoadFromManifest(manifest).FirstOrDefault();
-
-                if (result != null && !shutdown && !disposed)
-                    Host?.Load(result);
+                return registration.CreateLoadResult();
             }
             catch (Exception e)
             {
-                logger.Add($"failed to load harmony plugin '{manifest.Id}': {e.Message}", LogLevel.Error);
+                logger.Add($"failed to prepare plugin '{registration.Manifest.Id}': {e.Message}", LogLevel.Error);
+                return null;
             }
         }
 
@@ -355,14 +361,14 @@ namespace osu.Game.API.Plugins
             {
                 processedPending = true;
 
-                string id = pending.Manifest.Id;
-                discoveredPlugins[id] = pending.Manifest;
+                string id = pending.Registration.Manifest.Id;
+                discoveredPlugins[id] = pending.Registration;
                 pendingLoadIds.Remove(id);
 
                 if (lastToggleResults.TryGetValue(id, out PluginToggleResult lastResult) && lastResult == PluginToggleResult.Pending)
                     lastToggleResults.Remove(id);
 
-                if (pending.LoadResult != null && pluginSettings?.IsEnabled(pending.Manifest) == true)
+                if (pending.LoadResult != null && pluginSettings?.IsEnabled(pending.Registration.Manifest) == true)
                     Host?.Load(pending.LoadResult);
             }
 
@@ -378,9 +384,7 @@ namespace osu.Game.API.Plugins
 
         private void requestRuntimeLoad(PluginManifest manifest)
         {
-            PluginLoader? loader = pluginLoader;
-
-            if (shutdown || disposed || loader == null)
+            if (shutdown || disposed || !discoveredPlugins.TryGetValue(manifest.Id, out PluginRegistration? registration))
                 return;
 
             if (!pendingLoadIds.Add(manifest.Id))
@@ -388,19 +392,10 @@ namespace osu.Game.API.Plugins
 
             Task.Run(() =>
             {
-                PluginLoadResult? result = null;
-
-                try
-                {
-                    result = loader.LoadFromManifest(manifest).FirstOrDefault();
-                }
-                catch (Exception e)
-                {
-                    logger.Add($"failed to load plugin '{manifest.Id}' at runtime: {e.Message}", LogLevel.Error);
-                }
+                PluginLoadResult? result = prepare(registration);
 
                 if (!shutdown && !disposed)
-                    pendingLoads.Enqueue(new PendingPluginLoad(manifest, result));
+                    pendingLoads.Enqueue(new PendingPluginLoad(registration, result));
             });
         }
 
@@ -410,7 +405,7 @@ namespace osu.Game.API.Plugins
             if (SystemPlugin != null && string.Equals(id, SystemPlugin.Manifest.Id, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            return discoveredPlugins.TryGetValue(id, out PluginManifest? manifest) && pluginSettings?.IsEnabled(manifest) == true;
+            return discoveredPlugins.TryGetValue(id, out PluginRegistration? registration) && pluginSettings?.IsEnabled(registration.Manifest) == true;
         }
 
         /// <summary>
@@ -419,8 +414,10 @@ namespace osu.Game.API.Plugins
         /// </summary>
         public PluginToggleResult SetEnabled(string id, bool enabled)
         {
-            if (shutdown || disposed || toggleController == null || pluginSettings == null || !discoveredPlugins.TryGetValue(id, out PluginManifest? manifest))
+            if (shutdown || disposed || toggleController == null || pluginSettings == null || !discoveredPlugins.TryGetValue(id, out PluginRegistration? registration))
                 return PluginToggleResult.NotFound;
+
+            PluginManifest manifest = registration.Manifest;
 
             // Re-enabling an already-enabled plugin that failed to load retries the load instead of
             // reporting that no change was requested.
@@ -457,8 +454,10 @@ namespace osu.Game.API.Plugins
         /// </summary>
         public PluginToggleResult Reload(string id)
         {
-            if (shutdown || disposed || toggleController == null || !discoveredPlugins.TryGetValue(id, out PluginManifest? manifest))
+            if (shutdown || disposed || toggleController == null || !discoveredPlugins.TryGetValue(id, out PluginRegistration? registration))
                 return PluginToggleResult.NotFound;
+
+            PluginManifest manifest = registration.Manifest;
 
             PluginToggleResult result = toggleController.Reload(manifest);
 
@@ -552,6 +551,6 @@ namespace osu.Game.API.Plugins
             }
         }
 
-        private sealed record PendingPluginLoad(PluginManifest Manifest, PluginLoadResult? LoadResult);
+        private sealed record PendingPluginLoad(PluginRegistration Registration, PluginLoadResult? LoadResult);
     }
 }
