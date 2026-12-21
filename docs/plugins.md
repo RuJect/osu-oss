@@ -41,7 +41,7 @@ For the C# example below, the DLL is the only entry point you need. Save this ma
   "id": "hello_world",
   "name": "Hello World",
   "version": "1.0.0",
-  "apiVersion": "1.4.0"
+  "apiVersion": "1.5.0"
 }
 ```
 
@@ -108,6 +108,7 @@ For a script-only package, set `permissions.js` to `true` and place the entry sc
 | `context.Hud` | Passive, game-wide drawables that pass input through to the underlying interface. |
 | `context.Toolbar` | Toolbar widget registration, positioning, and visibility. |
 | `context.CursorTrails` | Registration of custom cursor trail effects. |
+| `context.ResultsActions` | Scoped actions on score results screens. |
 | `context.Settings` | A factory for the plugin's settings view in the Plugin Manager. |
 | `context.Services` | Game and host references, music control, notifications, upstream settings, input state, server registry, and output logging. |
 
@@ -150,6 +151,10 @@ Dispose the registration to remove the widget early. The host also releases it
 when the plugin unloads. Plugins that require a restart to unload retain their
 widgets until that happens. A plugin only controls its own widget IDs.
 
+## Results actions
+
+Use `context.ResultsActions.Register` with a `ResultsActionDefinition` from `osu.Game.Screens.Ranking` to register an action for the currently selected score. The definition supplies its ID, caption, icon, availability predicate, action callback and optional colour scheme. The callback receives the source screen and score. Registrations are removed when the plugin unloads.
+
 ## Built-in plugins
 
 Built-in plugin registration and the criteria for deciding where a client feature belongs are described in [built-in plugin development](builtin_plugins.md).
@@ -159,3 +164,9 @@ Built-in plugin registration and the criteria for deciding where a client featur
 Key Overlay is a built-in plugin that shows local keyboard and mouse button
 presses and releases in a vertical log across the client. Open the plugin
 manager and select Key Overlay to change its corner, colours, size, overlay scale (relative to global UI scaling), opacity, display and fade durations, entry limit, and input filters. The default palette follows the active theme. Custom colours are opt-in, and rapid press/release pairs merge into one entry by default with an adjustable 80 ms window. Disable the plugin using its switch in the manager. Password entry is excluded from the log.
+
+### Highlight Reel
+
+Highlight Reel selects memorable moments from a replay and plays them as a short sequence of clips. Use **Highlights** next to the replay controls on a results screen. Saved and online replays are supported when their replay data and beatmap are available. The plugin reconstructs judgement and health history using the replay player when needed. It detects PP gains, input cadence, accurate streaks, perfect chains and health recoveries. Input cadence is available for osu!, osu!taiko and osu!mania; other detectors depend on the ruleset and available score data.
+
+The plugin is enabled by default. Automatic playback after a local solo play is opt-in. The plugin manager contains selection settings (four clips of 6–16 seconds by default), optional cinematic visuals and audio controls. Ambient audio and decorative effects are off by default. You can skip clips or return to the original results screen at any time.
