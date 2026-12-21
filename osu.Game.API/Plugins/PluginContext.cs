@@ -43,6 +43,8 @@ namespace osu.Game.API.Plugins
 
         public PluginHudService Hud { get; }
 
+        public PluginSettingsService Settings { get; } = new PluginSettingsService();
+
         /// <summary>This plugin's configuration, or <c>null</c> if it has not created one.</summary>
         public IPluginConfig? Config => config;
 
@@ -105,6 +107,7 @@ namespace osu.Game.API.Plugins
 
             dispose(Input);
             dispose(Hud);
+            dispose(Settings);
             dispose(config);
             dispose(CursorTrails);
             dispose(Toolbar);

@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using osu.Framework.Graphics;
 
 namespace osu.Game.API.Plugins
 {
@@ -26,5 +27,7 @@ namespace osu.Game.API.Plugins
 
         /// <summary>Reloads a plugin at runtime when it supports both unloading and loading.</summary>
         PluginToggleResult Reload(string id);
+
+        Drawable? CreateSettings(string id);
     }
 }

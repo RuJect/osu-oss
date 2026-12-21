@@ -265,12 +265,16 @@ namespace osu.Game.API.Plugins
             if (entry.CleanupStarted)
                 return;
 
+            bool wasRunning = entry.State == PluginState.Running;
             entry.State = PluginState.Error;
             releaseResources(entry);
 
             events.Publish(new PluginLoadFailedEvent(entry.Manifest, e.Message));
             entry.Logger.Error(e.Message);
             entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, e.Message);
+
+            if (wasRunning)
+                LoadedPluginsChanged?.Invoke();
         }
 
         private void releaseResources(LoadedPlugin entry)

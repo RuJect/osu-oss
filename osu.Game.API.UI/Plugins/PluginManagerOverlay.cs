@@ -106,7 +106,7 @@ namespace osu.Game.API.UI.Plugins
                     {
                         RelativeSizeAxes = Axes.Both,
                         Padding = new MarginPadding { Left = list_width + column_spacing },
-                        Child = detailsPanel = new PluginDetailsPanel(openFolder, openLog, reload),
+                        Child = detailsPanel = new PluginDetailsPanel(openFolder, openLog, reload, manager.CreateSettings),
                     },
                 },
             };

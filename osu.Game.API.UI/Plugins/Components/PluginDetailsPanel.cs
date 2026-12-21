@@ -23,6 +23,7 @@ namespace osu.Game.API.UI.Plugins.Components
         private readonly Action<PluginInfo> openFolder;
         private readonly Action<PluginInfo> openLog;
         private readonly Action<PluginInfo> reload;
+        private readonly Func<string, Drawable?> createSettings;
 
         private readonly Box background;
         private readonly OsuScrollContainer scroll;
@@ -34,11 +35,12 @@ namespace osu.Game.API.UI.Plugins.Components
         [Resolved]
         private OsuColour colours { get; set; } = null!;
 
-        public PluginDetailsPanel(Action<PluginInfo> openFolder, Action<PluginInfo> openLog, Action<PluginInfo> reload)
+        public PluginDetailsPanel(Action<PluginInfo> openFolder, Action<PluginInfo> openLog, Action<PluginInfo> reload, Func<string, Drawable?> createSettings)
         {
             this.openFolder = openFolder;
             this.openLog = openLog;
             this.reload = reload;
+            this.createSettings = createSettings;
 
             RelativeSizeAxes = Axes.Both;
             Masking = true;
@@ -201,6 +203,9 @@ namespace osu.Game.API.UI.Plugins.Components
 
                 flow.Add(createPermissions(info));
                 flow.Add(createActions(info));
+
+                if (info.Status == PluginRuntimeStatus.Loaded && createSettings(info.Manifest.Id) is Drawable settings)
+                    flow.Add(settings);
 
                 if (info.IsSystem)
                 {

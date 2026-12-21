@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
+using osu.Framework.Graphics;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game.API.BuiltInPlugins;
@@ -173,6 +174,8 @@ namespace osu.Game.API.Plugins
                 allowClrAccessBindable.BindValueChanged(_ => updateScriptingSettings());
 
                 Host = new PluginHost(events, Services.CreatePluginServices, Services.CreatePluginLogger, createScriptHost, Services.CreatePluginConfigStorage);
+
+                Host.LoadedPluginsChanged += () => PluginsChanged?.Invoke();
 
                 Storage pluginsStorage = SpecialStorage.GetPlugins(storage);
                 pluginSettings = new PluginSettingsStore(pluginsStorage, Services.CreateLogFallback());
@@ -520,6 +523,23 @@ namespace osu.Game.API.Plugins
             }
 
             return result;
+        }
+
+        public Drawable? CreateSettings(string id)
+        {
+            LoadedPlugin? entry = Host?.GetLoaded(id);
+            if (entry?.State != PluginState.Running)
+                return null;
+
+            try
+            {
+                return entry.Context.Settings.CreateView();
+            }
+            catch (Exception e)
+            {
+                entry.Logger.Error($"failed to create settings: {e.Message}");
+                return null;
+            }
         }
 
         private PluginInfo createInfo(PluginManifest manifest, PluginOrigin origin)

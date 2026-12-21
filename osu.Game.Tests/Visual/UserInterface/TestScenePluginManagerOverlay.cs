@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Testing;
 using osu.Game.API.Plugins;
@@ -115,6 +116,7 @@ namespace osu.Game.Tests.Visual.UserInterface
 
         private class FakePluginManager : IPluginManager
         {
+            public Drawable? CreateSettings(string id) => null;
             private readonly List<PluginInfo> plugins = new List<PluginInfo>();
 
             public IReadOnlyList<PluginInfo> Plugins => plugins;
