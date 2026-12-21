@@ -53,7 +53,7 @@ namespace osu.Game.Tests.API.Plugins
             PluginToggleResult result = controller.SetEnabled(manifest, false);
 
             ClassicAssert.AreEqual(PluginToggleResult.RestartRequired, result);
-            ClassicAssert.IsFalse(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsFalse(settings.IsEnabled(manifest));
             ClassicAssert.IsNotNull(host.GetLoaded(manifest.Id));
             ClassicAssert.IsFalse(plugin.Unloaded);
         }
@@ -68,7 +68,7 @@ namespace osu.Game.Tests.API.Plugins
             PluginToggleResult result = controller.SetEnabled(manifest, false);
 
             ClassicAssert.AreEqual(PluginToggleResult.Applied, result);
-            ClassicAssert.IsFalse(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsFalse(settings.IsEnabled(manifest));
             ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
             ClassicAssert.IsTrue(plugin.Unloaded);
         }
@@ -82,9 +82,29 @@ namespace osu.Game.Tests.API.Plugins
             PluginToggleResult result = controller.SetEnabled(manifest, true);
 
             ClassicAssert.AreEqual(PluginToggleResult.RestartRequired, result);
-            ClassicAssert.IsTrue(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsTrue(settings.IsEnabled(manifest));
             ClassicAssert.IsEmpty(requestedLoads);
             ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
+        }
+
+        [Test]
+        public void TestEnablePluginDisabledByDefault()
+        {
+            PluginManifest manifest = createManifest(canUnload: true);
+            manifest.EnabledByDefault = false;
+
+            ClassicAssert.AreEqual(PluginToggleResult.AlreadyInState, controller.SetEnabled(manifest, false));
+            ClassicAssert.IsEmpty(requestedLoads);
+            ClassicAssert.AreEqual(PluginToggleResult.Pending, controller.SetEnabled(manifest, true));
+            ClassicAssert.AreSame(manifest, requestedLoads[0]);
+            ClassicAssert.IsTrue(settings.IsEnabled(manifest));
+
+            var plugin = new RecordingPlugin();
+            load(manifest, plugin);
+
+            ClassicAssert.AreEqual(PluginToggleResult.Applied, controller.SetEnabled(manifest, false));
+            ClassicAssert.IsTrue(plugin.Unloaded);
+            ClassicAssert.IsFalse(settings.IsEnabled(manifest));
         }
 
         [Test]
@@ -96,7 +116,7 @@ namespace osu.Game.Tests.API.Plugins
             PluginToggleResult result = controller.SetEnabled(manifest, true);
 
             ClassicAssert.AreEqual(PluginToggleResult.Pending, result);
-            ClassicAssert.IsTrue(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsTrue(settings.IsEnabled(manifest));
             ClassicAssert.AreEqual(1, requestedLoads.Count);
             ClassicAssert.AreSame(manifest, requestedLoads[0]);
         }
@@ -111,7 +131,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.AreEqual(PluginToggleResult.RestartRequired, controller.SetEnabled(manifest, false));
             ClassicAssert.AreEqual(PluginToggleResult.Applied, controller.SetEnabled(manifest, true));
 
-            ClassicAssert.IsTrue(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsTrue(settings.IsEnabled(manifest));
             ClassicAssert.IsEmpty(requestedLoads);
             ClassicAssert.IsNotNull(host.GetLoaded(manifest.Id));
         }
@@ -138,7 +158,7 @@ namespace osu.Game.Tests.API.Plugins
             PluginToggleResult result = controller.SetEnabled(manifest, false);
 
             ClassicAssert.AreEqual(PluginToggleResult.Applied, result);
-            ClassicAssert.IsFalse(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsFalse(settings.IsEnabled(manifest));
             ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
         }
 
@@ -154,7 +174,7 @@ namespace osu.Game.Tests.API.Plugins
             PluginToggleResult result = controller.SetEnabled(manifest, true);
 
             ClassicAssert.AreEqual(PluginToggleResult.Pending, result);
-            ClassicAssert.IsTrue(settings.IsEnabled(manifest.Id));
+            ClassicAssert.IsTrue(settings.IsEnabled(manifest));
             ClassicAssert.IsNull(host.GetLoaded(manifest.Id));
             ClassicAssert.AreEqual(1, requestedLoads.Count);
         }

@@ -24,7 +24,7 @@ namespace osu.Game.API.Plugins
 
         public PluginToggleResult SetEnabled(PluginManifest manifest, bool enabled)
         {
-            if (settings.IsEnabled(manifest.Id) == enabled)
+            if (settings.IsEnabled(manifest) == enabled)
                 return PluginToggleResult.AlreadyInState;
 
             settings.SetEnabled(manifest.Id, enabled);

@@ -10,8 +10,7 @@ using osu.Game.API.Services;
 namespace osu.Game.API.Plugins
 {
     /// <summary>
-    /// Persists whether each plugin is enabled. Missing entries default to enabled so updating
-    /// to this system does not silently disable existing plugins.
+    /// Persists the user's plugin enabled states. Missing entries use the manifest default.
     /// </summary>
     internal sealed class PluginSettingsStore
     {
@@ -38,10 +37,10 @@ namespace osu.Game.API.Plugins
             load();
         }
 
-        public bool IsEnabled(string id)
+        public bool IsEnabled(PluginManifest manifest)
         {
             lock (stateLock)
-                return !enabled.TryGetValue(id, out bool value) || value;
+                return enabled.TryGetValue(manifest.Id, out bool value) ? value : manifest.EnabledByDefault;
         }
 
         public void SetEnabled(string id, bool value)

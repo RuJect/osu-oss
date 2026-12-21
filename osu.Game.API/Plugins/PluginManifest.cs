@@ -43,6 +43,12 @@ namespace osu.Game.API.Plugins
         public PluginPermissions Permissions { get; set; } = new PluginPermissions();
 
         /// <summary>
+        /// Whether the plugin is enabled when the user has not saved an enabled state.
+        /// Defaults to true for compatibility with existing plugin manifests.
+        /// </summary>
+        public bool EnabledByDefault { get; set; } = true;
+
+        /// <summary>
         /// Whether this plugin may be enabled after the game has already started without requiring a restart.
         /// This does not affect loading at startup.
         /// </summary>

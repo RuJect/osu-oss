@@ -36,7 +36,30 @@ namespace osu.Game.Tests.API.Plugins
         {
             var store = new PluginSettingsStore(storage, logger);
 
-            ClassicAssert.IsTrue(store.IsEnabled("missing"));
+            ClassicAssert.IsTrue(store.IsEnabled(new PluginManifest { Id = "missing" }));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TestMissingEntryUsesManifestDefault(bool enabledByDefault)
+        {
+            var manifest = new PluginManifest { Id = "test", EnabledByDefault = enabledByDefault };
+            var store = new PluginSettingsStore(storage, logger);
+
+            ClassicAssert.AreEqual(enabledByDefault, store.IsEnabled(manifest));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TestSavedStateOverridesManifestDefault(bool enabledByDefault)
+        {
+            var manifest = new PluginManifest { Id = "test", EnabledByDefault = enabledByDefault };
+            var store = new PluginSettingsStore(storage, logger);
+            store.SetEnabled(manifest.Id, !enabledByDefault);
+
+            var reloaded = new PluginSettingsStore(storage, logger);
+
+            ClassicAssert.AreEqual(!enabledByDefault, reloaded.IsEnabled(manifest));
         }
 
         [Test]
@@ -47,7 +70,7 @@ namespace osu.Game.Tests.API.Plugins
 
             var reloaded = new PluginSettingsStore(storage, logger);
 
-            ClassicAssert.IsFalse(reloaded.IsEnabled("test"));
+            ClassicAssert.IsFalse(reloaded.IsEnabled(new PluginManifest { Id = "test" }));
         }
 
         [Test]
@@ -56,8 +79,8 @@ namespace osu.Game.Tests.API.Plugins
             var store = new PluginSettingsStore(storage, logger);
             store.SetEnabled("Test", false);
 
-            ClassicAssert.IsFalse(store.IsEnabled("test"));
-            ClassicAssert.IsFalse(new PluginSettingsStore(storage, logger).IsEnabled("TEST"));
+            ClassicAssert.IsFalse(store.IsEnabled(new PluginManifest { Id = "test" }));
+            ClassicAssert.IsFalse(new PluginSettingsStore(storage, logger).IsEnabled(new PluginManifest { Id = "TEST" }));
         }
 
         [Test]
@@ -67,7 +90,7 @@ namespace osu.Game.Tests.API.Plugins
 
             var store = new PluginSettingsStore(storage, logger);
 
-            ClassicAssert.IsTrue(store.IsEnabled("test"));
+            ClassicAssert.IsTrue(store.IsEnabled(new PluginManifest { Id = "test" }));
         }
     }
 }

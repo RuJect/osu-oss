@@ -141,6 +141,18 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestEnabledByDefaultIsReadFromManifest()
+        {
+            writeManifest("opt_in", "{\"Id\":\"opt_in\",\"Version\":\"1.0.0\",\"enabledByDefault\":false}");
+            writeManifest("legacy", "{\"Id\":\"legacy\",\"Version\":\"1.0.0\"}");
+
+            PluginManifest[] manifests = repository.EnumeratePlugins().ToArray();
+
+            ClassicAssert.IsFalse(manifests.Single(m => m.Id == "opt_in").EnabledByDefault);
+            ClassicAssert.IsTrue(manifests.Single(m => m.Id == "legacy").EnabledByDefault);
+        }
+
+        [Test]
         public void TestRuntimeCapabilitiesAreReadFromManifest()
         {
             writeManifest("runtime", "{\"Id\":\"runtime\",\"Version\":\"1.0.0\",\"CanLoadAtRuntime\":false,\"CanUnloadAtRuntime\":true}");

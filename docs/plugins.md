@@ -24,6 +24,8 @@ For the C# example below, the DLL is the only entry point you need. Save this ma
 }
 ```
 
+Set `"enabledByDefault": false` in the manifest to make a plugin opt-in. The default is `true`, and a saved user preference takes precedence over the manifest default.
+
 Use lowercase letters, digits, and underscores in the ID, starting with a letter. Both versions use semantic versioning. The loader checks the API major version when `apiVersion` is supplied. Test against the version of osu!oss you intend to support. Features added in a later minor version may be unavailable in an older client.
 
 ## A minimal C# plugin

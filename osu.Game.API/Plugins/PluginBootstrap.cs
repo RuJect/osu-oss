@@ -166,20 +166,16 @@ namespace osu.Game.API.Plugins
 
                 Host = new PluginHost(events, Services.CreatePluginServices, Services.CreatePluginLogger, createScriptHost, Services.CreatePluginConfigStorage);
 
-                Storage? pluginsStorage = discoverExternalPlugins ? SpecialStorage.GetPlugins(storage) : null;
-
-                if (pluginsStorage != null)
-                {
-                    pluginSettings = new PluginSettingsStore(pluginsStorage, Services.CreateLogFallback());
-                    pluginLoader = new PluginLoader(Services.Output, Services.CreatePluginLogger);
-                    toggleController = new PluginToggleController(Host, pluginSettings, requestRuntimeLoad);
-                }
+                Storage pluginsStorage = SpecialStorage.GetPlugins(storage);
+                pluginSettings = new PluginSettingsStore(pluginsStorage, Services.CreateLogFallback());
+                pluginLoader = new PluginLoader(Services.Output, Services.CreatePluginLogger);
+                toggleController = new PluginToggleController(Host, pluginSettings, requestRuntimeLoad);
 
                 game.Add(new PluginRuntimeComponent(Host, input, activateNextPlugin));
 
                 loadSystemPlugin(storage);
 
-                if (pluginsStorage != null)
+                if (discoverExternalPlugins)
                     startDiscovery(pluginsStorage);
                 else
                     discoveryCompleted = true;
@@ -303,7 +299,7 @@ namespace osu.Game.API.Plugins
                         if (manifest.Permissions.CanUseHarmony && hasCSharpEntryPoint(manifest))
                             continue;
 
-                        PluginLoadResult? result = settings.IsEnabled(manifest.Id)
+                        PluginLoadResult? result = settings.IsEnabled(manifest)
                             ? loader.LoadFromManifest(manifest).FirstOrDefault()
                             : null;
 
@@ -327,7 +323,7 @@ namespace osu.Game.API.Plugins
         {
             discoveredPlugins[manifest.Id] = manifest;
 
-            if (!settings.IsEnabled(manifest.Id))
+            if (!settings.IsEnabled(manifest))
                 return;
 
             try
@@ -366,7 +362,7 @@ namespace osu.Game.API.Plugins
                 if (lastToggleResults.TryGetValue(id, out PluginToggleResult lastResult) && lastResult == PluginToggleResult.Pending)
                     lastToggleResults.Remove(id);
 
-                if (pending.LoadResult != null && pluginSettings?.IsEnabled(id) == true)
+                if (pending.LoadResult != null && pluginSettings?.IsEnabled(pending.Manifest) == true)
                     Host?.Load(pending.LoadResult);
             }
 
@@ -409,7 +405,13 @@ namespace osu.Game.API.Plugins
         }
 
         /// <summary>Returns whether <paramref name="id"/> is enabled. Unknown plugins return <c>false</c>.</summary>
-        public bool IsEnabled(string id) => pluginSettings?.IsEnabled(id) ?? false;
+        public bool IsEnabled(string id)
+        {
+            if (SystemPlugin != null && string.Equals(id, SystemPlugin.Manifest.Id, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return discoveredPlugins.TryGetValue(id, out PluginManifest? manifest) && pluginSettings?.IsEnabled(manifest) == true;
+        }
 
         /// <summary>
         /// Saves a new enabled state for <paramref name="id"/> and applies it if the plugin supports
@@ -422,7 +424,7 @@ namespace osu.Game.API.Plugins
 
             // Re-enabling an already-enabled plugin that failed to load retries the load instead of
             // reporting that no change was requested.
-            if (enabled && pluginSettings.IsEnabled(id))
+            if (enabled && pluginSettings.IsEnabled(manifest))
             {
                 if (getStatus(manifest) != PluginRuntimeStatus.Error)
                     return PluginToggleResult.AlreadyInState;
@@ -473,7 +475,7 @@ namespace osu.Game.API.Plugins
 
         private PluginInfo createInfo(PluginManifest manifest, bool isSystem)
         {
-            bool enabled = isSystem || (pluginSettings?.IsEnabled(manifest.Id) ?? false);
+            bool enabled = isSystem || (pluginSettings?.IsEnabled(manifest) ?? false);
             LoadedPlugin? loaded = Host?.GetLoaded(manifest.Id);
             bool isLoaded = loaded != null;
             bool pending = pendingLoadIds.Contains(manifest.Id);
