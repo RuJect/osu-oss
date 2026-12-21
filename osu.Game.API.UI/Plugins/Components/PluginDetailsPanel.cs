@@ -106,7 +106,7 @@ namespace osu.Game.API.UI.Plugins.Components
                             Anchor = Anchor.CentreLeft,
                             Origin = Anchor.CentreLeft,
                             Size = new Vector2(26),
-                            Icon = info.IsSystem ? FontAwesome.Solid.Cog : FontAwesome.Solid.PuzzlePiece,
+                            Icon = info.Manifest.Icon ?? (info.IsSystem ? FontAwesome.Solid.Cog : FontAwesome.Solid.PuzzlePiece),
                             Colour = colourProvider.Highlight1,
                         },
                         new FillFlowContainer

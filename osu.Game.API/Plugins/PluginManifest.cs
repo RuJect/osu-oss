@@ -2,6 +2,8 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Text.RegularExpressions;
+using System.Text.Json.Serialization;
+using osu.Framework.Graphics.Sprites;
 
 namespace osu.Game.API.Plugins
 {
@@ -25,6 +27,10 @@ namespace osu.Game.API.Plugins
 
         /// <summary>Optional display name. Falls back to <see cref="Id"/> when absent.</summary>
         public string? Name { get; set; }
+
+        /// <summary>An optional icon supplied by the plugin in code.</summary>
+        [JsonIgnore]
+        public IconUsage? Icon { get; set; }
 
         /// <summary>Optional short description shown in the plugin manager.</summary>
         public string? Description { get; set; }
