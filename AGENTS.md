@@ -1,5 +1,11 @@
 # osu!oss development guidelines
 
+## Platform support
+
+- Follow the [platform support tiers](README.md#platform-support). Tier 1 support is required for new features.
+- Prefer platform-independent implementations and keep shared behavior consistent across platforms. Isolate OS- and architecture-specific code at platform boundaries.
+- Exceptions for Tier 2 and below are allowed with a clear justification. Document the affected platforms and the reason in the pull request.
+
 ## Configuration and feature defaults
 
 - Add new settings to `SpecialConfigManager`. Use another configuration store only when a specific technical requirement makes it necessary, and explain the choice in the pull request. Reserve `OsuConfigManager` and the stock configuration for upstream settings.

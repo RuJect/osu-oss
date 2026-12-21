@@ -8,6 +8,12 @@ Search existing reports before opening an issue. For bugs, include your osu!oss 
 
 Report security issues privately at [rus07tam+contact@ruject.fun](mailto:rus07tam+contact@ruject.fun). For general questions, you can also reach the maintainer on [Telegram](https://t.me/rus07tam_vf).
 
+## Platform support
+
+Follow the [platform support tiers](README.md#platform-support). Keep features as platform-independent as possible and ensure shared behavior is consistent across platforms. Use platform-specific code only where necessary.
+
+Features must support Tier 1. Exceptions for Tier 2 and below are acceptable when justified. Explain the affected platforms and the reason in the pull request.
+
 ## Pull requests
 
 Use a topic branch and give each pull request a clearly defined scope. Submit substantial features separately. A batch of very small features may share a pull request if the combined diff is easy to review.

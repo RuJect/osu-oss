@@ -15,6 +15,16 @@ Desktop builds are published on [GitHub Releases](https://github.com/RuJect/osu-
 
 On first launch, the client downloads the matching authentication files. Restart the client after the download finishes.
 
+## Platform support
+
+| Tier | Platforms | Support |
+| --- | --- | --- |
+| 1 | Linux (x64), Windows (x64) | Primary support |
+| 2 | macOS (x64, arm64) | Secondary support |
+| 3 | Android (arm64) | Experimental support |
+
+All other platforms and architectures, including iOS, are planned or currently unsupported. Android builds are available as experimental debug APKs with limited functionality. See the [build guide](docs/building.md) for details.
+
 ## Features
 
 - Custom themes, glass effects, and adjustable toolbar, notification, and settings panel positions.
