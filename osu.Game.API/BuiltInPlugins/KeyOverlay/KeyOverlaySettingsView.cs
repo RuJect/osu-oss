@@ -30,6 +30,14 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
                 Caption = "Position",
                 Current = config.GetBindable<KeyOverlayPosition>(KeyOverlaySetting.Position),
             }));
+            Add(new SettingsItemV2(new FormSliderBar<float>
+            {
+                Caption = "Overlay scale",
+                HintText = "Size of the key overlay relative to the global UI scale.",
+                Current = config.GetBindable<float>(KeyOverlaySetting.Scale),
+                DisplayAsPercentage = true,
+                KeyboardStep = 0.05f,
+            }));
             Add(check("Use custom colours", KeyOverlaySetting.UseCustomColours));
             Add(colour("Key colour", KeyOverlaySetting.KeyColour));
             Add(colour("Text colour", KeyOverlaySetting.TextColour));

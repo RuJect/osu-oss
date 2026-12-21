@@ -17,6 +17,7 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
     internal enum KeyOverlaySetting
     {
         Position,
+        Scale,
         UseCustomColours,
         KeyColour,
         TextColour,
@@ -40,6 +41,7 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
         public static void SetDefaults(PluginConfigManager<KeyOverlaySetting> config)
         {
             config.SetDefault(KeyOverlaySetting.Position, KeyOverlayPosition.RightTop);
+            config.SetDefault(KeyOverlaySetting.Scale, 0.6f, 0.25f, 1.5f, 0.05f);
             config.SetDefault(KeyOverlaySetting.UseCustomColours, false);
             config.SetDefault(KeyOverlaySetting.KeyColour, defaultColour(KeyOverlaySetting.KeyColour));
             config.SetDefault(KeyOverlaySetting.TextColour, defaultColour(KeyOverlaySetting.TextColour));

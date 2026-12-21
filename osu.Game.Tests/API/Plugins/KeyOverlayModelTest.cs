@@ -88,10 +88,12 @@ namespace osu.Game.Tests.API.Plugins
             using (var config = new PluginConfigManager<KeyOverlaySetting>(storage, logger, KeyOverlaySettings.SetDefaults))
             {
                 Assert.That(config.Get<KeyOverlayPosition>(KeyOverlaySetting.Position), Is.EqualTo(KeyOverlayPosition.RightTop));
+                Assert.That(config.Get<float>(KeyOverlaySetting.Scale), Is.EqualTo(0.6f));
                 Assert.That(config.Get<bool>(KeyOverlaySetting.UseCustomColours), Is.False);
                 Assert.That(config.Get<bool>(KeyOverlaySetting.DeduplicateFastPairs), Is.True);
                 Assert.That(config.Get<int>(KeyOverlaySetting.DeduplicationWindow), Is.EqualTo(80));
                 config.SetValue("Position", "LeftBottom");
+                config.SetValue("Scale", 0.8f);
                 config.SetValue("VisibleDuration", 2400);
                 config.SetValue("LogRelease", false);
                 config.SetValue("KeyColour", "112233");
@@ -102,6 +104,7 @@ namespace osu.Game.Tests.API.Plugins
 
             using var reloaded = new PluginConfigManager<KeyOverlaySetting>(storage, logger, KeyOverlaySettings.SetDefaults);
             Assert.That(reloaded.Get<KeyOverlayPosition>(KeyOverlaySetting.Position), Is.EqualTo(KeyOverlayPosition.LeftBottom));
+            Assert.That(reloaded.Get<float>(KeyOverlaySetting.Scale), Is.EqualTo(0.8f).Within(0.001f));
             Assert.That(reloaded.Get<int>(KeyOverlaySetting.VisibleDuration), Is.EqualTo(2400));
             Assert.That(reloaded.Get<bool>(KeyOverlaySetting.LogRelease), Is.False);
             Assert.That(reloaded.Get<string>(KeyOverlaySetting.KeyColour), Is.EqualTo("112233"));

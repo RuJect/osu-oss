@@ -17,6 +17,10 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
 {
     internal partial class KeyOverlayDrawable : CompositeDrawable
     {
+        private const float margin = 16;
+        private const float row_spacing = 4;
+        private const float row_vertical_padding = 14;
+
         private readonly FillFlowContainer<EntryDrawable> flow;
         private readonly Dictionary<long, EntryDrawable> rows = new Dictionary<long, EntryDrawable>();
 
@@ -30,8 +34,8 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
             {
                 AutoSizeAxes = Axes.Y,
                 Direction = FillDirection.Vertical,
-                Spacing = new Vector2(0, 4),
-                Margin = new MarginPadding(16),
+                Spacing = new Vector2(0, row_spacing),
+                Margin = new MarginPadding(margin),
             };
         }
 
@@ -47,8 +51,18 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
             int visible = config.Get<int>(KeyOverlaySetting.VisibleDuration);
             int fade = config.Get<int>(KeyOverlaySetting.FadeDuration);
             int limit = config.Get<int>(KeyOverlaySetting.MaxEntries);
-            flow.Width = System.Math.Max(1, System.Math.Min(textSize * 7.5f + 36, DrawWidth > 32 ? DrawWidth - 32 : textSize * 7.5f + 36));
-            int capacity = DrawHeight > 32 ? System.Math.Clamp((int)((DrawHeight - 32) / (textSize + 16 + border * 2)), 1, limit) : limit;
+            // The game-level HUD already inherits the global UI scale from its parent.
+            // Apply the plugin's relative scale once, including spacing, margins and borders.
+            float scale = config.Get<float>(KeyOverlaySetting.Scale);
+            flow.Scale = new Vector2(scale);
+
+            float availableWidth = DrawWidth / scale - 2 * margin;
+            float availableHeight = DrawHeight / scale - 2 * margin;
+            float preferredWidth = textSize * 7.5f + 36;
+            flow.Width = System.Math.Max(1, System.Math.Min(preferredWidth, DrawWidth > 0 ? availableWidth : preferredWidth));
+            int capacity = DrawHeight > 0
+                ? System.Math.Clamp((int)((availableHeight + row_spacing) / (textSize + row_vertical_padding + row_spacing)), 1, limit)
+                : limit;
             model.Prune(now, visible, fade, capacity);
 
             foreach (long expired in rows.Keys.Where(sequence => !model.Entries.Any(entry => entry.Sequence == sequence)).ToArray())
@@ -126,7 +140,7 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
 
             public void Apply(KeyOverlayEntry entry, Colour4 fill, Colour4 text, Colour4 border, Colour4 accent, float fontSize, float thickness, float alpha)
             {
-                Height = fontSize + 14;
+                Height = fontSize + row_vertical_padding;
                 background.Colour = fill;
                 indicator.Icon = entry.IsTap ? FontAwesome.Solid.ExchangeAlt : entry.Pressed ? FontAwesome.Solid.ArrowDown : FontAwesome.Solid.ArrowUp;
                 indicator.Colour = accent;
