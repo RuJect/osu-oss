@@ -6,9 +6,16 @@
 - Prefer platform-independent implementations and keep shared behavior consistent across platforms. Isolate OS- and architecture-specific code at platform boundaries.
 - Exceptions for Tier 2 and below are allowed with a clear justification. Document the affected platforms and the reason in the pull request.
 
+## Plugin architecture
+
+- Follow the [built-in plugin guidelines](docs/builtin_plugins.md). Prefer built-in plugins for cohesive, specialised subsystems with an independent lifecycle.
+- Keep small features and shared APIs in the core. Introduce general-purpose plugin extension points where they have a clear use beyond a single feature.
+- Use plugin-scoped configuration for plugin-owned settings, and keep the feature implementation inside its plugin.
+- The plugin API is experimental. Evaluate compatibility against the client version being developed.
+
 ## Configuration and feature defaults
 
-- Add new settings to `SpecialConfigManager`. Use another configuration store only when a specific technical requirement makes it necessary, and explain the choice in the pull request. Reserve `OsuConfigManager` and the stock configuration for upstream settings.
+- Add new core settings to `SpecialConfigManager`. Use plugin-scoped configuration for plugin-owned settings. Use other configuration stores only when a specific technical requirement makes it necessary, and explain the choice in the pull request. Reserve `OsuConfigManager` and the stock configuration for upstream settings.
 - Every new feature must have an off switch. Turning it off must restore the corresponding stock osu! behavior. Cover the disabled path wherever the feature affects existing behavior.
 - Enable features by default when they improve the everyday experience for most users. Keep potentially disruptive or preference-sensitive features opt-in. For example, leave gameplay camera cursor following off by default because it changes how the playfield moves during gameplay.
 

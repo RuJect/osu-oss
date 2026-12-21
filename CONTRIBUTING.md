@@ -14,6 +14,10 @@ Follow the [platform support tiers](README.md#platform-support). Keep features a
 
 Features must support Tier 1. Exceptions for Tier 2 and below are acceptable when justified. Explain the affected platforms and the reason in the pull request.
 
+## Plugin architecture
+
+Prefer built-in plugins for self-contained, specialised subsystems. Keep small features and shared APIs in their existing core subsystems. See the [built-in plugin guidelines](docs/builtin_plugins.md) for placement criteria and examples.
+
 ## Pull requests
 
 Use a topic branch and give each pull request a clearly defined scope. Submit substantial features separately. A batch of very small features may share a pull request if the combined diff is easy to review.

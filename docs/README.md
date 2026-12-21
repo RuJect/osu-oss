@@ -12,7 +12,8 @@
 ## Extending the client
 
 - [JavaScript scripting](scripting.md) starts with a script you can run in the console.
-- [Plugins](plugins.md) covers installation, packaging, and a minimal C# plugin.
+- [Plugins](plugins.md) covers the experimental plugin subsystem, package format, lifecycle, and API surface.
+- [Built-in plugin development](builtin_plugins.md) explains when to move a feature into a plugin and how to register it.
 - [Harmony patches](plugin_harmony.md) covers the patch lifecycle for C# plugins.
 
 See the [build guide](building.md) and [contribution guide](../CONTRIBUTING.md) if you want to work on the client itself.
