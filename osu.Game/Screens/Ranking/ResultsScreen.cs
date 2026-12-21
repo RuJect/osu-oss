@@ -70,6 +70,7 @@ namespace osu.Game.Screens.Ranking
         protected StatisticsPanel StatisticsPanel { get; private set; } = null!;
 
         private Drawable bottomPanel = null!;
+        private FillFlowContainer buttons = null!;
         private Container<ScorePanel> detachedPanelContainer = null!;
 
         private Task lastFetchTask = Task.CompletedTask;
@@ -105,7 +106,6 @@ namespace osu.Game.Screens.Ranking
         [BackgroundDependencyLoader]
         private void load(AudioManager audio)
         {
-            FillFlowContainer buttons;
 
             popInSample = audio.Samples.Get(@"UI/overlay-pop-in");
 
@@ -268,10 +268,7 @@ namespace osu.Game.Screens.Ranking
             if (actionButtons == null || resultsActions == null)
                 return;
 
-            actionButtons.Children = resultsActions.Actions.Select(definition => new ResultsActionButton(resultsActions, definition, this, this)
-            {
-                Height = 30,
-            }).ToArray();
+            actionButtons.Children = resultsActions.Actions.Select(definition => new ClassicResultsActionButton(resultsActions, definition, this, this)).ToArray();
             actionButtons.Alpha = actionButtons.Count > 0 ? 1 : 0;
         }
 
@@ -281,6 +278,15 @@ namespace osu.Game.Screens.Ranking
                 resultsActions.Changed -= refreshActions;
 
             base.Dispose(isDisposing);
+        }
+
+        protected override void UpdateAfterChildren()
+        {
+            base.UpdateAfterChildren();
+            float scale = actionButtons?.Count > 0 && buttons.DrawWidth > 0
+                ? Math.Clamp(bottomPanel.DrawWidth / buttons.DrawWidth, 0.01f, 1)
+                : 1;
+            buttons.Scale = new Vector2(scale);
         }
 
         protected override void Update()

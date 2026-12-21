@@ -376,7 +376,7 @@ namespace osu.Game.Screens.Footer
                 osuScreen.LoadComponentsAgainstScreenDependencies(leftButtons);
                 osuScreen.LoadComponentsAgainstScreenDependencies(rightButtons);
 
-                Footer.SetButtons(leftButtons, rightButtons, direction);
+                Footer.SetButtons(leftButtons, rightButtons, direction, fitToWidth: hasResultsActions);
                 Footer.Show();
 
                 // the footer's pop-in fades the buttons back in, so re-apply the legacy chrome

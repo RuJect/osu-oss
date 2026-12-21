@@ -7,6 +7,7 @@ using System.Linq;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Scoring;
+using osu.Game.Overlays;
 
 namespace osu.Game.Screens.Ranking
 {
@@ -19,7 +20,8 @@ namespace osu.Game.Screens.Ranking
     public sealed record ResultsActionContext(OsuScreen Screen, IScoreInfo Score);
 
     public sealed record ResultsActionDefinition(string Id, LocalisableString Text, IconUsage Icon,
-                                                Func<ResultsActionContext, bool> IsAvailable, Action<ResultsActionContext> Action);
+                                                Func<ResultsActionContext, bool> IsAvailable, Action<ResultsActionContext> Action,
+                                                OverlayColourScheme ColourScheme = OverlayColourScheme.Blue);
 
     /// <summary>Game-wide registry of additional score actions. Access from the update thread.</summary>
     public sealed class ResultsActionRegistry

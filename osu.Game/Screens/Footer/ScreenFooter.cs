@@ -43,6 +43,7 @@ namespace osu.Game.Screens.Footer
 
         private static readonly Vector2 spacing = new Vector2(7, 0);
         private const int padding = 60;
+        private bool fitButtonsToWidth;
         private const float delay_per_button = 30;
         private const double transition_duration = 500;
 
@@ -266,8 +267,9 @@ namespace osu.Game.Screens.Footer
                 .FadeOut();
         }
 
-        public void SetButtons(IReadOnlyList<ScreenFooterButton> leftButtons, IReadOnlyList<ShearedButton> rightButtons, Direction direction)
+        public void SetButtons(IReadOnlyList<ScreenFooterButton> leftButtons, IReadOnlyList<ShearedButton> rightButtons, Direction direction, bool fitToWidth = false)
         {
+            fitButtonsToWidth = fitToWidth;
             overlays.Clear();
 
             this.HidePopover();
@@ -350,6 +352,22 @@ namespace osu.Game.Screens.Footer
                         makeButtonAppearFromBottom(newButton, index);
                 };
             }
+        }
+
+        protected override void UpdateAfterChildren()
+        {
+            base.UpdateAfterChildren();
+
+            float scale = 1;
+            if (fitButtonsToWidth)
+            {
+                float available = DrawWidth - OsuGame.SCREEN_EDGE_MARGIN - ScreenBackButton.BUTTON_WIDTH - padding - 2 * spacing.X;
+                float needed = leftButtonsFlow.DrawWidth + rightButtonsFlow.DrawWidth;
+                if (needed > 0)
+                    scale = Math.Clamp(available / needed, 0.01f, 1);
+            }
+
+            leftButtonsFlow.Scale = rightButtonsFlow.Scale = new Vector2(scale);
         }
 
         public ShearedOverlayContainer? ActiveOverlay { get; private set; }

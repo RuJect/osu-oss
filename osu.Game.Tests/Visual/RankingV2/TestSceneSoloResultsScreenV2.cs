@@ -126,21 +126,36 @@ namespace osu.Game.Tests.Visual.RankingV2
             SoloResultsScreenV2 screen = null!;
             bool available = true;
 
-            AddStep("set skin", () => skins.CurrentSkinInfo.Value = argonSkin ? skins.CurrentSkinInfo.Default : skins.DefaultClassicSkin.SkinInfo);
+            AddStep("set skin and 4:3 aspect ratio", () =>
+            {
+                skins.CurrentSkinInfo.Value = argonSkin ? skins.CurrentSkinInfo.Default : skins.DefaultClassicSkin.SkinInfo;
+                ScalingContainer.SetFixedAspectRatio(4 / 3f);
+            });
             AddStep("create results", () =>
             {
                 score = createTestScore();
-                LoadScreen(screen = new SoloResultsScreenV2(score));
+                LoadScreen(screen = new SoloResultsScreenV2(score) { CanRetry = true });
             });
             AddStep("register action", () => registration = resultsActions.Register(new ResultsActionDefinition(
                 "test-action", "Test action", FontAwesome.Solid.Play, _ => available, context => invoked = context)));
             AddUntilStep("button available", () => (button = ScreenFooter.ChildrenOfType<ResultsActionButton>().FirstOrDefault(b => b.Enabled.Value)) != null);
+            AddAssert("standard button width", () => button!.Width == 150);
+            if (argonSkin)
+            {
+                AddUntilStep("footer groups do not overlap", () =>
+                {
+                    button = ScreenFooter.ChildrenOfType<ResultsActionButton>().FirstOrDefault(b => b.Enabled.Value);
+                    return button != null && ScreenFooter.ChildrenOfType<ResultsScreenFooterButton>()
+                        .Where(b => b.IsPresent).All(b => b.ScreenSpaceDrawQuad.AABBFloat.Right <= button.ScreenSpaceDrawQuad.AABBFloat.Left);
+                });
+            }
             AddStep("click action", () => button!.TriggerClick());
             AddAssert("correct score and screen", () => ReferenceEquals(invoked?.Score, score) && ReferenceEquals(invoked?.Screen, screen));
             AddStep("make unavailable", () => available = false);
             AddUntilStep("button disabled", () => !button!.Enabled.Value);
             AddStep("remove action", () => registration!.Dispose());
             AddUntilStep("button removed", () => !ScreenFooter.ChildrenOfType<ResultsActionButton>().Any());
+            AddStep("restore aspect ratio", () => ScalingContainer.SetFixedAspectRatio(null));
         }
 
         private IScoreInfo createTestScore()
