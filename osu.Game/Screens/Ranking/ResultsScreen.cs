@@ -36,7 +36,7 @@ using osuTK;
 namespace osu.Game.Screens.Ranking
 {
     [Cached]
-    public abstract partial class ResultsScreen : ScreenWithBeatmapBackground, IKeyBindingHandler<GlobalAction>
+    public abstract partial class ResultsScreen : ScreenWithBeatmapBackground, IKeyBindingHandler<GlobalAction>, IResultsActionSource
     {
         protected const float BACKGROUND_BLUR = 10;
         private static readonly float screen_height = 768 - TwoLayerButton.SIZE_EXTENDED.Y;
@@ -48,6 +48,13 @@ namespace osu.Game.Screens.Ranking
         protected override OverlayActivation InitialOverlayActivationMode => OverlayActivation.UserTriggered;
 
         public readonly Bindable<ScoreInfo?> SelectedScore = new Bindable<ScoreInfo?>();
+
+        public IScoreInfo? CurrentScore => SelectedScore.Value;
+
+        [Resolved(CanBeNull = true)]
+        private ResultsActionRegistry? resultsActions { get; set; }
+
+        private FillFlowContainer? actionButtons;
 
         public readonly ScoreInfo? Score;
 
@@ -206,6 +213,14 @@ namespace osu.Game.Screens.Ranking
                 allowHotkeyRetry = player is ReplayPlayer;
             }
 
+            buttons.Add(actionButtons = new FillFlowContainer
+            {
+                Alpha = 0,
+                AutoSizeAxes = Axes.Both,
+                Direction = FillDirection.Horizontal,
+                Spacing = new Vector2(5, 0),
+            });
+
             if (player != null && AllowRetry)
             {
                 buttons.Add(new RetryButton { Width = 300 });
@@ -239,7 +254,33 @@ namespace osu.Game.Screens.Ranking
 
             StatisticsPanel.State.BindValueChanged(onStatisticsStateChanged, true);
 
+            if (resultsActions != null)
+            {
+                resultsActions.Changed += refreshActions;
+                refreshActions();
+            }
+
             fetchScores(null);
+        }
+
+        private void refreshActions()
+        {
+            if (actionButtons == null || resultsActions == null)
+                return;
+
+            actionButtons.Children = resultsActions.Actions.Select(definition => new ResultsActionButton(resultsActions, definition, this, this)
+            {
+                Height = 30,
+            }).ToArray();
+            actionButtons.Alpha = actionButtons.Count > 0 ? 1 : 0;
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            if (isDisposing && resultsActions != null)
+                resultsActions.Changed -= refreshActions;
+
+            base.Dispose(isDisposing);
         }
 
         protected override void Update()

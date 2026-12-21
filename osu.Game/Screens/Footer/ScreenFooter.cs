@@ -122,7 +122,7 @@ namespace osu.Game.Screens.Footer
             receptor.OnBackPressed = () => BackButton.TriggerClickWithSound();
             receptor.OnSelectPressed = () =>
             {
-                var button = rightButtonsFlow.LastOrDefault();
+                var button = rightButtonsFlow.LastOrDefault(b => b.AllowDefaultAction);
                 if (button == null)
                     return false;
 
@@ -341,6 +341,9 @@ namespace osu.Game.Screens.Footer
                 // ensure transforms are added after LoadComplete to not be aborted by the FinishTransforms call.
                 newButton.OnLoadComplete += _ =>
                 {
+                    if (!ReferenceEquals(newButton.Parent, rightButtonsFlow))
+                        return;
+
                     if (direction == Direction.Horizontal)
                         makeButtonAppearFromLeft(newButton, index, leftButtons.Count, 240);
                     else

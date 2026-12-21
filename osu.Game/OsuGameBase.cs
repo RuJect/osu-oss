@@ -67,6 +67,7 @@ using osu.Game.Resources;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
+using osu.Game.Screens.Ranking;
 using osu.Game.Skinning;
 using osu.Game.Theming;
 using osu.Game.Utils;
@@ -228,6 +229,8 @@ namespace osu.Game
         /// Every cursor trail effect available at runtime.
         /// </summary>
         public CursorTrailEffectRegistry CursorTrailEffects { get; private set; }
+
+        public ResultsActionRegistry ResultsActions { get; } = new ResultsActionRegistry();
 
         /// <summary>
         /// Global cursor trail appearance settings.
@@ -595,6 +598,7 @@ namespace osu.Game
             }, true);
 
             dependencies.Cache(CursorTrailEffects = new CursorTrailEffectRegistry());
+            dependencies.Cache(ResultsActions);
             dependencies.Cache(TrailSettings = new CursorTrailSettings(SpecialConfig));
             dependencies.Cache(GhostingSettings = new CursorGhostingSettings(SpecialConfig));
             dependencies.Cache(TrailMotionBlurSettings = new TrailMotionBlurSettings(SpecialConfig));

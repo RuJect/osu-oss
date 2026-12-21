@@ -19,6 +19,7 @@ using osu.Game.Graphics.UserInterface;
 using osu.Game.Localisation;
 using osu.Game.Skinning;
 using osu.Game.Skinning.Select;
+using osu.Game.Screens.Ranking;
 using osuTK;
 
 namespace osu.Game.Screens.Footer
@@ -51,6 +52,9 @@ namespace osu.Game.Screens.Footer
         private readonly IBindable<ScreenFooterContent> footerContent = new Bindable<ScreenFooterContent>(ScreenFooterContent.None);
 
         private readonly ScreenStackTracker screenTracker;
+
+        [Resolved(CanBeNull = true)]
+        private ResultsActionRegistry? resultsActions { get; set; }
 
         // frenzibyte's upstream PRs add the skinnable legacy footer but leave it
         // unmounted. We render it here (ScreenStackFooter is full-screen) inside a
@@ -105,6 +109,9 @@ namespace osu.Game.Screens.Footer
         [BackgroundDependencyLoader]
         private void load()
         {
+            if (resultsActions != null)
+                resultsActions.Changed += resultsActionsChanged;
+
             currentSkin.BindTo(skins.CurrentSkin);
             currentSkin.BindValueChanged(_ => onSkinChanged());
 
@@ -279,14 +286,30 @@ namespace osu.Game.Screens.Footer
                 return;
 
             footerContent.UnbindFrom(osuScreen.FooterContent);
+            // A skinnable footer may have leased the previous screen's bindable. Reset the
+            // detached copy before binding to the next screen.
+            ((Bindable<ScreenFooterContent>)footerContent).Disabled = false;
         }
+
+        private void resultsActionsChanged()
+        {
+            if (screenTracker.LeadingScreen is IResultsActionSource and not ResultsScreen)
+                Scheduler.AddOnce(footerContentChanged);
+        }
+
+        private bool hasResultsActions => screenTracker.LeadingScreen is IResultsActionSource and not ResultsScreen
+                                          && resultsActions?.Actions.Count > 0;
+
+        private ScreenFooterContent.FooterMode effectiveMode => footerContent.Value.Mode == ScreenFooterContent.FooterMode.Legacy && hasResultsActions
+            ? ScreenFooterContent.FooterMode.Argon
+            : footerContent.Value.Mode;
 
         private void footerContentChanged()
         {
             // Reset whenever footer content changes else this could get stuck in a disabled state.
             Footer.BackButton.Enabled.Value = true;
 
-            switch (footerContent.Value.Mode)
+            switch (effectiveMode)
             {
                 case ScreenFooterContent.FooterMode.None:
                     updateLegacyFooter();
@@ -319,7 +342,7 @@ namespace osu.Game.Screens.Footer
                     // however, the buttons cannot be reliably constructed at this time because the screen is possibly not loaded yet,
                     // and so buttons created at this time may not be hooked up to screen contents properly.
                     // therefore settle for the next best thing. consumers who set the actions to return empty arrays have only themselves to blame.
-                    bool anyNewButtons = footerContent.Value.LeftButtons != null || footerContent.Value.RightButtons != null;
+                    bool anyNewButtons = footerContent.Value.LeftButtons != null || footerContent.Value.RightButtons != null || hasResultsActions;
 
                     var direction = anyOldButtons && anyNewButtons ? Direction.Horizontal : Direction.Vertical;
 
@@ -342,11 +365,13 @@ namespace osu.Game.Screens.Footer
             {
                 // A queued load completion may belong to a screen which has already been left.
                 if (!ReferenceEquals(screenTracker.LeadingScreen, osuScreen)
-                    || footerContent.Value.Mode != ScreenFooterContent.FooterMode.Argon)
+                    || effectiveMode != ScreenFooterContent.FooterMode.Argon)
                     return;
 
                 var leftButtons = footerContent.Value.LeftButtons?.Invoke().ToArray() ?? [];
-                var rightButtons = footerContent.Value.RightButtons?.Invoke().ToArray() ?? [];
+                var rightButtons = footerContent.Value.RightButtons?.Invoke().ToList() ?? [];
+                if (osuScreen is IResultsActionSource source and not ResultsScreen && resultsActions != null)
+                    rightButtons.InsertRange(0, resultsActions.Actions.Select(definition => new ResultsActionButton(resultsActions, definition, osuScreen, source)));
 
                 osuScreen.LoadComponentsAgainstScreenDependencies(leftButtons);
                 osuScreen.LoadComponentsAgainstScreenDependencies(rightButtons);
@@ -362,6 +387,9 @@ namespace osu.Game.Screens.Footer
 
         protected override void Dispose(bool isDisposing)
         {
+            if (isDisposing && resultsActions != null)
+                resultsActions.Changed -= resultsActionsChanged;
+
             base.Dispose(isDisposing);
 
             Footer.OverlayStateChanged -= updateLegacyFooter;

@@ -9,6 +9,7 @@ using HarmonyLib;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
@@ -17,6 +18,7 @@ using osu.Game.API.Services;
 using osu.Game.Events;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Overlays.Toolbar;
+using osu.Game.Screens.Ranking;
 
 #pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
@@ -32,6 +34,7 @@ namespace osu.Game.Tests.API.Plugins
         private TemporaryNativeStorage logsStorage = null!;
         private string logsRoot = null!;
         private CursorTrailEffectRegistry cursorTrails = null!;
+        private ResultsActionRegistry resultsActions = null!;
 
         [SetUp]
         public void SetUp()
@@ -42,6 +45,7 @@ namespace osu.Game.Tests.API.Plugins
             logsRoot = logsStorage.GetFullPath(string.Empty);
 
             var game = new OsuGame();
+            resultsActions = game.ResultsActions;
             cursorTrails = new CursorTrailEffectRegistry();
             host = new PluginHost(bus, _ => new ApiServices(game, null!, output, cursorTrails: new CursorTrailService(cursorTrails)),
                 manifest => new PluginLogger(manifest.Id, logsStorage));
@@ -256,6 +260,7 @@ namespace osu.Game.Tests.API.Plugins
                 {
                     context.Events.Subscribe<TestEvent>(_ => received++);
                     context.CursorTrails!.Register("test_trail", "Test trail", () => new DefaultCursorTrail());
+                    context.ResultsActions.Register(new ResultsActionDefinition("test_action", "Test action", FontAwesome.Solid.Play, _ => true, _ => { }));
                     context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom"));
                     context.Scheduler.AddUpdateHandler(() => callbacks++);
 
@@ -276,6 +281,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.AreEqual(PluginState.Error, entry.State);
             ClassicAssert.AreEqual(1, plugin.UnloadCount);
             ClassicAssert.IsNull(cursorTrails.Get("test_trail"));
+            Assert.That(resultsActions.Actions, Is.Empty);
             ClassicAssert.IsFalse(entry.Context.Scheduler.HasPendingCallbacks);
             bus.Publish(new TestEvent());
             ClassicAssert.AreEqual(0, received);

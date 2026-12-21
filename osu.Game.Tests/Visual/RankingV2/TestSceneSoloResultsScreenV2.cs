@@ -1,10 +1,13 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Sprites;
+using osu.Framework.Testing;
 using osu.Framework.Utils;
 using osu.Game.Beatmaps;
 using osu.Game.Database;
@@ -12,6 +15,7 @@ using osu.Game.Overlays.SkinEditor;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
+using osu.Game.Screens.Ranking;
 using osu.Game.Screens.RankingV2;
 using osu.Game.Skinning;
 using osu.Game.Tests.Resources;
@@ -33,6 +37,9 @@ namespace osu.Game.Tests.Visual.RankingV2
 
         [Resolved]
         private RulesetStore rulesets { get; set; } = null!;
+
+        [Resolved]
+        private ResultsActionRegistry resultsActions { get; set; } = null!;
 
         private int onlineScoreID = 1;
 
@@ -106,6 +113,34 @@ namespace osu.Game.Tests.Visual.RankingV2
             AddStep("start animating", () => soloResults.StartAnimating());
             AddStep("finish animating", () => soloResults.FinishAnimating());
             AddToggleStep("toggle skin editor", b => skinEditor.State.Value = b ? Visibility.Visible : Visibility.Hidden);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void TestResultsActionLifecycle(bool argonSkin)
+        {
+            IDisposable? registration = null;
+            ResultsActionContext? invoked = null;
+            ResultsActionButton? button = null;
+            IScoreInfo score = null!;
+            SoloResultsScreenV2 screen = null!;
+            bool available = true;
+
+            AddStep("set skin", () => skins.CurrentSkinInfo.Value = argonSkin ? skins.CurrentSkinInfo.Default : skins.DefaultClassicSkin.SkinInfo);
+            AddStep("create results", () =>
+            {
+                score = createTestScore();
+                LoadScreen(screen = new SoloResultsScreenV2(score));
+            });
+            AddStep("register action", () => registration = resultsActions.Register(new ResultsActionDefinition(
+                "test-action", "Test action", FontAwesome.Solid.Play, _ => available, context => invoked = context)));
+            AddUntilStep("button available", () => (button = ScreenFooter.ChildrenOfType<ResultsActionButton>().FirstOrDefault(b => b.Enabled.Value)) != null);
+            AddStep("click action", () => button!.TriggerClick());
+            AddAssert("correct score and screen", () => ReferenceEquals(invoked?.Score, score) && ReferenceEquals(invoked?.Screen, screen));
+            AddStep("make unavailable", () => available = false);
+            AddUntilStep("button disabled", () => !button!.Enabled.Value);
+            AddStep("remove action", () => registration!.Dispose());
+            AddUntilStep("button removed", () => !ScreenFooter.ChildrenOfType<ResultsActionButton>().Any());
         }
 
         private IScoreInfo createTestScore()

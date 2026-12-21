@@ -22,6 +22,9 @@ namespace osu.Game.Graphics.UserInterface
         public static float CORNER_RADIUS => ThemeManager.Current.CornerRadius;
         public const float BORDER_THICKNESS = 2;
 
+        /// <summary>Whether this button can serve as the footer's default select action.</summary>
+        public bool AllowDefaultAction { get; init; } = true;
+
         public LocalisableString Text
         {
             get => text.Text;
@@ -200,8 +203,12 @@ namespace osu.Game.Graphics.UserInterface
 
         #region IScreenFooterButton
 
+        /// <summary>Whether the footer is currently presenting this button.</summary>
+        protected bool IsFooterButtonPresented { get; private set; } = true;
+
         void IScreenFooterButton.AppearFromLeft(double delay)
         {
+            IsFooterButtonPresented = true;
             Enabled.Value = Action != null;
 
             Content.FinishTransforms();
@@ -214,6 +221,7 @@ namespace osu.Game.Graphics.UserInterface
 
         void IScreenFooterButton.AppearFromBottom(double delay)
         {
+            IsFooterButtonPresented = true;
             Enabled.Value = Action != null;
 
             Content.FinishTransforms();
@@ -226,6 +234,7 @@ namespace osu.Game.Graphics.UserInterface
 
         void IScreenFooterButton.DisappearToRight(double delay, bool expire)
         {
+            IsFooterButtonPresented = false;
             Enabled.Value = false;
 
             Content.FinishTransforms();
@@ -239,6 +248,7 @@ namespace osu.Game.Graphics.UserInterface
 
         void IScreenFooterButton.DisappearToBottom(double delay, bool expire)
         {
+            IsFooterButtonPresented = false;
             Enabled.Value = false;
 
             Content.FinishTransforms();

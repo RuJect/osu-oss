@@ -5,6 +5,7 @@ using System;
 using osu.Framework.Platform;
 using osu.Game.API.Services;
 using osu.Game.Graphics.Cursor;
+using osu.Game.Screens.Ranking;
 
 namespace osu.Game.API.Plugins
 {
@@ -44,6 +45,7 @@ namespace osu.Game.API.Plugins
         public PluginHudService Hud { get; }
 
         public PluginSettingsService Settings { get; } = new PluginSettingsService();
+        public ResultsActionService ResultsActions { get; }
 
         /// <summary>This plugin's configuration, or <c>null</c> if it has not created one.</summary>
         public IPluginConfig? Config => config;
@@ -67,6 +69,7 @@ namespace osu.Game.API.Plugins
             Events = events;
             Scheduler = scheduler;
             Logger = logger;
+            ResultsActions = new ResultsActionService(services.Game?.ResultsActions ?? new ResultsActionRegistry(), manifest.Id, logger);
             Manifest = manifest;
             Toolbar = toolbar;
             if (Toolbar == null && services.Game?.Toolbar is { } gameToolbar)
@@ -108,6 +111,7 @@ namespace osu.Game.API.Plugins
             dispose(Input);
             dispose(Hud);
             dispose(Settings);
+            dispose(ResultsActions);
             dispose(config);
             dispose(CursorTrails);
             dispose(Toolbar);

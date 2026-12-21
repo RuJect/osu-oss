@@ -32,12 +32,13 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
 using osu.Game.Screens.Footer;
 using osu.Game.Screens.Play;
+using osu.Game.Screens.Ranking;
 using osu.Game.Screens.RankingV2.Extended;
 using osu.Game.Skinning;
 
 namespace osu.Game.Screens.RankingV2
 {
-    public partial class SoloResultsScreenV2 : ScreenWithBeatmapBackground, IResultsScreenV2, ISamplePlaybackDisabler
+    public partial class SoloResultsScreenV2 : ScreenWithBeatmapBackground, IResultsScreenV2, ISamplePlaybackDisabler, IResultsActionSource
     {
         public override bool DisallowExternalBeatmapRulesetChanges => true;
 
@@ -54,6 +55,8 @@ namespace osu.Game.Screens.RankingV2
         private readonly Bindable<bool> canWatchReplay = new BindableBool();
 
         public bool IsLocalPlay { get; init; }
+
+        public IScoreInfo? CurrentScore => score.Value;
 
         [Cached(typeof(OverlayColourProvider))]
         private readonly OverlayColourProvider colourProvider = new OverlayColourProvider(OverlayColourScheme.Blue);
