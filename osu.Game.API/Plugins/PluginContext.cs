@@ -44,6 +44,7 @@ namespace osu.Game.API.Plugins
 
         private readonly Storage? configStorage;
         private IPluginConfig? config;
+        private bool disposed;
 
         public PluginContext(ApiServices services, PluginEventService events, SchedulerService scheduler,
                              PluginLogger logger, PluginManifest manifest, Storage? configStorage = null)
@@ -73,6 +74,8 @@ namespace osu.Game.API.Plugins
         public PluginConfigManager<TSetting> CreateConfig<TSetting>(Action<PluginConfigManager<TSetting>>? configureDefaults = null)
             where TSetting : struct, Enum
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
             if (config != null)
             {
                 if (config is PluginConfigManager<TSetting> existing)
@@ -89,11 +92,28 @@ namespace osu.Game.API.Plugins
 
         public void Dispose()
         {
-            config?.Dispose();
-            CursorTrails?.Dispose();
-            Toolbar?.Dispose();
-            Events.Dispose();
+            if (disposed)
+                return;
+
+            disposed = true;
+
+            dispose(config);
+            dispose(CursorTrails);
+            dispose(Toolbar);
+            dispose(Events);
             Scheduler.Clear();
+        }
+
+        private void dispose(IDisposable? resource)
+        {
+            try
+            {
+                resource?.Dispose();
+            }
+            catch (Exception e)
+            {
+                Logger.Error($"failed to dispose {resource?.GetType().Name}: {e.Message}");
+            }
         }
     }
 }

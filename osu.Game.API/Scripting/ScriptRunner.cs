@@ -95,7 +95,16 @@ namespace osu.Game.API.Scripting
         public void StopAll()
         {
             foreach (ScriptInstance instance in running.ToArray())
-                Stop(instance);
+            {
+                try
+                {
+                    Stop(instance);
+                }
+                catch (Exception e)
+                {
+                    logger.Error($"failed to stop script '{instance.Name}': {e.Message}");
+                }
+            }
         }
 
         /// <summary>

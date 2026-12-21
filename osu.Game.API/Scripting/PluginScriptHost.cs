@@ -48,6 +48,9 @@ namespace osu.Game.API.Scripting
         /// <summary>Applies updated global preferences, starting the plugin's script if it has not run yet.</summary>
         public void ApplySettings(ScriptingSettings newSettings)
         {
+            if (shutDown)
+                return;
+
             settings = newSettings;
             applySettings(settings);
 
@@ -60,7 +63,7 @@ namespace osu.Game.API.Scripting
         /// <summary>Starts the plugin's script, if scripting is enabled. Subsequent calls are no-ops.</summary>
         public void Start()
         {
-            if (started)
+            if (started || shutDown)
                 return;
 
             if (global)
@@ -92,13 +95,26 @@ namespace osu.Game.API.Scripting
 
             shutDown = true;
 
-            if (settings.Enabled && storage.Exists(ScriptStorage.EXIT_SCRIPT))
-                runFile(ScriptStorage.EXIT_SCRIPT);
+            try
+            {
+                if (settings.Enabled && storage.Exists(ScriptStorage.EXIT_SCRIPT))
+                    runFile(ScriptStorage.EXIT_SCRIPT);
+            }
+            finally
+            {
+                // Script stop notifications can invoke code in other scripts.
+                Manager.Runner.Enabled = false;
 
-            Manager.Runner.StopAll();
-
-            screenBridge?.Dispose();
-            screenBridge = null;
+                try
+                {
+                    Manager.Runner.StopAll();
+                }
+                finally
+                {
+                    screenBridge?.Dispose();
+                    screenBridge = null;
+                }
+            }
         }
 
         public void Dispose() => Shutdown();

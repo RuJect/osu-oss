@@ -21,6 +21,7 @@ namespace osu.Game.API.Plugins
         private readonly PluginLogger logger;
         private readonly Action<Exception>? onHandlerError;
         private readonly List<IDisposable> subscriptions = new List<IDisposable>();
+        private bool disposed;
 
         public PluginEventService(OsuEventBus bus, PluginManifest manifest)
             : this(bus, manifest, new PluginLogger(manifest.Id))
@@ -39,6 +40,8 @@ namespace osu.Game.API.Plugins
         public IDisposable Subscribe<TEvent>(Action<TEvent> handler)
             where TEvent : OsuApiEvent
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
             if (!manifest.Permissions.CanUseBus)
                 return new DetachedSubscription();
 
@@ -50,6 +53,8 @@ namespace osu.Game.API.Plugins
         /// <summary>Subscribes to every event published on the bus. Dispose the token to detach.</summary>
         public IDisposable SubscribeAll(Action<OsuApiEvent> handler)
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
             if (!manifest.Permissions.CanUseBus)
                 return new DetachedSubscription();
 
@@ -62,6 +67,8 @@ namespace osu.Game.API.Plugins
         public void Publish<TEvent>(TEvent @event)
             where TEvent : OsuApiEvent
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
             if (!manifest.Permissions.CanUseBus)
                 return;
 
@@ -70,6 +77,11 @@ namespace osu.Game.API.Plugins
 
         public void Dispose()
         {
+            if (disposed)
+                return;
+
+            disposed = true;
+
             foreach (IDisposable subscription in subscriptions)
                 subscription.Dispose();
 
@@ -79,6 +91,9 @@ namespace osu.Game.API.Plugins
         private void invoke<TEvent>(Action<TEvent> handler, TEvent @event)
             where TEvent : OsuApiEvent
         {
+            if (disposed)
+                return;
+
             try
             {
                 handler(@event);

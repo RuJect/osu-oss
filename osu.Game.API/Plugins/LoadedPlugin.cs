@@ -21,6 +21,8 @@ namespace osu.Game.API.Plugins
 
         public PluginState State { get; internal set; } = PluginState.Stopped;
 
+        internal bool CleanupStarted { get; set; }
+
         /// <summary>This plugin's scripting runtime, or <c>null</c> if it has no JavaScript entry point.</summary>
         public PluginScriptHost? Scripts { get; internal set; }
 

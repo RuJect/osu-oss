@@ -61,8 +61,22 @@ namespace osu.Game.API.Services
                 return;
 
             disposed = true;
+            var errors = new List<Exception>();
+
             foreach (var registration in registrations.Values.ToArray())
-                registration.Dispose();
+            {
+                try
+                {
+                    registration.Dispose();
+                }
+                catch (Exception e)
+                {
+                    errors.Add(e);
+                }
+            }
+
+            if (errors.Count > 0)
+                throw new AggregateException(errors);
         }
 
         private sealed class Registration : IDisposable

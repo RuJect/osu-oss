@@ -74,7 +74,17 @@ namespace osu.Game.Graphics.Cursor
         public IDisposable Register(CursorTrailEffect effect)
         {
             register(effect);
-            EffectsChanged?.Invoke();
+
+            try
+            {
+                EffectsChanged?.Invoke();
+            }
+            catch
+            {
+                unregister(effect.Id);
+                throw;
+            }
+
             return new Registration(this, effect.Id);
         }
 

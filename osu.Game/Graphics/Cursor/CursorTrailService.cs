@@ -15,6 +15,7 @@ namespace osu.Game.Graphics.Cursor
     {
         private readonly CursorTrailEffectRegistry registry;
         private readonly List<IDisposable> registrations = new List<IDisposable>();
+        private bool disposed;
 
         /// <summary>
         /// Every registered effect, including built-ins.
@@ -31,6 +32,8 @@ namespace osu.Game.Graphics.Cursor
         /// </summary>
         public IDisposable Register(CursorTrailEffect effect)
         {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
             IDisposable registration = registry.Register(effect);
             registrations.Add(registration);
             return registration;
@@ -44,10 +47,28 @@ namespace osu.Game.Graphics.Cursor
 
         public void Dispose()
         {
+            if (disposed)
+                return;
+
+            disposed = true;
+            var errors = new List<Exception>();
+
             for (int i = registrations.Count - 1; i >= 0; i--)
-                registrations[i].Dispose();
+            {
+                try
+                {
+                    registrations[i].Dispose();
+                }
+                catch (Exception e)
+                {
+                    errors.Add(e);
+                }
+            }
 
             registrations.Clear();
+
+            if (errors.Count > 0)
+                throw new AggregateException(errors);
         }
     }
 }

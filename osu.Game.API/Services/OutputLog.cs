@@ -42,7 +42,17 @@ namespace osu.Game.API.Services
                 while (history.Count > max_history)
                     history.RemoveAt(0);
 
-                OutputAppended?.Invoke(entry);
+                foreach (Action<OutputEntry> handler in OutputAppended?.GetInvocationList() ?? Array.Empty<Delegate>())
+                {
+                    try
+                    {
+                        handler(entry);
+                    }
+                    catch (Exception e)
+                    {
+                        logger.Add($"output subscriber failed: {e.Message}", LogLevel.Error);
+                    }
+                }
 
                 logger.Add($"[{source}] {text}", level == OutputLevel.Error ? LogLevel.Error : LogLevel.Verbose);
             }

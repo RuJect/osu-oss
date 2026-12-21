@@ -17,7 +17,8 @@ namespace osu.Game.API.Plugins
         public virtual void Load(PluginContext context) { }
 
         /// <summary>
-        /// Invoked once when the plugin is unloaded. Release any resources registered on the context here.
+        /// Invoked once when the plugin is unloaded or fails. Release resources owned by the plugin here.
+        /// This method must also handle a partially completed <see cref="Load"/>.
         /// </summary>
         public virtual void Unload() { }
 

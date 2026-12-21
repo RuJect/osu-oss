@@ -8,11 +8,15 @@ using System.Linq;
 using HarmonyLib;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
+using osu.Framework.Graphics.Shapes;
 using osu.Framework.Testing;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
+using osu.Game.API.Scripting;
 using osu.Game.API.Services;
 using osu.Game.Events;
+using osu.Game.Graphics.Cursor;
+using osu.Game.Overlays.Toolbar;
 
 #pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
@@ -27,6 +31,7 @@ namespace osu.Game.Tests.API.Plugins
         private PluginHost host = null!;
         private TemporaryNativeStorage logsStorage = null!;
         private string logsRoot = null!;
+        private CursorTrailEffectRegistry cursorTrails = null!;
 
         [SetUp]
         public void SetUp()
@@ -37,7 +42,8 @@ namespace osu.Game.Tests.API.Plugins
             logsRoot = logsStorage.GetFullPath(string.Empty);
 
             var game = new OsuGame();
-            host = new PluginHost(bus, _ => new ApiServices(game, null!, output),
+            cursorTrails = new CursorTrailEffectRegistry();
+            host = new PluginHost(bus, _ => new ApiServices(game, null!, output, cursorTrails: new CursorTrailService(cursorTrails)),
                 manifest => new PluginLogger(manifest.Id, logsStorage));
         }
 
@@ -236,6 +242,171 @@ namespace osu.Game.Tests.API.Plugins
             host.Tick(0);
 
             ClassicAssert.AreEqual(PluginState.Error, entry.State);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TestFailureReleasesResourcesAndUnloadsOnce(bool failDuringTick)
+        {
+            int received = 0;
+            int callbacks = 0;
+            var plugin = new RecordingPlugin
+            {
+                OnLoad = context =>
+                {
+                    context.Events.Subscribe<TestEvent>(_ => received++);
+                    context.CursorTrails!.Register("test_trail", "Test trail", () => new DefaultCursorTrail());
+                    context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom"));
+                    context.Scheduler.AddUpdateHandler(() => callbacks++);
+
+                    if (!failDuringTick)
+                        throw new InvalidOperationException("load boom");
+                },
+                OnUnload = () => throw new InvalidOperationException("unload boom"),
+            };
+
+            var failures = new List<PluginLoadFailedEvent>();
+            using var subscription = bus.Subscribe<PluginLoadFailedEvent>(failures.Add);
+
+            LoadedPlugin entry = load(plugin, new PluginManifest.PluginPermissions { Bus = true });
+
+            if (failDuringTick)
+                host.Tick(0);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.AreEqual(1, plugin.UnloadCount);
+            ClassicAssert.IsNull(cursorTrails.Get("test_trail"));
+            ClassicAssert.IsFalse(entry.Context.Scheduler.HasPendingCallbacks);
+            bus.Publish(new TestEvent());
+            ClassicAssert.AreEqual(0, received);
+            ClassicAssert.AreEqual(0, callbacks);
+            ClassicAssert.AreEqual(1, failures.Count);
+            ClassicAssert.AreSame(entry, host.GetLoaded(entry.Name));
+            ClassicAssert.IsTrue(output.History.Any(o => o.Text.Contains("unload boom")));
+            Assert.Throws<ObjectDisposedException>(() => entry.Context.Events.Subscribe<TestEvent>(_ => { }));
+            Assert.Throws<ObjectDisposedException>(() => entry.Context.CursorTrails!.Register("test_trail", "Test trail", () => new DefaultCursorTrail()));
+            Assert.Throws<ObjectDisposedException>(() => entry.Context.CreateConfig<SystemPluginSetting>());
+
+            host.Unload(entry);
+
+            ClassicAssert.AreEqual(1, plugin.UnloadCount);
+            ClassicAssert.IsNull(host.GetLoaded(entry.Name));
+        }
+
+        [Test]
+        public void TestFailureContinuesCleanupWhenResourceAndOutputCallbacksThrow()
+        {
+            var plugin = new RecordingPlugin
+            {
+                OnLoad = context =>
+                {
+                    context.CursorTrails!.Register("first_trail", "First trail", () => new DefaultCursorTrail());
+                    context.CursorTrails.Register("second_trail", "Second trail", () => new DefaultCursorTrail());
+                    context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom"));
+                },
+                OnUnload = () => throw new InvalidOperationException("unload boom"),
+            };
+            LoadedPlugin entry = load(plugin);
+
+            cursorTrails.EffectsChanged += () => throw new InvalidOperationException("registry listener boom");
+            output.OutputAppended += _ => throw new InvalidOperationException("output listener boom");
+
+            host.Tick(0);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.IsNull(cursorTrails.Get("first_trail"));
+            ClassicAssert.IsNull(cursorTrails.Get("second_trail"));
+            ClassicAssert.IsFalse(entry.Context.Scheduler.HasPendingCallbacks);
+        }
+
+        [Test]
+        public void TestFailedRegistrationRollsBackCursorTrail()
+        {
+            cursorTrails.EffectsChanged += () => throw new InvalidOperationException("registry listener boom");
+            var plugin = new RecordingPlugin
+            {
+                OnLoad = context => context.CursorTrails!.Register("test_trail", "Test trail", () => new DefaultCursorTrail()),
+            };
+
+            LoadedPlugin entry = load(plugin);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.IsNull(cursorTrails.Get("test_trail"));
+        }
+
+        [Test]
+        public void TestToolbarDisposalRemovesAllWidgetsWhenLayoutCallbackThrows()
+        {
+            using var toolbar = new Toolbar();
+            using var widgets = new ToolbarWidgetService(toolbar, "test");
+            widgets.RegisterWidget(new ToolbarWidgetDefinition("first", "First", ToolbarGroup.Start, _ => new Box()));
+            widgets.RegisterWidget(new ToolbarWidgetDefinition("second", "Second", ToolbarGroup.Start, _ => new Box()));
+
+            toolbar.WidgetLayout.Changed += () => throw new InvalidOperationException("layout listener boom");
+
+            Assert.Throws<AggregateException>(widgets.Dispose);
+            ClassicAssert.IsFalse(toolbar.WidgetLayout.Definitions.Any(d => d.Id.StartsWith("plugin:test:", StringComparison.Ordinal)));
+        }
+
+        [Test]
+        public void TestTimerFailureStopsRemainingCallbacks()
+        {
+            int ticks = 0;
+            var plugin = new RecordingPlugin
+            {
+                OnLoad = context =>
+                {
+                    context.Scheduler.AddTimer(() => ticks++, 0, true);
+                    context.Scheduler.AddTimer(() => throw new InvalidOperationException("timer boom"), 0, true);
+                },
+            };
+            LoadedPlugin entry = load(plugin);
+
+            host.Tick(0);
+
+            ClassicAssert.AreEqual(PluginState.Error, entry.State);
+            ClassicAssert.AreEqual(0, ticks);
+            ClassicAssert.IsFalse(entry.Context.Scheduler.HasPendingCallbacks);
+            ClassicAssert.AreEqual(1, plugin.UnloadCount);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TestTickFailureStopsScriptsAndPreventsRestart(bool scriptingEnabled)
+        {
+            var storage = new ScriptStorage(logsStorage);
+            storage.Write("test.js", "osu.every(100, () => osu.log('tick'));");
+            var settings = new ScriptingSettings();
+            settings.Update(scriptingEnabled, false);
+            var game = new OsuGame();
+            host = new PluginHost(bus, _ => new ApiServices(game, null!, output),
+                manifest => new PluginLogger(manifest.Id, logsStorage),
+                (_, _, context) => new PluginScriptHost(context, storage, null, false, "test.js", settings));
+            var plugin = new RecordingPlugin
+            {
+                OnLoad = context => context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom")),
+            };
+
+            LoadedPlugin entry = load(plugin);
+            PluginScriptHost scripts = entry.Scripts!;
+
+            if (scriptingEnabled)
+                scripts.Manager.RunFile("test.js");
+
+            ClassicAssert.AreEqual(scriptingEnabled ? 2 : 0, scripts.Manager.Runner.Running.Count);
+            scripts.Manager.Runner.RunningScriptsChanged += () => throw new InvalidOperationException("script listener boom");
+
+            host.Tick(0);
+
+            ClassicAssert.IsEmpty(scripts.Manager.Runner.Running);
+
+            settings.Update(true, false);
+            host.ApplyScriptingSettings(settings);
+            scripts.ApplySettings(settings);
+            scripts.Start();
+
+            ClassicAssert.AreEqual(ScriptExecutionState.Stopped, scripts.Manager.RunFile("test.js")?.State);
+            ClassicAssert.IsEmpty(scripts.Manager.Runner.Running);
         }
 
         [Test]

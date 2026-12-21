@@ -167,41 +167,9 @@ namespace osu.Game.API.Plugins
             if (!loaded.Remove(entry))
                 return;
 
-            entry.Context.Toolbar?.Dispose();
             events.Publish(new PluginUnloadingEvent(entry.Manifest));
+            releaseResources(entry);
 
-            // Remove patches before the plugin is torn down so no game code can call into it while unloading.
-            try
-            {
-                entry.Harmony?.Unapply();
-            }
-            catch (Exception e)
-            {
-                entry.Logger.Error($"failed to remove Harmony patches: {e.Message}");
-                entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, e.Message);
-            }
-
-            try
-            {
-                entry.Scripts?.Shutdown();
-            }
-            catch (Exception e)
-            {
-                entry.Logger.Error(e.Message);
-                entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, e.Message);
-            }
-
-            try
-            {
-                entry.Plugin?.Unload();
-            }
-            catch (Exception e)
-            {
-                entry.Logger.Error(e.Message);
-                entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, e.Message);
-            }
-
-            entry.Context.Dispose();
             entry.State = PluginState.Stopped;
             events.Publish(new PluginUnloadedEvent(entry.Manifest));
             entry.Context.Services.Output.Log(OutputLevel.Info, entry.Name, "unloaded");
@@ -240,7 +208,10 @@ namespace osu.Game.API.Plugins
         public void ApplyScriptingSettings(ScriptingSettings settings)
         {
             foreach (LoadedPlugin entry in loaded.ToArray())
-                entry.Scripts?.ApplySettings(settings);
+            {
+                if (entry.State == PluginState.Running)
+                    entry.Scripts?.ApplySettings(settings);
+            }
         }
 
         private void attachScripts(LoadedPlugin entry, string? jsEntryPoint)
@@ -291,22 +262,44 @@ namespace osu.Game.API.Plugins
 
         private void fail(LoadedPlugin entry, Exception e)
         {
+            if (entry.CleanupStarted)
+                return;
+
             entry.State = PluginState.Error;
-            entry.Context.Toolbar?.Dispose();
+            releaseResources(entry);
 
-            try
-            {
-                entry.Harmony?.Unapply();
-            }
-            catch (Exception unload)
-            {
-                entry.Logger.Error($"failed to remove Harmony patches: {unload.Message}");
-            }
-
-            entry.Context.Events.Dispose();
             events.Publish(new PluginLoadFailedEvent(entry.Manifest, e.Message));
             entry.Logger.Error(e.Message);
             entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, e.Message);
+        }
+
+        private void releaseResources(LoadedPlugin entry)
+        {
+            if (entry.CleanupStarted)
+                return;
+
+            entry.CleanupStarted = true;
+
+            // Remove patches before the plugin is torn down so game code cannot call into it while unloading.
+            tryRelease(() => entry.Harmony?.Unapply(), "Harmony patches");
+            tryRelease(() => entry.Context.Toolbar?.Dispose(), "toolbar widgets");
+            tryRelease(() => entry.Scripts?.Shutdown(), "scripts");
+            tryRelease(() => entry.Plugin?.Unload(), "plugin");
+            tryRelease(entry.Context.Dispose, "plugin context");
+
+            void tryRelease(Action release, string resource)
+            {
+                try
+                {
+                    release();
+                }
+                catch (Exception e)
+                {
+                    string message = $"failed to release {resource}: {e.Message}";
+                    entry.Logger.Error(message);
+                    entry.Context.Services.Output.Log(OutputLevel.Error, entry.Name, message);
+                }
+            }
         }
     }
 }

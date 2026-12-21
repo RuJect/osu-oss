@@ -19,6 +19,7 @@ namespace osu.Game.API.Services
         private double timeBase;
         private bool timeBaseSet;
         private double elapsed;
+        private int clearVersion;
 
         /// <summary>Time elapsed since the scheduler's first tick, in milliseconds.</summary>
         public double Elapsed => elapsed;
@@ -63,8 +64,16 @@ namespace osu.Game.API.Services
 
             elapsed = currentTime - timeBase;
 
+            int version = clearVersion;
+
             foreach (Action handler in updateHandlers.ToArray())
+            {
                 invoke(handler, onError);
+
+                // A failed callback may cause the owning plugin or script to be torn down.
+                if (clearVersion != version)
+                    return;
+            }
 
             for (int i = timers.Count - 1; i >= 0; i--)
             {
@@ -79,6 +88,9 @@ namespace osu.Game.API.Services
                     timers.RemoveAt(i);
 
                 invoke(timer.Handler, onError);
+
+                if (clearVersion != version)
+                    return;
             }
         }
 
@@ -96,6 +108,7 @@ namespace osu.Game.API.Services
 
         public void Clear()
         {
+            clearVersion++;
             updateHandlers.Clear();
             timers.Clear();
         }
