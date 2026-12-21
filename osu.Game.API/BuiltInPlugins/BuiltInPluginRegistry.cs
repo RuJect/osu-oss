@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using osu.Framework.Graphics.Sprites;
 using osu.Game.API.Plugins;
 using osu.Game.API.BuiltInPlugins.KeyOverlay;
+using osu.Game.API.BuiltInPlugins.HighlightReel;
 
 namespace osu.Game.API.BuiltInPlugins
 {
@@ -13,6 +14,18 @@ namespace osu.Game.API.BuiltInPlugins
     {
         public static IReadOnlyList<PluginRegistration> Create() => new[]
         {
+            Register<HighlightReelPlugin>(new PluginManifest
+            {
+                Id = "highlight_reel",
+                Name = "Highlight Reel",
+                Icon = FontAwesome.Solid.Film,
+                Description = "Watch highlights from your plays and other replays.",
+                Version = "1.0.0",
+                ApiVersion = PluginApi.VERSION,
+                EnabledByDefault = true,
+                CanUnloadAtRuntime = true,
+                Permissions = new PluginManifest.PluginPermissions { Bus = true },
+            }),
             Register<KeyOverlayPlugin>(new PluginManifest
             {
                 Id = "key_overlay",

@@ -1112,24 +1112,8 @@ namespace osu.Game
 
             if (databasedScore == null) return;
 
-            if (presentType == ScorePresentType.Gameplay && (databasedScore.Replay == null || databasedScore.Replay.Frames.Count == 0))
-            {
-                Logger.Log("The loaded score has no replay data.", LoggingTarget.Information, LogLevel.Important);
+            if (presentType == ScorePresentType.Gameplay && !TryPrepareReplayScore(databasedScore))
                 return;
-            }
-
-            if (presentType == ScorePresentType.Gameplay && databasedScore.ScoreInfo.OnlineID <= 0)
-            {
-                var scoreInfo = databasedScore.ScoreInfo;
-                var replayMods = scoreInfo.Ruleset.CreateInstance().ResolveLocalConfiguredMods(scoreInfo.APIMods);
-                if (SpecialConfig.Get<bool>(SpecialSetting.AllowOutOfRangeModSettings))
-                    scoreInfo.Mods = replayMods;
-                else if (replayMods.Any(UnrestrictedModSettings.IsOutsideRange))
-                {
-                    Notify(new SimpleNotification { Text = "Enable Allow out-of-range mod settings in Specials to play this replay with its original settings." });
-                    return;
-                }
-            }
 
             var databasedBeatmap = databasedScore.ScoreInfo.BeatmapInfo;
             Debug.Assert(databasedBeatmap != null);
@@ -1192,6 +1176,33 @@ namespace osu.Game
                         break;
                 }
             }, validScreens: validScreens);
+        }
+
+        /// <summary>
+        /// Validates replay data and restores locally configured replay mods according to client settings.
+        /// </summary>
+        public bool TryPrepareReplayScore(Score score)
+        {
+            if (score.Replay == null || score.Replay.Frames.Count == 0)
+            {
+                Logger.Log("The loaded score has no replay data.", LoggingTarget.Information, LogLevel.Important);
+                return false;
+            }
+
+            if (score.ScoreInfo.OnlineID <= 0)
+            {
+                var scoreInfo = score.ScoreInfo;
+                var replayMods = scoreInfo.Ruleset.CreateInstance().ResolveLocalConfiguredMods(scoreInfo.APIMods);
+                if (SpecialConfig.Get<bool>(SpecialSetting.AllowOutOfRangeModSettings))
+                    scoreInfo.Mods = replayMods;
+                else if (replayMods.Any(UnrestrictedModSettings.IsOutsideRange))
+                {
+                    Notify(new SimpleNotification { Text = "Enable Allow out-of-range mod settings in Specials to play this replay with its original settings." });
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public override Task Import(ImportTask[] imports, ImportParameters parameters = default)
