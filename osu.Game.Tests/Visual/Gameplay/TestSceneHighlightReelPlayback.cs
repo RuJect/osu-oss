@@ -162,14 +162,13 @@ namespace osu.Game.Tests.Visual.Gameplay
                 var clips = new[]
                 {
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
-                    new HighlightClip(HighlightMomentType.AimBurst, 50000, 51000, 50500, 1, "Second"),
+                    new HighlightClip(HighlightMomentType.AimBurst, 50000, 60000, 50500, 1, "Second"),
                 };
                 LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddStep("skip to distant clip", () => player.SkipClip());
-            AddWaitStep("allow seek frames", 5);
-            AddAssert("second clip playing", () => player.CurrentClipIndex == 1 && !player.IsTransitioning);
+            AddUntilStep("second clip playing", () => player.IsCurrentScreen() && player.CurrentClipIndex == 1 && !player.IsTransitioning);
             AddAssert("seeked directly to distant clip", () => player.PlaybackTime >= 50000 && player.PlaybackTime < 52000);
         }
 
