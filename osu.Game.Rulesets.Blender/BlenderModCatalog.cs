@@ -19,7 +19,7 @@ namespace osu.Game.Rulesets.Blender
     {
         public static IReadOnlyList<Group> Create(IEnumerable<Ruleset> rulesets) =>
             GroupMembers(rulesets.SelectMany(ruleset => ruleset.CreateAllMods()
-                                                              .Where(mod => mod.HasImplementation && mod.Type != ModType.System)
+                                                              .Where(mod => mod is not PluginMod && mod.HasImplementation && mod.Type != ModType.System)
                                                               .DistinctBy(mod => mod.Acronym, StringComparer.OrdinalIgnoreCase)
                                                               .Select(mod => new Member(ruleset.RulesetInfo, mod))));
 

@@ -19,6 +19,10 @@ using osu.Game.Events;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Overlays.Toolbar;
 using osu.Game.Screens.Ranking;
+using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.Osu;
+using osu.Game.Online.API;
+using osu.Framework.Localisation;
 
 #pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
@@ -54,7 +58,52 @@ namespace osu.Game.Tests.API.Plugins
         [TearDown]
         public void TearDown()
         {
+            host.Shutdown();
             logsStorage.Dispose();
+        }
+
+        [Test]
+        public void TestModRegistrationIsPublishedAfterLoadAndRemovedOnUnload()
+        {
+            var ruleset = new OsuRuleset();
+            const string id = "plugin:test:example:1";
+            var entry = load(new RecordingPlugin
+            {
+                OnLoad = context =>
+                {
+                    context.Mods.Register<ExampleMod>("example", "osu", 1);
+                    Assert.That(ruleset.CreateModFromAcronym(id), Is.Null);
+                },
+            });
+
+            var mod = ruleset.CreateModFromAcronym(id);
+            Assert.That(mod, Is.TypeOf<ExampleMod>());
+            Assert.That(new APIMod(mod!).Acronym, Is.EqualTo(id));
+            Assert.That(mod!.DeepClone().SerializationAcronym, Is.EqualTo(id));
+            Assert.That(ruleset.CreateModFromAcronym("HD"), Is.Not.TypeOf<ExampleMod>());
+            host.Unload(entry);
+            Assert.That(ruleset.CreateModFromAcronym(id), Is.Null);
+        }
+
+        [Test]
+        public void TestFailedLoadDoesNotPublishMods()
+        {
+            load(new RecordingPlugin
+            {
+                OnLoad = context =>
+                {
+                    context.Mods.Register<ExampleMod>("example", "osu", 1);
+                    throw new InvalidOperationException();
+                },
+            });
+            Assert.That(new OsuRuleset().CreateModFromAcronym("plugin:test:example:1"), Is.Null);
+        }
+
+        private class ExampleMod : PluginMod
+        {
+            public override string Name => "Example";
+            public override string Acronym => "HD";
+            public override LocalisableString Description => "Example mod";
         }
 
         [Test]

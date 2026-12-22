@@ -312,6 +312,8 @@ namespace osu.Game.Rulesets.Mods
 
         #region IConfiguredMod
 
+        string IConfiguredMod.Acronym => SerializationAcronym;
+
         IReadOnlyDictionary<string, object> IConfiguredMod.Settings => SettingsMap.ToDictionary(kv => kv.Key, kv => kv.Value.GetUnderlyingSettingValue());
 
         #endregion

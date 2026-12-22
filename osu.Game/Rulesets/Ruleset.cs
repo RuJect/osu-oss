@@ -83,9 +83,9 @@ namespace osu.Game.Rulesets
                     return CreateAllMods();
 
                 if (!mod_reference_cache.TryGetValue(ShortName, out var mods))
-                    mod_reference_cache[ShortName] = mods = CreateAllMods().Cast<IMod>().ToArray();
+                    mod_reference_cache[ShortName] = mods = createStockMods().Cast<IMod>().ToArray();
 
-                return mods;
+                return mods.Concat(PluginModRegistry.GetMods(ShortName));
             }
         }
 
@@ -96,7 +96,9 @@ namespace osu.Game.Rulesets
         /// This comes with considerable allocation overhead. If only accessing for reference purposes (ie. not changing bindables / settings)
         /// use <see cref="AllMods"/> instead.
         /// </remarks>
-        public IEnumerable<Mod> CreateAllMods() => Enum.GetValues<ModType>()
+        public IEnumerable<Mod> CreateAllMods() => createStockMods().Concat(PluginModRegistry.GetMods(ShortName).Select(mod => mod.CreateInstance()));
+
+        private IEnumerable<Mod> createStockMods() => Enum.GetValues<ModType>()
                                                        // Confine all mods of each mod type into a single IEnumerable<Mod>
                                                        .SelectMany(GetModsFor)
                                                        // Filter out all null mods

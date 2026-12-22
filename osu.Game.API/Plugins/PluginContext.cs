@@ -29,6 +29,8 @@ namespace osu.Game.API.Plugins
 
         public PluginManifest Manifest { get; }
 
+        public PluginModService Mods { get; }
+
         /// <summary>Storage for this plugin's persistent data, or <c>null</c> without the "data" permission.</summary>
         public StorageService? Data => Services.Data;
 
@@ -71,6 +73,7 @@ namespace osu.Game.API.Plugins
             Logger = logger;
             ResultsActions = new ResultsActionService(services.Game?.ResultsActions ?? new ResultsActionRegistry(), manifest.Id, logger);
             Manifest = manifest;
+            Mods = new PluginModService(manifest.Id);
             Toolbar = toolbar;
             if (Toolbar == null && services.Game?.Toolbar is { } gameToolbar)
                 Toolbar = new ToolbarWidgetService(gameToolbar, manifest.Id);
@@ -108,6 +111,7 @@ namespace osu.Game.API.Plugins
 
             disposed = true;
 
+            dispose(Mods.Scope);
             dispose(Input);
             dispose(Hud);
             dispose(Settings);

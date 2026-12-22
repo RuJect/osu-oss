@@ -96,6 +96,7 @@ namespace osu.Game.API.Plugins
                 {
                     result.CSharpPlugin.Load(entry.Context);
                     applyHarmony(entry);
+                    entry.Context.Mods.Scope.Publish();
 
                     events.Publish(new PluginLoadedEvent(manifest));
 
@@ -283,6 +284,8 @@ namespace osu.Game.API.Plugins
                 return;
 
             entry.CleanupStarted = true;
+
+            tryRelease(entry.Context.Mods.Scope.Dispose, "mod registrations");
 
             // Remove patches before the plugin is torn down so game code cannot call into it while unloading.
             tryRelease(() => entry.Harmony?.Unapply(), "Harmony patches");
