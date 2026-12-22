@@ -22,6 +22,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
     internal static class HighlightClipPlanner
     {
         private const double OVERLAP_GAP_MS = 250;
+        private const double MINIMUM_REPEAT_RANK = 0.75;
+        private const double REPEAT_RELATIVE_RANK = 0.9;
 
         public static List<HighlightClip> BuildClips(
             HighlightReelSnapshot snapshot,
@@ -70,21 +72,39 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                     candidate.Caption));
             }
 
+            var ordered = normalized.OrderByDescending(c => snapshot.RulesetInfo.ShortName == "osu" && c.Type is HighlightMomentType.AimBurst or HighlightMomentType.EdgeChain or HighlightMomentType.SpeedControl or HighlightMomentType.AimSave)
+                                    .ThenByDescending(c => c.Rank).ThenBy(c => c.StartTime).ToArray();
             var selected = new List<HighlightClip>();
+            var represented = new HashSet<HighlightMomentType>();
 
-            foreach (HighlightClip clip in normalized.OrderByDescending(c => snapshot.RulesetInfo.ShortName == "osu" && c.Type is HighlightMomentType.AimBurst or HighlightMomentType.EdgeChain or HighlightMomentType.SpeedControl or HighlightMomentType.AimSave)
-                         .ThenByDescending(c => c.Rank).ThenBy(c => c.StartTime))
+            // Give each category one opportunity before allowing exceptional repeats.
+            foreach (HighlightClip clip in ordered)
             {
                 if (selected.Count >= maxClips)
                     break;
+                if (represented.Contains(clip.Type) || overlapsSelected(clip))
+                    continue;
 
-                bool overlaps = selected.Any(existing =>
-                    clip.StartTime < existing.EndTime + OVERLAP_GAP_MS &&
-                    clip.EndTime + OVERLAP_GAP_MS > existing.StartTime);
-
-                if (!overlaps)
-                    selected.Add(clip);
+                selected.Add(clip);
+                represented.Add(clip.Type);
             }
+
+            // The configured clip count is an upper bound. Repeats must stand on their own merits.
+            var bestRanks = ordered.GroupBy(clip => clip.Type).ToDictionary(group => group.Key, group => group.Max(clip => clip.Rank));
+            foreach (HighlightClip clip in ordered)
+            {
+                if (selected.Count >= maxClips)
+                    break;
+                if (clip.Rank < Math.Max(MINIMUM_REPEAT_RANK, bestRanks[clip.Type] * REPEAT_RELATIVE_RANK)
+                    || selected.Count(existing => existing.Type == clip.Type) >= 2 || overlapsSelected(clip))
+                    continue;
+
+                selected.Add(clip);
+            }
+
+            bool overlapsSelected(HighlightClip clip) => selected.Any(existing =>
+                clip.StartTime < existing.EndTime + OVERLAP_GAP_MS &&
+                clip.EndTime + OVERLAP_GAP_MS > existing.StartTime);
 
             selected.Sort((a, b) => a.StartTime.CompareTo(b.StartTime));
             result.AddRange(selected);

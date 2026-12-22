@@ -215,7 +215,7 @@ namespace osu.Game.Tests.API.Plugins
                 new HighlightMomentCandidate(HighlightMomentType.CpsPeak, 10_000, 11_000, 10_500, 0.4, "first"),
                 new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 12_000, 14_000, 13_000, 0.9, "overlaps first"),
                 new HighlightMomentCandidate(HighlightMomentType.PerfectChain, 30_000, 32_000, 31_000, 0.8, "second"),
-                new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 55_000, 59_000, 57_000, 0.7, "edge"),
+                new HighlightMomentCandidate(HighlightMomentType.PPSurge, 55_000, 59_000, 57_000, 0.7, "edge"),
             };
 
             List<HighlightClip> clips = HighlightClipPlanner.BuildClips(snapshot, candidates, maxClips: 3, minDurationSeconds: 6, maxDurationSeconds: 12, paddingMs: 1000);
@@ -253,6 +253,54 @@ namespace osu.Game.Tests.API.Plugins
             };
             var clips = HighlightClipPlanner.BuildClips(snapshot, candidates, 2, 6, 12, 1000);
             Assert.That(clips.Select(clip => clip.Caption), Is.EqualTo(new[] { "visual", "fallback" }));
+        }
+
+        [Test]
+        public void TestPlannerPrefersDistinctCategoriesAndBestPeak()
+        {
+            var snapshot = createSnapshot();
+            var candidates = new[]
+            {
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 5000, 7000, 6000, 0.63, "ordinary aim"),
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 15000, 17000, 16000, 0.65, "second aim"),
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 25000, 27000, 26000, 0.66, "third aim"),
+                new HighlightMomentCandidate(HighlightMomentType.EdgeChain, 35000, 37000, 36000, 0.5, "edge"),
+                new HighlightMomentCandidate(HighlightMomentType.PPSurge, 45000, 47000, 46000, 0.7, "pp"),
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 65000, 67000, 66000, 0.85, "best aim"),
+            };
+            var clips = HighlightClipPlanner.BuildClips(snapshot, candidates, 4, 6, 16, 1500);
+            Assert.That(clips.Select(clip => clip.Caption), Is.EqualTo(new[] { "edge", "pp", "best aim" }));
+        }
+
+        [Test]
+        public void TestPlannerAllowsOnlyExceptionalRepeatAfterRepresentingOtherCategories()
+        {
+            var snapshot = createSnapshot();
+            var candidates = new[]
+            {
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 5000, 7000, 6000, 0.95, "best"),
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 15000, 17000, 16000, 0.9, "exceptional repeat"),
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 25000, 27000, 26000, 0.89, "third repeat"),
+                new HighlightMomentCandidate(HighlightMomentType.SpeedControl, 35000, 37000, 36000, 0.55, "speed"),
+            };
+            var clips = HighlightClipPlanner.BuildClips(snapshot, candidates, 4, 6, 16, 1500);
+            Assert.That(clips.Select(clip => clip.Caption), Is.EqualTo(new[] { "best", "exceptional repeat", "speed" }));
+            var limited = HighlightClipPlanner.BuildClips(snapshot, candidates, 2, 6, 16, 1500);
+            Assert.That(limited.Select(clip => clip.Caption), Is.EqualTo(new[] { "best", "speed" }));
+        }
+
+        [Test]
+        public void TestPlannerTriesAnotherPeakWhenBestCategoryCandidateOverlaps()
+        {
+            var snapshot = createSnapshot();
+            var candidates = new[]
+            {
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 10000, 12000, 11000, 0.9, "aim"),
+                new HighlightMomentCandidate(HighlightMomentType.EdgeChain, 10000, 12000, 11000, 0.8, "overlap"),
+                new HighlightMomentCandidate(HighlightMomentType.EdgeChain, 30000, 32000, 31000, 0.6, "edge"),
+            };
+            var clips = HighlightClipPlanner.BuildClips(snapshot, candidates, 4, 6, 16, 1500);
+            Assert.That(clips.Select(clip => clip.Caption), Is.EqualTo(new[] { "aim", "edge" }));
         }
 
         [Test]
