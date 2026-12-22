@@ -24,11 +24,83 @@ namespace osu.Game.Rulesets.Mods
 
         public static bool IsPluginIdentifier(string identifier) => identifier.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase);
 
+        internal static Usage AcquireUsage(IEnumerable<Mod> mods, string ruleset)
+        {
+            var owners = new HashSet<Scope>();
+            lock (sync)
+            {
+                foreach (var mod in mods)
+                {
+                    if (mod is PluginMod pluginMod)
+                    {
+                        Registration? registration = pluginMod.Registration;
+                        if (registration == null || registration.Ruleset != ruleset || !registrations.Contains(registration))
+                            throw new InvalidOperationException($"Plugin mod {mod.Name} is no longer available for {ruleset}.");
+
+                        owners.Add(registration.Owner);
+                    }
+                    else if (mod is UnknownMod unknown && IsPluginIdentifier(unknown.OriginalAcronym))
+                        throw new InvalidOperationException($"Required plugin mod {unknown.OriginalAcronym} is missing or has an incompatible replay version.");
+                }
+
+                foreach (var owner in owners)
+                    owner.Users++;
+            }
+
+            return new Usage(owners);
+        }
+
+        internal sealed class Usage : IDisposable
+        {
+            private HashSet<Scope>? owners;
+
+            public Usage(HashSet<Scope> owners)
+            {
+                this.owners = owners;
+            }
+
+            public bool IsFaulted
+            {
+                get
+                {
+                    lock (sync)
+                        return owners?.Any(owner => owner.Failure != null) == true;
+                }
+            }
+
+            public void Dispose()
+            {
+                lock (sync)
+                {
+                    if (owners == null)
+                        return;
+
+                    foreach (var owner in owners)
+                        owner.Users--;
+                    owners = null;
+                }
+            }
+        }
+
+        internal static void Invoke(Mod mod, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e) when (mod is PluginMod && e is not OperationCanceledException)
+            {
+                ((PluginMod)mod).Registration.Owner.Deactivate(e);
+                throw;
+            }
+        }
+
         internal sealed class Registration
         {
             public readonly Scope Owner;
             public readonly string Ruleset;
             public readonly string Identifier;
+            public readonly string RuntimeIdentity = Guid.NewGuid().ToString();
             public readonly PluginMod Prototype;
 
             public Registration(Scope owner, string ruleset, string identifier, PluginMod prototype)
@@ -45,7 +117,47 @@ namespace osu.Game.Rulesets.Mods
         internal sealed class Scope : IDisposable
         {
             private readonly List<Registration> pending = new List<Registration>();
-            private bool accepting = true;
+            private bool accepting;
+            private bool registrationClosed;
+            internal int Users;
+            private Exception? failure;
+
+            public Exception? Failure
+            {
+                get
+                {
+                    lock (sync)
+                        return failure;
+                }
+            }
+
+            public bool HasUsers
+            {
+                get
+                {
+                    lock (sync)
+                        return Users > 0;
+                }
+            }
+
+            public void BeginRegistration()
+            {
+                lock (sync)
+                {
+                    if (registrationClosed)
+                        throw new InvalidOperationException("Registration scope is closed.");
+                    accepting = true;
+                }
+            }
+
+            public void EndRegistration()
+            {
+                lock (sync)
+                {
+                    accepting = false;
+                    registrationClosed = true;
+                }
+            }
             public string PluginId { get; }
 
             public Scope(string pluginId)
@@ -77,9 +189,8 @@ namespace osu.Game.Rulesets.Mods
             {
                 lock (sync)
                 {
-                    if (!accepting)
-                        throw new InvalidOperationException("Registration scope is closed.");
-                    accepting = false;
+                    if (!registrationClosed || failure != null)
+                        throw new InvalidOperationException("Registration scope is not ready to publish.");
 
                     if (pending.Any(r => registrations.Any(existing => existing.Identifier == r.Identifier && existing.Ruleset == r.Ruleset)))
                         throw new InvalidOperationException("A plugin mod identifier is already registered.");
@@ -91,18 +202,26 @@ namespace osu.Game.Rulesets.Mods
                     Changed?.Invoke();
             }
 
-            public void Dispose()
+            public void Deactivate(Exception? error = null)
             {
                 bool changed;
                 lock (sync)
                 {
                     accepting = false;
+                    registrationClosed = true;
+                    failure ??= error;
                     changed = registrations.RemoveAll(r => r.Owner == this) > 0;
-                    pending.Clear();
                 }
 
                 if (changed)
                     Changed?.Invoke();
+            }
+
+            public void Dispose()
+            {
+                Deactivate();
+                lock (sync)
+                    pending.Clear();
             }
         }
     }

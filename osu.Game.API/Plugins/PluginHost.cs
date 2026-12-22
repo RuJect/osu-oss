@@ -94,7 +94,15 @@ namespace osu.Game.API.Plugins
                 }
                 else
                 {
-                    result.CSharpPlugin.Load(entry.Context);
+                    entry.Context.Mods.Scope.BeginRegistration();
+                    try
+                    {
+                        result.CSharpPlugin.Load(entry.Context);
+                    }
+                    finally
+                    {
+                        entry.Context.Mods.Scope.EndRegistration();
+                    }
                     applyHarmony(entry);
                     entry.Context.Mods.Scope.Publish();
 
@@ -163,11 +171,30 @@ namespace osu.Game.API.Plugins
         }
 
         /// <summary>Unloads <paramref name="entry"/>, invoking its <see cref="PluginBase.Unload"/>.</summary>
-        public void Unload(LoadedPlugin entry)
+        public void Unload(LoadedPlugin entry) => Unload(entry, null);
+
+        internal void Unload(LoadedPlugin entry, Action? afterUnload)
         {
-            if (!loaded.Remove(entry))
+            if (!loaded.Contains(entry))
                 return;
 
+            entry.Context.Mods.Scope.Deactivate();
+            entry.AfterUnload = afterUnload;
+            entry.UnloadRequested = true;
+            if (entry.Context.Mods.Scope.HasUsers)
+            {
+                if (entry.State != PluginState.Error)
+                    entry.State = PluginState.Unloading;
+                LoadedPluginsChanged?.Invoke();
+                return;
+            }
+
+            completeUnload(entry);
+        }
+
+        private void completeUnload(LoadedPlugin entry)
+        {
+            loaded.Remove(entry);
             events.Publish(new PluginUnloadingEvent(entry.Manifest));
             releaseResources(entry);
 
@@ -175,6 +202,8 @@ namespace osu.Game.API.Plugins
             events.Publish(new PluginUnloadedEvent(entry.Manifest));
             entry.Context.Services.Output.Log(OutputLevel.Info, entry.Name, "unloaded");
             LoadedPluginsChanged?.Invoke();
+            entry.AfterUnload?.Invoke();
+            entry.AfterUnload = null;
         }
 
         /// <summary>Unloads every loaded plugin, external plugins first and the built-in system plugin last.</summary>
@@ -183,7 +212,11 @@ namespace osu.Game.API.Plugins
             LoadedPlugin[] snapshot = loaded.ToArray();
 
             for (int i = snapshot.Length - 1; i >= 0; i--)
-                Unload(snapshot[i]);
+            {
+                snapshot[i].Context.Mods.Scope.Deactivate();
+                snapshot[i].AfterUnload = null;
+                completeUnload(snapshot[i]);
+            }
         }
 
         public void UnloadAll() => Shutdown();
@@ -193,12 +226,24 @@ namespace osu.Game.API.Plugins
         {
             foreach (LoadedPlugin entry in loaded.ToArray())
             {
-                if (entry.State != PluginState.Running)
+                if (entry.Context.Mods.Scope.Failure is { } failure && entry.State != PluginState.Error)
+                    fail(entry, failure);
+
+                if (entry.UnloadRequested && !entry.Context.Mods.Scope.HasUsers)
+                {
+                    completeUnload(entry);
+                    continue;
+                }
+
+                if (entry.State == PluginState.Error && !entry.Context.Mods.Scope.HasUsers)
+                    releaseResources(entry);
+
+                if (entry.State != PluginState.Running && entry.State != PluginState.Unloading)
                     continue;
 
                 entry.Context.Scheduler.Tick(currentTime, e => fail(entry, e));
 
-                if (entry.State != PluginState.Running)
+                if (entry.State != PluginState.Running && entry.State != PluginState.Unloading)
                     continue;
 
                 entry.Scripts?.Tick(currentTime);
@@ -263,12 +308,14 @@ namespace osu.Game.API.Plugins
 
         private void fail(LoadedPlugin entry, Exception e)
         {
-            if (entry.CleanupStarted)
+            if (entry.CleanupStarted || entry.State == PluginState.Error)
                 return;
 
-            bool wasRunning = entry.State == PluginState.Running;
+            bool wasRunning = entry.State == PluginState.Running || entry.State == PluginState.Unloading;
             entry.State = PluginState.Error;
-            releaseResources(entry);
+            entry.Context.Mods.Scope.Deactivate(e);
+            if (!entry.Context.Mods.Scope.HasUsers)
+                releaseResources(entry);
 
             events.Publish(new PluginLoadFailedEvent(entry.Manifest, e.Message));
             entry.Logger.Error(e.Message);

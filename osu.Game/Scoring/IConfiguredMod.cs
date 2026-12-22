@@ -37,15 +37,22 @@ namespace osu.Game.Scoring
     {
         public static Mod ToMod(this IConfiguredMod configuredMod, Ruleset ruleset, bool allowOutOfRange = false)
         {
-            if (configuredMod is Mod modAlready)
+            if (configuredMod is Mod modAlready && !PluginModRegistry.IsPluginIdentifier(configuredMod.Acronym))
                 return modAlready;
+
+            if (PluginModRegistry.IsPluginIdentifier(configuredMod.Acronym))
+            {
+                return configuredMod.TryCreateMod(ruleset, out var pluginMod, allowOutOfRange)
+                    ? pluginMod
+                    : new UnknownMod(configuredMod.Acronym, configuredMod.Settings);
+            }
 
             Mod? resultMod = ruleset.CreateModFromAcronym(configuredMod.Acronym);
 
             if (resultMod == null)
             {
                 Logger.Log($@"There is no mod in the ruleset ({ruleset.ShortName}) matching the acronym {configuredMod.Acronym}.");
-                return new UnknownMod(configuredMod.Acronym);
+                return new UnknownMod(configuredMod.Acronym, configuredMod.Settings);
             }
 
             if (configuredMod.Settings.Count > 0)
@@ -72,7 +79,7 @@ namespace osu.Game.Scoring
 
         public static bool TryCreateMod(this IConfiguredMod configuredMod, Ruleset ruleset, [NotNullWhen(true)] out Mod? mod, bool allowOutOfRange = false)
         {
-            if (configuredMod is Mod modAlready)
+            if (configuredMod is Mod modAlready && !PluginModRegistry.IsPluginIdentifier(configuredMod.Acronym))
             {
                 mod = modAlready;
                 return true;

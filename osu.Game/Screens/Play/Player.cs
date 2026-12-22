@@ -30,6 +30,7 @@ using osu.Game.Graphics.Containers;
 using osu.Game.IO.Archives;
 using osu.Game.Online.API;
 using osu.Game.Overlays;
+using osu.Game.Overlays.Notifications;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
@@ -222,7 +223,15 @@ namespace osu.Game.Screens.Play
 
         protected HUDOverlay HUDOverlay { get; private set; }
 
-        public bool LoadedBeatmapSuccessfully => DrawableRuleset?.Objects.Any() == true;
+        private PluginModRegistry.Usage pluginModUsage;
+
+        private string loadFailureReason;
+        public string LoadFailureReason => pluginModUsage?.IsFaulted == true ? "A required mod plugin failed." : loadFailureReason;
+
+        [Resolved(canBeNull: true)]
+        private INotificationOverlay pluginNotifications { get; set; }
+
+        public bool LoadedBeatmapSuccessfully => DrawableRuleset?.Objects.Any() == true && pluginModUsage?.IsFaulted != true;
 
         protected GameplayClockContainer GameplayClockContainer { get; private set; }
 
@@ -306,7 +315,7 @@ namespace osu.Game.Screens.Play
             if (playableBeatmap == null)
                 return;
 
-            if (!ModUtils.CheckModsBelongToRuleset(ruleset, gameplayMods))
+            if (!ModUtils.CheckModsBelongToRuleset(ruleset, gameplayMods.Where(mod => mod is not PluginMod)))
             {
                 Logger.Log($@"Gameplay was started with a mod belonging to a ruleset different than '{ruleset.Description}'.", level: LogLevel.Important);
                 return;
@@ -670,6 +679,16 @@ namespace osu.Game.Screens.Play
         protected override void Update()
         {
             base.Update();
+            if (pluginModUsage?.IsFaulted == true)
+            {
+                if (this.IsCurrentScreen())
+                {
+                    ValidForResume = false;
+                    pluginNotifications?.Post(new SimpleNotification { Text = "Gameplay ended because a required mod plugin failed." });
+                    this.Exit();
+                }
+                return;
+            }
             processPendingBreakSkip();
             updateBreakSkipping();
         }
@@ -874,7 +893,27 @@ namespace osu.Game.Screens.Play
                 if (ruleset == null)
                     throw new RulesetLoadException("Instantiation failure");
 
-                gameplayMods = ruleset.CreateGameplayMods(GetPlaybackMods());
+                // Resolve configured plugin mods against the current activation before taking a session lease.
+                var playbackMods = GetPlaybackMods().Select(mod => PluginModRegistry.IsPluginIdentifier(mod.SerializationAcronym)
+                    ? new APIMod(mod).ToMod(ruleset, allowOutOfRange: true)
+                    : mod).ToArray();
+                if (this is RoomSubmittingPlayer or SpectatorPlayer && playbackMods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.SerializationAcronym)))
+                {
+                    loadFailureReason = "Plugin mods can only be used in local gameplay and replays.";
+                    return null;
+                }
+
+                try
+                {
+                    pluginModUsage = PluginModRegistry.AcquireUsage(playbackMods, ruleset.ShortName);
+                }
+                catch (InvalidOperationException e)
+                {
+                    loadFailureReason = e.Message;
+                    return null;
+                }
+
+                gameplayMods = ruleset.CreateGameplayMods(playbackMods);
                 if (gameplayMods.Any(mod => mod is UnknownMod))
                 {
                     Logger.Log("Gameplay was started with an unknown mod applied.", level: LogLevel.Important);
@@ -904,6 +943,8 @@ namespace osu.Game.Screens.Play
             }
             catch (Exception e)
             {
+                if (gameplayMods.Any(mod => mod is PluginMod))
+                    loadFailureReason = e.Message;
                 Logger.Error(e, "Could not load beatmap successfully!");
                 //couldn't load, hard abort!
                 return null;
@@ -1516,6 +1557,13 @@ namespace osu.Game.Screens.Play
 
             fadeOut();
             base.OnSuspending(e);
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            base.Dispose(isDisposing);
+            if (isDisposing)
+                pluginModUsage?.Dispose();
         }
 
         public override bool OnExiting(ScreenExitEvent e)

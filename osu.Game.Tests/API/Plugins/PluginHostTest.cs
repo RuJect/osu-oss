@@ -23,6 +23,8 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Online.API;
 using osu.Framework.Localisation;
+using osu.Game.Scoring;
+using osu.Game.Utils;
 
 #pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
@@ -99,11 +101,49 @@ namespace osu.Game.Tests.API.Plugins
             Assert.That(new OsuRuleset().CreateModFromAcronym("plugin:test:example:1"), Is.Null);
         }
 
-        private class ExampleMod : PluginMod
+        [Test]
+        public void TestUnloadWaitsForModUseButRejectsNewSessions()
+        {
+            var plugin = new RecordingPlugin { OnLoad = context => context.Mods.Register<ExampleMod>("example", "osu", 1) };
+            var entry = load(plugin);
+            var mod = new OsuRuleset().CreateModFromAcronym("plugin:test:example:1")!;
+            using (PluginModRegistry.AcquireUsage(new[] { mod }, "osu"))
+            {
+                host.Unload(entry);
+                Assert.That(plugin.Unloaded, Is.False);
+                Assert.That(entry.State, Is.EqualTo(PluginState.Unloading));
+                Assert.That(new OsuRuleset().CreateModFromAcronym(mod.SerializationAcronym), Is.Null);
+                Assert.Throws<InvalidOperationException>(() => PluginModRegistry.AcquireUsage(new[] { mod }, "osu"));
+            }
+
+            host.Tick(0);
+            Assert.That(plugin.Unloaded, Is.True);
+        }
+
+        [Test]
+        public void TestMissingPluginModRetainsConfiguration()
+        {
+            var configured = new APIMod { Acronym = "plugin:test:example:1", Settings = { ["value"] = 42 } };
+            var missing = configured.ToMod(new OsuRuleset());
+            Assert.That(missing, Is.TypeOf<UnknownMod>());
+            Assert.That(new APIMod(missing), Is.EqualTo(configured));
+            Assert.That(new APIMod(missing.DeepClone()), Is.EqualTo(configured));
+        }
+
+        [Test]
+        public void TestPluginModCannotBeUsedInPlaylist()
+        {
+            load(new RecordingPlugin { OnLoad = context => context.Mods.Register<ExampleMod>("example", "osu", 1) });
+            var mod = new OsuRuleset().CreateModFromAcronym("plugin:test:example:1")!;
+            Assert.That(ModUtils.IsValidModForMatch(mod, true, osu.Game.Online.Rooms.MatchType.Playlists, false), Is.False);
+        }
+
+        private class ExampleMod : PluginMod, IApplicableAfterBeatmapConversion
         {
             public override string Name => "Example";
             public override string Acronym => "HD";
             public override LocalisableString Description => "Example mod";
+            public void ApplyToBeatmap(osu.Game.Beatmaps.IBeatmap beatmap) { }
         }
 
         [Test]

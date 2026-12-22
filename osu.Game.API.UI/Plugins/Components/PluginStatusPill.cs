@@ -87,6 +87,7 @@ namespace osu.Game.API.UI.Plugins.Components
             {
                 PluginRuntimeStatus.Loaded => (colours.Green1, "Loaded", FontAwesome.Solid.CheckCircle),
                 PluginRuntimeStatus.Disabled => (colours.Gray9, "Disabled", FontAwesome.Solid.PowerOff),
+                PluginRuntimeStatus.Unloading => (colours.Orange1, "Waiting", FontAwesome.Solid.Clock),
                 PluginRuntimeStatus.Pending => (colours.Blue1, "Loading", FontAwesome.Solid.Spinner),
                 PluginRuntimeStatus.RestartRequired => (colours.Orange1, "Restart", FontAwesome.Solid.Sync),
                 _ => (colours.Red1, "Error", FontAwesome.Solid.ExclamationTriangle),

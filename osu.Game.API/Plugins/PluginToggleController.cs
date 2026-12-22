@@ -33,16 +33,16 @@ namespace osu.Game.API.Plugins
 
             if (enabled)
             {
-                if (loaded is { State: not PluginState.Error })
+                if (loaded is { State: PluginState.Running })
                     return PluginToggleResult.Applied;
 
                 if (!manifest.CanLoadAtRuntime)
                     return PluginToggleResult.RestartRequired;
 
                 if (loaded != null)
-                    host.Unload(loaded);
-
-                requestLoad(manifest);
+                    host.Unload(loaded, () => requestLoadIfEnabled(manifest));
+                else
+                    requestLoad(manifest);
                 return PluginToggleResult.Pending;
             }
 
@@ -64,6 +64,12 @@ namespace osu.Game.API.Plugins
             return PluginToggleResult.Applied;
         }
 
+        private void requestLoadIfEnabled(PluginManifest manifest)
+        {
+            if (settings.IsEnabled(manifest))
+                requestLoad(manifest);
+        }
+
         public PluginToggleResult Reload(PluginManifest manifest)
         {
             if (!settings.IsEnabled(manifest))
@@ -78,9 +84,9 @@ namespace osu.Game.API.Plugins
                 return PluginToggleResult.RestartRequired;
 
             if (loaded != null)
-                host.Unload(loaded);
-
-            requestLoad(manifest);
+                host.Unload(loaded, () => requestLoadIfEnabled(manifest));
+            else
+                requestLoad(manifest);
             return PluginToggleResult.Pending;
         }
     }

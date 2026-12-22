@@ -317,6 +317,7 @@ namespace osu.Game.API.UI.Plugins.Components
         {
             PluginRuntimeStatus.Loaded => "Running.",
             PluginRuntimeStatus.Disabled => "Disabled.",
+            PluginRuntimeStatus.Unloading => "Waiting for active gameplay or difficulty calculation to finish.",
             PluginRuntimeStatus.Pending => "Loading…",
             PluginRuntimeStatus.RestartRequired => "Restart osu! to apply this change.",
             _ => "Failed to load. Open the plugin log for details.",

@@ -179,7 +179,12 @@ namespace osu.Game.Beatmaps
                 return Task.FromResult<StarDifficulty?>(new StarDifficulty(beatmapInfo.StarRating, (beatmapInfo as IBeatmapOnlineInfo)?.MaxCombo ?? 0));
             }
 
-            return GetAsync(new DifficultyCacheLookup(localBeatmapInfo, localRulesetInfo, mods), cancellationToken, computationDelay);
+            var lookup = new DifficultyCacheLookup(localBeatmapInfo, localRulesetInfo, mods);
+            // Plugin registrations are scoped to one activation. Do not retain their instances in the difficulty cache.
+            if (lookup.OrderedMods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.SerializationAcronym)))
+                return ComputeValueAsync(lookup, cancellationToken);
+
+            return GetAsync(lookup, cancellationToken, computationDelay);
         }
 
         protected override Task<StarDifficulty?> ComputeValueAsync(DifficultyCacheLookup lookup, CancellationToken cancellationToken = default)
@@ -305,6 +310,7 @@ namespace osu.Game.Beatmaps
             {
                 var ruleset = rulesetInfo.CreateInstance();
                 Debug.Assert(ruleset != null);
+                using var modUsage = PluginModRegistry.AcquireUsage(key.OrderedMods, ruleset.ShortName);
 
                 PlayableCachedWorkingBeatmap workingBeatmap = new PlayableCachedWorkingBeatmap(beatmapManager.GetWorkingBeatmap(key.BeatmapInfo));
                 IBeatmap playableBeatmap = workingBeatmap.GetPlayableBeatmap(ruleset.RulesetInfo, key.OrderedMods, cancellationToken);
@@ -379,7 +385,7 @@ namespace osu.Game.Beatmaps
                 BeatmapInfo = beatmapInfo;
                 // In the case that the user hasn't given us a ruleset, use the beatmap's default ruleset.
                 Ruleset = ruleset ?? BeatmapInfo.Ruleset;
-                OrderedMods = mods?.OrderBy(m => m.Acronym).Select(mod => mod.DeepClone()).ToArray() ?? Array.Empty<Mod>();
+                OrderedMods = mods?.OrderBy(m => m.SerializationAcronym).Select(mod => mod.DeepClone()).ToArray() ?? Array.Empty<Mod>();
             }
 
             public bool Equals(DifficultyCacheLookup other)

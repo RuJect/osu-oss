@@ -8,6 +8,7 @@ namespace osu.Game.API.Plugins
     {
         Running,
         Stopped,
+        Unloading,
         Error,
     }
 }

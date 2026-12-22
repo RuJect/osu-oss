@@ -17,7 +17,7 @@ namespace osu.Game.Rulesets.Mods
         [JsonIgnore]
         public sealed override string SerializationAcronym => Registration.Identifier;
 
-        protected sealed override string DefinitionVariant => SerializationAcronym;
+        protected sealed override string DefinitionVariant => Registration.RuntimeIdentity;
 
         public sealed override bool Ranked => false;
         public sealed override bool ValidForMultiplayer => false;

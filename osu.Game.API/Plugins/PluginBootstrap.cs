@@ -552,6 +552,8 @@ namespace osu.Game.API.Plugins
 
             if (isSystem)
                 status = loaded?.State == PluginState.Error ? PluginRuntimeStatus.Error : PluginRuntimeStatus.Loaded;
+            else if (loaded?.State == PluginState.Unloading)
+                status = PluginRuntimeStatus.Unloading;
             else if (!enabled)
                 status = isLoaded ? PluginRuntimeStatus.RestartRequired : PluginRuntimeStatus.Disabled;
             else if (pending)

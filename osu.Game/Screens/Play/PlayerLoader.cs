@@ -735,7 +735,12 @@ namespace osu.Game.Screens.Play
                         if (consumedPlayer.LoadedBeatmapSuccessfully)
                             this.Push(consumedPlayer);
                         else
+                        {
+                            if (consumedPlayer.LoadFailureReason is { } reason)
+                                notificationOverlay?.Post(new SimpleNotification { Text = reason });
+                            consumedPlayer.Dispose();
                             this.Exit();
+                        }
                     });
                 },
                 // When a quick restart is activated, the metadata content will display some time later if it's taking too long.

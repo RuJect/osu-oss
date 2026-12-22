@@ -24,6 +24,7 @@ using osu.Game.Online.Rooms;
 using osu.Game.Online.Spectator;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Notifications;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
 using osu.Game.Utils;
@@ -104,6 +105,12 @@ namespace osu.Game.Screens.Play
         {
             // Token request construction should happen post-load to allow derived classes to potentially prepare DI backings that are used to create the request.
             var tcs = new TaskCompletionSource<bool>();
+
+            if (Mods.Value.Any(m => PluginModRegistry.IsPluginIdentifier(m.SerializationAcronym)))
+            {
+                handleTokenFailure(new InvalidOperationException("Plugin mods are local only."));
+                return false;
+            }
 
             if (Mods.Value.Any(m => !m.UserPlayable))
             {
@@ -205,7 +212,8 @@ namespace osu.Game.Screens.Play
             score.ScoreInfo.Date = DateTimeOffset.Now;
 
             await submitScore(score).ConfigureAwait(false);
-            spectatorClient.EndPlaying(token, GameplayState);
+            if (!score.ScoreInfo.APIMods.Any(m => PluginModRegistry.IsPluginIdentifier(m.Acronym)))
+                spectatorClient.EndPlaying(token, GameplayState);
             userStatisticsWatcher?.RegisterForStatisticsUpdateAfter(score.ScoreInfo);
         }
 
@@ -224,7 +232,8 @@ namespace osu.Game.Screens.Play
                 realmBeatmap?.LastPlayed = DateTimeOffset.Now;
             });
 
-            spectatorClient.BeginPlaying(token, GameplayState, Score);
+            if (!Score.ScoreInfo.APIMods.Any(m => PluginModRegistry.IsPluginIdentifier(m.Acronym)))
+                spectatorClient.BeginPlaying(token, GameplayState, Score);
         }
 
         public override bool Pause()
@@ -263,7 +272,8 @@ namespace osu.Game.Screens.Play
                 Task.Run(async () =>
                 {
                     await submitScore(scoreCopy).ConfigureAwait(false);
-                    spectatorClient.EndPlaying(token, GameplayState);
+                    if (!scoreCopy.ScoreInfo.APIMods.Any(m => PluginModRegistry.IsPluginIdentifier(m.Acronym)))
+                        spectatorClient.EndPlaying(token, GameplayState);
                 }).FireAndForget();
             }
         }
@@ -285,6 +295,9 @@ namespace osu.Game.Screens.Play
 
         private Task submitScore(Score score)
         {
+            if (score.ScoreInfo.APIMods.Any(m => PluginModRegistry.IsPluginIdentifier(m.Acronym)))
+                return Task.CompletedTask;
+
             if (specialConfig.Get<bool>(SpecialSetting.DisableScoreSubmission))
             {
                 Logger.Log("Score submission disabled via settings, skipping.");

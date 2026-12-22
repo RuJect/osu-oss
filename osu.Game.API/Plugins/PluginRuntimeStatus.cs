@@ -14,6 +14,8 @@ namespace osu.Game.API.Plugins
 
         /// <summary>The plugin is enabled and currently running.</summary>
         Loaded,
+        /// <summary>Waiting for active gameplay or background mod use to finish.</summary>
+        Unloading,
 
         /// <summary>The saved state cannot be applied until the game is restarted.</summary>
         RestartRequired,

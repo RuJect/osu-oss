@@ -20,6 +20,7 @@ using osu.Game.Online.Multiplayer;
 using osu.Game.Replays.Legacy;
 using osu.Game.Rulesets.Replays;
 using osu.Game.Rulesets.Replays.Types;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play;
@@ -207,7 +208,7 @@ namespace osu.Game.Online.Spectator
                 if (isPlaying)
                     throw new InvalidOperationException($"Cannot invoke {nameof(BeginPlaying)} when already playing");
 
-                if (!score.ScoreInfo.Ruleset.IsLegacyRuleset())
+                if (score.ScoreInfo.APIMods.Any(m => PluginModRegistry.IsPluginIdentifier(m.Acronym)) || !score.ScoreInfo.Ruleset.IsLegacyRuleset())
                     return;
 
                 // transfer state at point of beginning play

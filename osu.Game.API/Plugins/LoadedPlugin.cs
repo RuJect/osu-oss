@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using osu.Game.API.Scripting;
 
 namespace osu.Game.API.Plugins
@@ -20,6 +21,9 @@ namespace osu.Game.API.Plugins
         public PluginLogger Logger => Context.Logger;
 
         public PluginState State { get; internal set; } = PluginState.Stopped;
+
+        internal bool UnloadRequested { get; set; }
+        internal Action? AfterUnload { get; set; }
 
         internal bool CleanupStarted { get; set; }
 

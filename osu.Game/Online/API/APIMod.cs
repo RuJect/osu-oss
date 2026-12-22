@@ -34,6 +34,12 @@ namespace osu.Game.Online.API
         {
             Acronym = mod.SerializationAcronym;
 
+            if (mod is UnknownMod)
+            {
+                Settings = new Dictionary<string, object>(((IConfiguredMod)mod).Settings);
+                return;
+            }
+
             foreach (var (name, bindable) in mod.SettingsMap)
             {
                 if (!bindable.IsDefault)

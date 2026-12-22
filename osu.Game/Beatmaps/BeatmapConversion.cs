@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -30,6 +31,12 @@ namespace osu.Game.Beatmaps
         /// </summary>
         public static IBeatmap Convert(IBeatmap beatmap, Ruleset ruleset, IBeatmapConverter converter, IReadOnlyList<Mod> mods, CancellationToken token)
         {
+            using var modUsage = PluginModRegistry.AcquireUsage(mods, ruleset.ShortName);
+
+            // Plugin conversion logic must never run with an incompatible mod set, even when the user has enabled incompatible mods.
+            if (mods.OfType<PluginMod>().Any(mod => mods.Any(other => !ReferenceEquals(mod, other) && (mod.IsIncompatibleWith(other) || other.IsIncompatibleWith(mod)))))
+                throw new InvalidOperationException("The selected plugin mods are incompatible with the active mod set.");
+
             // Check if the beatmap can be converted
             if (beatmap.HitObjects.Count > 0 && !converter.CanConvert())
                 throw new BeatmapInvalidForRulesetException($"{nameof(Beatmaps.Beatmap)} can not be converted for the ruleset (ruleset: {ruleset.RulesetInfo.InstantiationInfo}, converter: {converter}).");
@@ -38,7 +45,7 @@ namespace osu.Game.Beatmaps
             foreach (var mod in mods.OfType<IApplicableToBeatmapConverter>())
             {
                 token.ThrowIfCancellationRequested();
-                mod.ApplyToBeatmapConverter(converter);
+                PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToBeatmapConverter(converter));
             }
 
             // Convert
@@ -48,7 +55,7 @@ namespace osu.Game.Beatmaps
             foreach (var mod in mods.OfType<IApplicableAfterBeatmapConversion>())
             {
                 token.ThrowIfCancellationRequested();
-                mod.ApplyToBeatmap(converted);
+                PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToBeatmap(converted));
             }
 
             // Apply difficulty mods
@@ -57,7 +64,7 @@ namespace osu.Game.Beatmaps
                 foreach (var mod in mods.OfType<IApplicableToDifficulty>())
                 {
                     token.ThrowIfCancellationRequested();
-                    mod.ApplyToDifficulty(converted.Difficulty);
+                    PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToDifficulty(converted.Difficulty));
                 }
             }
 
@@ -66,7 +73,7 @@ namespace osu.Game.Beatmaps
             if (processor != null)
             {
                 foreach (var mod in mods.OfType<IApplicableToBeatmapProcessor>())
-                    mod.ApplyToBeatmapProcessor(processor);
+                    PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToBeatmapProcessor(processor));
 
                 processor.PreProcess();
             }
@@ -80,11 +87,14 @@ namespace osu.Game.Beatmaps
 
             foreach (var mod in mods.OfType<IApplicableToHitObject>())
             {
-                foreach (var obj in converted.HitObjects)
+                PluginModRegistry.Invoke((Mod)mod, () =>
                 {
-                    token.ThrowIfCancellationRequested();
-                    mod.ApplyToHitObject(obj);
-                }
+                    foreach (var obj in converted.HitObjects)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        mod.ApplyToHitObject(obj);
+                    }
+                });
             }
 
             processor?.PostProcess();
@@ -92,7 +102,7 @@ namespace osu.Game.Beatmaps
             foreach (var mod in mods.OfType<IApplicableToBeatmap>())
             {
                 token.ThrowIfCancellationRequested();
-                mod.ApplyToBeatmap(converted);
+                PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToBeatmap(converted));
             }
 
             return converted;
