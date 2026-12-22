@@ -13,7 +13,7 @@ namespace osu.Game.Graphics.Fonts
         /// </summary>
         public string Id { get; }
 
-        /// <summary>The renderer family for this version of the font assets.</summary>
+        /// <summary>The renderer family for this version of the font assets. Empty for an unloaded built-in catalog entry.</summary>
         public string RenderFamily { get; }
 
         /// <summary>
@@ -27,7 +27,7 @@ namespace osu.Game.Graphics.Fonts
         public string FileName { get; }
 
         /// <summary>
-        /// The number of texture pages the font requires.
+        /// The number of texture pages the font requires. Zero for an unloaded built-in catalog entry.
         /// </summary>
         public int PageCount { get; }
 

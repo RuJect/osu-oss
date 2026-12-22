@@ -885,7 +885,7 @@ namespace osu.Game
 
             Storage fontsStorage = SpecialStorage.GetFonts(Storage);
 
-            var customFonts = new SpecialFontManager(fontsStorage, Fonts, Host.Renderer);
+            var customFonts = new SpecialFontManager(fontsStorage, Fonts, Host.Renderer, includeBuiltInFonts: true);
             SpecialFonts = customFonts;
 
             dependencies.CacheAs(customFonts);
@@ -894,6 +894,10 @@ namespace osu.Game
 
             fontImporter.ImportInstalledVectorFonts();
             customFonts.Refresh();
+
+            // Resolve selected built-in faces before dependent UI drawables start loading.
+            foreach (var setting in new[] { SpecialSetting.FontCommon, SpecialSetting.FontMain, SpecialSetting.FontAlternate, SpecialSetting.FontNumeric, SpecialSetting.FontInter })
+                SpecialConfig.GetBindable<string>(setting).BindValueChanged(change => customFonts.Get(change.NewValue), true);
         }
 
         protected override void LoadComplete()

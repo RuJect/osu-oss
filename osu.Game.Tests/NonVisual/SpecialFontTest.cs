@@ -297,6 +297,45 @@ namespace osu.Game.Tests.NonVisual
             Assert.That(builder.LineBaseHeight, Is.EqualTo(16 * 0.84f).Within(0.01f));
         }
 
+        [Test]
+        public void TestBuiltInFontsLoadOnDemandWithStableIds()
+        {
+            using var storage = new TemporaryNativeStorage($"osu-font-bundled-{Guid.NewGuid():N}");
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
+            EnableTextureCache(fontStore, storage);
+
+            var manager = new SpecialFontManager(storage, fontStore, renderer, includeBuiltInFonts: true);
+            manager.Refresh();
+
+            Assert.That(manager.Fonts, Has.Count.EqualTo(10));
+            Assert.That(getRegisteredStores(fontStore), Is.Empty, "browsing the catalog must not rasterize any fonts");
+
+            foreach (var entry in manager.Fonts)
+            {
+                var info = manager.Get(entry.Id);
+                Assert.That(info, Is.Not.Null, entry.DisplayName);
+                Assert.That(info!.Id, Is.EqualTo(entry.Id));
+                var builder = new TextBuilder(fontStore, new FontUsage(info.RenderFamily, 16, "Regular"));
+                builder.AddText("HAG09");
+                Assert.That(builder.Characters.Select(g => g.Character), Is.EqualTo("HAG09".ToCharArray()), entry.DisplayName);
+                Assert.That(builder.Characters.All(g => g.DrawRectangle.Top >= -0.001f && g.DrawRectangle.Bottom <= 16.001f), Is.True, entry.DisplayName);
+                Assert.That(builder.Characters[0].DrawRectangle.Height, Is.LessThanOrEqualTo(16 * 0.56f + 0.01f), entry.DisplayName);
+                Assert.That(builder.Characters[0].DrawRectangle.Height, Is.GreaterThan(4), entry.DisplayName);
+            }
+
+            string[] ids = manager.Fonts.Select(font => font.Id).ToArray();
+            manager.Refresh();
+            Assert.That(manager.Fonts.Select(font => font.Id), Is.EqualTo(ids));
+            Assert.That(manager.Get(ids[0])!.RenderFamily, Is.Not.Empty);
+
+            using var config = new SpecialConfigManager(storage);
+            config.SetValue(SpecialSetting.FontCommon, ids[0]);
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo(manager.Get(ids[0])!.RenderFamily));
+            config.SetValue(SpecialSetting.FontCommon, SpecialFontConfiguration.DEFAULT_FONT);
+            Assert.That(SpecialFontConfiguration.Resolve(config, manager, "Torus"), Is.EqualTo("Torus"));
+        }
+
         internal static void EnableTextureCache(FontStore fonts, Storage storage)
         {
             var cacheStorage = typeof(FontStore).GetField("cacheStorage", BindingFlags.NonPublic | BindingFlags.Instance)!;

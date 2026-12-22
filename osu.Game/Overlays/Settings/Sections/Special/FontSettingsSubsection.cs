@@ -37,7 +37,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 Note =
                 {
                     Value = new SettingsNote.Data(
-                        "Import a .ttf, .otf, or BMFont .fnt with its PNG pages. Drop the files onto the game window, or place them in osu-oss/fonts and restart.",
+                        "Choose a bundled font or import a .ttf, .otf, or BMFont .fnt with its PNG pages. Drop the files onto the game window, or place them in osu-oss/fonts and restart.",
                         SettingsNote.Type.Informational)
                 }
             };

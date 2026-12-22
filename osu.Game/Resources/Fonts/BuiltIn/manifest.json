@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Monocraft",
+    "source": "https://github.com/IdreesInc/Monocraft",
+    "version": "Version 4.2",
+    "license": "OFL-1.1",
+    "sha256": "262e31822e0a75be567b02320bfa092143d871e8a273e529d1c5ab0c04cd215f",
+    "file": "monocraft.ttf",
+    "license_file": "monocraft.license.txt"
+  },
+  {
+    "name": "Pixel Operator",
+    "source": "https://www.dafont.com/pixel-operator.font",
+    "version": "2018.10.04-1",
+    "license": "CC0-1.0",
+    "sha256": "8d805274eaf227855147153182a96a86ff395ddbc7d2d378095af8831b764a3e",
+    "file": "pixel-operator.ttf",
+    "license_file": "pixel-operator.license.txt"
+  },
+  {
+    "name": "Braille Grid HC",
+    "source": "https://www.dafont.com/braille-2.font",
+    "version": "Version 001.000 ",
+    "license": "OFL-1.1",
+    "sha256": "306087e99e4312edcc7144ebe56a933917535872bb23c4e2ccdf3cc019a279ae",
+    "file": "braille-grid-hc.otf",
+    "license_file": "braille-grid-hc.license.txt"
+  },
+  {
+    "name": "Press Start 2P",
+    "source": "https://github.com/google/fonts/tree/main/ofl/pressstart2p",
+    "version": "Version 3.000",
+    "license": "OFL-1.1",
+    "sha256": "034c77f1f05ec89421e4a63f0e3a4ca1ecf852cc6d2bf611f126f275728e017d",
+    "file": "press-start-2p.ttf",
+    "license_file": "press-start-2p.license.txt"
+  },
+  {
+    "name": "Tiny5",
+    "source": "https://github.com/google/fonts/tree/main/ofl/tiny5",
+    "version": "Version 2.007",
+    "license": "OFL-1.1",
+    "sha256": "588626f2c1b164f55927c0d8123f4bc134651aad7d257da68fc19b0824b0d8fa",
+    "file": "tiny5.ttf",
+    "license_file": "tiny5.license.txt"
+  },
+  {
+    "name": "Handjet",
+    "source": "https://github.com/google/fonts/tree/main/ofl/handjet",
+    "version": "Version 2.003",
+    "license": "OFL-1.1",
+    "sha256": "9262749e8bb0b73ebcae0e20428689c3c59576eebeb6c4e1020300d2d41bdf4d",
+    "file": "handjet.ttf",
+    "license_file": "handjet.license.txt"
+  },
+  {
+    "name": "Rubik Glitch",
+    "source": "https://github.com/google/fonts/tree/main/ofl/rubikglitch",
+    "version": "Version 2.200",
+    "license": "OFL-1.1",
+    "sha256": "260245012483d56956269100ebece747aa95b4b67e5a9411a81a36e91f55e653",
+    "file": "rubik-glitch.ttf",
+    "license_file": "rubik-glitch.license.txt"
+  },
+  {
+    "name": "Unbounded",
+    "source": "https://github.com/google/fonts/tree/main/ofl/unbounded",
+    "version": "Version 1.701;gftools[0.9.28.dev5+ged2979d]",
+    "license": "OFL-1.1",
+    "sha256": "323b511be380c8d474ef030686b71aedde501f8d9cd46da558b7c40454372c3f",
+    "file": "unbounded.ttf",
+    "license_file": "unbounded.license.txt"
+  },
+  {
+    "name": "Comfortaa",
+    "source": "https://github.com/google/fonts/tree/main/ofl/comfortaa",
+    "version": "Version 3.105",
+    "license": "OFL-1.1",
+    "sha256": "0fc3f45dc48b614db9c39181502544b37217ecbf8bee2fb35886992bc96c5bd3",
+    "file": "comfortaa.ttf",
+    "license_file": "comfortaa.license.txt"
+  },
+  {
+    "name": "Cormorant Garamond",
+    "source": "https://github.com/google/fonts/tree/main/ofl/cormorantgaramond",
+    "version": "Version 4.001",
+    "license": "OFL-1.1",
+    "sha256": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0",
+    "file": "cormorant-garamond.ttf",
+    "license_file": "cormorant-garamond.license.txt"
+  }
+]

@@ -36,24 +36,25 @@ namespace osu.Game.Graphics.Fonts
             (0x2116, 0x2116), // Numero sign
         };
 
-        internal static void Import(string path, Storage storage)
+        internal static string Import(string path, Storage storage)
         {
-            byte[] bytes;
+            using var stream = File.OpenRead(path);
+            return Import(stream, Path.GetFileNameWithoutExtension(path), storage);
+        }
 
-            using (var stream = File.OpenRead(path))
-            {
-                if (stream.Length is < 12 or > max_source_size)
-                    throw new InvalidDataException("A vector font must be between 12 bytes and 16 MiB.");
+        internal static string Import(Stream stream, string name, Storage storage)
+        {
+            if (stream.Length is < 12 or > max_source_size)
+                throw new InvalidDataException("A vector font must be between 12 bytes and 16 MiB.");
 
-                bytes = new byte[(int)stream.Length];
-                stream.ReadExactly(bytes);
-            }
+            byte[] bytes = new byte[(int)stream.Length];
+            stream.ReadExactly(bytes);
 
             var signature = bytes.AsSpan(0, 4);
             if (!signature.SequenceEqual("\0\u0001\0\0"u8) && !signature.SequenceEqual("OTTO"u8) && !signature.SequenceEqual("true"u8))
                 throw new InvalidDataException("Not a TrueType or OpenType font face.");
 
-            string sourceName = sanitiseFileName(Path.GetFileNameWithoutExtension(path));
+            string sourceName = sanitiseFileName(name);
             string hash = Convert.ToHexString(SHA256.HashData(bytes).AsSpan(0, 8)).ToLowerInvariant();
             string stem = $"vector-{sourceName}-{hash}";
             string definitionFile = stem + SpecialFontManager.FONT_EXTENSION;
@@ -61,7 +62,7 @@ namespace osu.Game.Graphics.Fonts
             // The input content determines the names, so another version of the same source cannot
             // replace the textures behind an existing font. Publish the descriptor only after the pages.
             if (hasCompleteAtlas(storage, definitionFile, stem))
-                return;
+                return definitionFile;
 
             string staging = storage.GetFullPath($".font-import-{Guid.NewGuid():N}");
             Directory.CreateDirectory(staging);
@@ -78,6 +79,8 @@ namespace osu.Game.Graphics.Fonts
             {
                 Directory.Delete(staging, true);
             }
+
+            return definitionFile;
         }
 
         private static bool hasCompleteAtlas(Storage storage, string definitionFile, string stem)
