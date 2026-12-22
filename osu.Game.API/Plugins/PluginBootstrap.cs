@@ -478,11 +478,15 @@ namespace osu.Game.API.Plugins
                 if (!manifest.CanLoadAtRuntime)
                     return PluginToggleResult.RestartRequired;
 
-                if (Host?.GetLoaded(id) is { } failed)
-                    Host.Unload(failed);
-
                 lastToggleResults.Remove(id);
-                requestRuntimeLoad(manifest);
+                if (Host?.GetLoaded(id) is { } failed)
+                    Host.Unload(failed, () =>
+                    {
+                        if (pluginSettings.IsEnabled(manifest))
+                            requestRuntimeLoad(manifest);
+                    });
+                else
+                    requestRuntimeLoad(manifest);
                 lastToggleResults[id] = PluginToggleResult.Pending;
                 PluginsChanged?.Invoke();
 
@@ -552,7 +556,7 @@ namespace osu.Game.API.Plugins
 
             if (isSystem)
                 status = loaded?.State == PluginState.Error ? PluginRuntimeStatus.Error : PluginRuntimeStatus.Loaded;
-            else if (loaded?.State == PluginState.Unloading)
+            else if (loaded?.State == PluginState.Unloading || loaded?.UnloadRequested == true)
                 status = PluginRuntimeStatus.Unloading;
             else if (!enabled)
                 status = isLoaded ? PluginRuntimeStatus.RestartRequired : PluginRuntimeStatus.Disabled;

@@ -39,8 +39,11 @@ namespace osu.Game.Storyboards.Drawables
             {
                 foreach (var mod in mods.OfType<IApplicableToSample>())
                 {
-                    foreach (var sample in DrawableSamples)
-                        mod.ApplyToSample(sample);
+                    PluginModRegistry.TryInvoke((Mod)mod, () =>
+                    {
+                        foreach (var sample in DrawableSamples)
+                            mod.ApplyToSample(sample);
+                    });
                 }
             }
         }

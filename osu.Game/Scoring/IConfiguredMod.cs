@@ -4,6 +4,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using osu.Framework.Bindables;
 using osu.Framework.Logging;
 using osu.Game.Configuration;
 using osu.Game.Rulesets;
@@ -117,6 +119,14 @@ namespace osu.Game.Scoring
                     }
 
                     object value = bindable.GetUnderlyingSettingValue();
+
+                    if (resultMod is PluginMod { AllowsUnrestrictedSettings: false } && bindable is BindableNumber<int> or BindableNumber<float> or BindableNumber<double>
+                        && !string.Equals(Convert.ToString(value, CultureInfo.InvariantCulture), Convert.ToString(settingValue, CultureInfo.InvariantCulture), StringComparison.Ordinal))
+                    {
+                        // A replay must use the recorded settings, rather than silently clamping or rounding them.
+                        mod = null;
+                        return false;
+                    }
 
                     if (value.GetType().IsEnum && !Enum.IsDefined(value.GetType(), value))
                     {

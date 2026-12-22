@@ -1189,10 +1189,17 @@ namespace osu.Game
                 return false;
             }
 
-            if (score.ScoreInfo.OnlineID <= 0)
+            if (score.ScoreInfo.OnlineID <= 0 || score.ScoreInfo.APIMods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)))
             {
                 var scoreInfo = score.ScoreInfo;
                 var replayMods = scoreInfo.Ruleset.CreateInstance().ResolveLocalConfiguredMods(scoreInfo.APIMods);
+                var missingPlugin = replayMods.OfType<UnknownMod>().FirstOrDefault(mod => PluginModRegistry.IsPluginIdentifier(mod.OriginalAcronym));
+                if (missingPlugin != null)
+                {
+                    Notify(new SimpleNotification { Text = $"Cannot play replay. Required plugin mod {missingPlugin.OriginalAcronym} is missing or incompatible." });
+                    return false;
+                }
+
                 if (SpecialConfig.Get<bool>(SpecialSetting.AllowOutOfRangeModSettings))
                     scoreInfo.Mods = replayMods;
                 else if (replayMods.Any(UnrestrictedModSettings.IsOutsideRange))

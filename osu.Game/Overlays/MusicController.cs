@@ -586,7 +586,7 @@ namespace osu.Game.Overlays
                 CurrentTrack.BindAdjustments(modTrackAdjustments = new AudioAdjustments());
 
                 foreach (var mod in mods.Value.OfType<IApplicableToTrack>())
-                    mod.ApplyToTrack(modTrackAdjustments);
+                    PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToTrack(modTrackAdjustments));
             }
         }
     }

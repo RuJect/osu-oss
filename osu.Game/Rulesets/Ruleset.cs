@@ -457,7 +457,7 @@ namespace osu.Game.Rulesets
             BeatmapDifficulty adjustedDifficulty = new BeatmapDifficulty(beatmapInfo.Difficulty);
 
             foreach (var mod in mods.OfType<IApplicableToDifficulty>())
-                mod.ApplyToDifficulty(adjustedDifficulty);
+                PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToDifficulty(adjustedDifficulty));
 
             return adjustedDifficulty;
         }

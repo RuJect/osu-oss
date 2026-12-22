@@ -179,12 +179,29 @@ namespace osu.Game.Beatmaps
                 return Task.FromResult<StarDifficulty?>(new StarDifficulty(beatmapInfo.StarRating, (beatmapInfo as IBeatmapOnlineInfo)?.MaxCombo ?? 0));
             }
 
-            var lookup = new DifficultyCacheLookup(localBeatmapInfo, localRulesetInfo, mods);
+            var modArray = mods as Mod[] ?? mods?.ToArray() ?? Array.Empty<Mod>();
             // Plugin registrations are scoped to one activation. Do not retain their instances in the difficulty cache.
-            if (lookup.OrderedMods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.SerializationAcronym)))
-                return ComputeValueAsync(lookup, cancellationToken);
+            if (modArray.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.SerializationAcronym)))
+                return getPluginDifficultyAsync(localBeatmapInfo, localRulesetInfo, modArray, cancellationToken, computationDelay);
 
-            return GetAsync(lookup, cancellationToken, computationDelay);
+            return GetAsync(new DifficultyCacheLookup(localBeatmapInfo, localRulesetInfo, modArray), cancellationToken, computationDelay);
+        }
+
+        private async Task<StarDifficulty?> getPluginDifficultyAsync(BeatmapInfo beatmap, RulesetInfo ruleset, Mod[] mods, CancellationToken cancellationToken, int computationDelay)
+        {
+            try
+            {
+                using var usage = PluginModRegistry.AcquireUsage(mods, ruleset.ShortName);
+                var lookup = new DifficultyCacheLookup(beatmap, ruleset, mods);
+                usage.AuthorizeMods(lookup.OrderedMods);
+                if (computationDelay > 0)
+                    await Task.Delay(computationDelay, cancellationToken).ConfigureAwait(false);
+                return await ComputeValueAsync(lookup, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is InvalidOperationException or OperationCanceledException)
+            {
+                return null;
+            }
         }
 
         protected override Task<StarDifficulty?> ComputeValueAsync(DifficultyCacheLookup lookup, CancellationToken cancellationToken = default)
@@ -311,6 +328,7 @@ namespace osu.Game.Beatmaps
                 var ruleset = rulesetInfo.CreateInstance();
                 Debug.Assert(ruleset != null);
                 using var modUsage = PluginModRegistry.AcquireUsage(key.OrderedMods, ruleset.ShortName);
+                modUsage.AuthorizeMods(key.OrderedMods);
 
                 PlayableCachedWorkingBeatmap workingBeatmap = new PlayableCachedWorkingBeatmap(beatmapManager.GetWorkingBeatmap(key.BeatmapInfo));
                 IBeatmap playableBeatmap = workingBeatmap.GetPlayableBeatmap(ruleset.RulesetInfo, key.OrderedMods, cancellationToken);

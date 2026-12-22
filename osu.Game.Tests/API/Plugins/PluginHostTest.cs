@@ -138,6 +138,44 @@ namespace osu.Game.Tests.API.Plugins
             Assert.That(ModUtils.IsValidModForMatch(mod, true, osu.Game.Online.Rooms.MatchType.Playlists, false), Is.False);
         }
 
+        [Test]
+        public void TestPluginModAcronymCollisionBetweenPlugins()
+        {
+            load(new RecordingPlugin { OnLoad = context => context.Mods.Register<ExampleMod>("example", "osu", 1) });
+            load(new RecordingPlugin { OnLoad = context => context.Mods.Register<ExampleMod>("example", "osu", 1) }, id: "other");
+            var ruleset = new OsuRuleset();
+            var first = ruleset.CreateModFromAcronym("plugin:test:example:1")!;
+            var second = ruleset.CreateModFromAcronym("plugin:other:example:1")!;
+            Assert.That(first.Acronym, Is.EqualTo(second.Acronym));
+            Assert.That(first, Is.Not.EqualTo(second));
+            Assert.That(new APIMod { Acronym = "plugin:test:example:2" }.ToMod(ruleset), Is.TypeOf<UnknownMod>());
+        }
+
+        [Test]
+        public void TestPluginFailureInvalidatesActiveModUsage()
+        {
+            var plugin = new RecordingPlugin
+            {
+                OnLoad = context =>
+                {
+                    context.Mods.Register<ExampleMod>("example", "osu", 1);
+                    context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("failed"));
+                },
+            };
+            var entry = load(plugin);
+            var mod = new OsuRuleset().CreateModFromAcronym("plugin:test:example:1")!;
+            using (var usage = PluginModRegistry.AcquireUsage(new[] { mod }, "osu"))
+            {
+                host.Tick(1);
+                Assert.That(entry.State, Is.EqualTo(PluginState.Error));
+                Assert.That(usage.IsFaulted, Is.True);
+                Assert.That(plugin.Unloaded, Is.False);
+                Assert.That(new OsuRuleset().CreateModFromAcronym(mod.SerializationAcronym), Is.Null);
+            }
+            host.Tick(2);
+            Assert.That(plugin.Unloaded, Is.True);
+        }
+
         private class ExampleMod : PluginMod, IApplicableAfterBeatmapConversion
         {
             public override string Name => "Example";

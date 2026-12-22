@@ -106,7 +106,8 @@ namespace osu.Game.Screens.Play
             // Token request construction should happen post-load to allow derived classes to potentially prepare DI backings that are used to create the request.
             var tcs = new TaskCompletionSource<bool>();
 
-            if (Mods.Value.Any(m => PluginModRegistry.IsPluginIdentifier(m.SerializationAcronym)))
+            if (Score?.ScoreInfo.APIMods.Any(m => PluginModRegistry.IsPluginIdentifier(m.Acronym)) == true ||
+                Mods.Value.Any(m => PluginModRegistry.IsPluginIdentifier(m.SerializationAcronym)))
             {
                 handleTokenFailure(new InvalidOperationException("Plugin mods are local only."));
                 return false;

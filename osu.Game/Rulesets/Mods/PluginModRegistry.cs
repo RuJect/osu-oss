@@ -26,7 +26,7 @@ namespace osu.Game.Rulesets.Mods
 
         internal static Usage AcquireUsage(IEnumerable<Mod> mods, string ruleset)
         {
-            var owners = new HashSet<Scope>();
+            HashSet<Scope>? owners = null;
             lock (sync)
             {
                 foreach (var mod in mods)
@@ -34,14 +34,18 @@ namespace osu.Game.Rulesets.Mods
                     if (mod is PluginMod pluginMod)
                     {
                         Registration? registration = pluginMod.Registration;
-                        if (registration == null || registration.Ruleset != ruleset || !registrations.Contains(registration))
+                        if (registration == null || registration.Ruleset != ruleset || registration.Owner.Failure != null ||
+                            (!registrations.Contains(registration) && pluginMod.UsagePermit?.Contains(registration.Owner) != true))
                             throw new InvalidOperationException($"Plugin mod {mod.Name} is no longer available for {ruleset}.");
 
-                        owners.Add(registration.Owner);
+                        (owners ??= new HashSet<Scope>()).Add(registration.Owner);
                     }
                     else if (mod is UnknownMod unknown && IsPluginIdentifier(unknown.OriginalAcronym))
                         throw new InvalidOperationException($"Required plugin mod {unknown.OriginalAcronym} is missing or has an incompatible replay version.");
                 }
+
+                if (owners == null)
+                    return Usage.Empty;
 
                 foreach (var owner in owners)
                     owner.Users++;
@@ -52,17 +56,39 @@ namespace osu.Game.Rulesets.Mods
 
         internal sealed class Usage : IDisposable
         {
+            public static readonly Usage Empty = new Usage(null);
+
             private HashSet<Scope>? owners;
 
-            public Usage(HashSet<Scope> owners)
+            public Usage(HashSet<Scope>? owners)
             {
                 this.owners = owners;
             }
+
+            // Only independent mod instances belonging to an already acquired session or calculation
+            // receive a permit. New sessions resolve fresh configured mods from the published catalog.
+            public void AuthorizeMods(IEnumerable<Mod> mods)
+            {
+                lock (sync)
+                {
+                    foreach (var mod in mods.OfType<PluginMod>())
+                    {
+                        if (mod.Registration == null || owners?.Contains(mod.Registration.Owner) != true)
+                            throw new InvalidOperationException($"No active usage for plugin mod {mod.SerializationAcronym}.");
+                        mod.UsagePermit = this;
+                    }
+                }
+            }
+
+            internal bool Contains(Scope scope) => owners?.Contains(scope) == true;
 
             public bool IsFaulted
             {
                 get
                 {
+                    if (ReferenceEquals(this, Empty))
+                        return false;
+
                     lock (sync)
                         return owners?.Any(owner => owner.Failure != null) == true;
                 }
@@ -84,6 +110,9 @@ namespace osu.Game.Rulesets.Mods
 
         internal static void Invoke(Mod mod, Action action)
         {
+            if (mod is PluginMod plugin && plugin.Registration.Owner.Failure != null)
+                throw new InvalidOperationException($"Plugin mod {plugin.SerializationAcronym} has failed.");
+
             try
             {
                 action();
@@ -93,6 +122,53 @@ namespace osu.Game.Rulesets.Mods
                 ((PluginMod)mod).Registration.Owner.Deactivate(e);
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Invokes a mod hook outside beatmap conversion. Plugin faults invalidate the activation and
+        /// the player observes the failed usage before continuing gameplay.
+        /// </summary>
+        internal static bool TryInvoke(Mod mod, Action action)
+        {
+            if (mod is not PluginMod plugin)
+            {
+                action();
+                return true;
+            }
+
+            Usage usage;
+            try
+            {
+                usage = AcquireUsage(new[] { mod }, plugin.Registration.Ruleset);
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+
+            using (usage)
+            {
+                try
+                {
+                    action();
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    plugin.Registration.Owner.Deactivate(e);
+                    return false;
+                }
+            }
+        }
+
+        internal static T InvokeOrDefault<T>(Mod mod, Func<T> action, T fallback)
+        {
+            if (mod is not PluginMod)
+                return action();
+
+            T result = fallback;
+            TryInvoke(mod, () => result = action());
+            return result;
         }
 
         internal sealed class Registration
@@ -200,6 +276,19 @@ namespace osu.Game.Rulesets.Mods
 
                 if (pending.Count > 0)
                     Changed?.Invoke();
+            }
+
+            public void Reactivate()
+            {
+                lock (sync)
+                {
+                    if (pending.Count == 0 || failure != null || registrations.Any(r => r.Owner == this))
+                        return;
+
+                    registrations.AddRange(pending);
+                }
+
+                Changed?.Invoke();
             }
 
             public void Deactivate(Exception? error = null)

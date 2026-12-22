@@ -34,6 +34,7 @@ namespace osu.Game.Screens.Play
         public const double BASE_SEEK_AMOUNT = 1000;
 
         private readonly Func<IBeatmap, IReadOnlyList<Mod>, Score> createScore;
+        private readonly Score? sourceScore;
 
         [Cached(typeof(IGameplayLeaderboardProvider))]
         private readonly SoloGameplayLeaderboardProvider leaderboardProvider = new SoloGameplayLeaderboardProvider();
@@ -73,6 +74,7 @@ namespace osu.Game.Screens.Play
         public ReplayPlayer(Score score, PlayerConfiguration? configuration = null)
             : this((_, _) => score, configuration)
         {
+            sourceScore = score;
         }
 
         public ReplayPlayer(Func<IBeatmap, IReadOnlyList<Mod>, Score> createScore, PlayerConfiguration? configuration = null)
@@ -152,6 +154,10 @@ namespace osu.Game.Screens.Play
             DrawableRuleset?.SetReplayScore(Score);
             lastFrameTime = Score.Replay.Frames.LastOrDefault()?.Time;
         }
+
+        protected override IReadOnlyList<Mod> GetPlaybackMods() => sourceScore?.ScoreInfo.APIMods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)) == true
+            ? sourceScore.ScoreInfo.Mods
+            : base.GetPlaybackMods();
 
         protected override Score CreateScore(IBeatmap beatmap) => createScore(beatmap, GetPlaybackMods());
 

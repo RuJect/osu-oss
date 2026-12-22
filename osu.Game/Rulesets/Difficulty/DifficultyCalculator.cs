@@ -73,7 +73,7 @@ namespace osu.Game.Rulesets.Difficulty
 
             cancellationToken.ThrowIfCancellationRequested();
             // ReSharper disable once PossiblyMistakenUseOfCancellationToken
-            preProcess(mods, cancellationToken);
+            preProcess(mods, modUsage, cancellationToken);
 
             var skills = CreateSkills(Beatmap, playableMods);
 
@@ -117,7 +117,7 @@ namespace osu.Game.Rulesets.Difficulty
 
             cancellationToken.ThrowIfCancellationRequested();
             // ReSharper disable once PossiblyMistakenUseOfCancellationToken
-            preProcess(mods, cancellationToken);
+            preProcess(mods, modUsage, cancellationToken);
 
             var attribs = new List<TimedDifficultyAttributes>();
 
@@ -184,9 +184,11 @@ namespace osu.Game.Rulesets.Difficulty
         /// </summary>
         /// <param name="mods">The original list of <see cref="Mod"/>s.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
-        private void preProcess([NotNull] IEnumerable<Mod> mods, CancellationToken cancellationToken)
+        /// <param name="modUsage">The active plugin mod usage lease.</param>
+        private void preProcess([NotNull] IEnumerable<Mod> mods, PluginModRegistry.Usage modUsage, CancellationToken cancellationToken)
         {
             playableMods = mods.Select(m => m.DeepClone()).ToArray();
+            modUsage.AuthorizeMods(playableMods);
             Beatmap = WorkingBeatmap.GetPlayableBeatmap(ruleset, playableMods, cancellationToken);
         }
 

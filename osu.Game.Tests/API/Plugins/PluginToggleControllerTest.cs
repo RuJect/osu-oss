@@ -6,6 +6,8 @@ using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Framework.Testing;
 using osu.Game.API.Plugins;
+using osu.Game.API.BuiltInPlugins.GameplayMods;
+using osu.Game.Rulesets.Osu;
 using osu.Game.API.Services;
 using osu.Game.Events;
 
@@ -56,6 +58,20 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsFalse(settings.IsEnabled(manifest));
             ClassicAssert.IsNotNull(host.GetLoaded(manifest.Id));
             ClassicAssert.IsFalse(plugin.Unloaded);
+        }
+
+        [Test]
+        public void TestDisableRemovesModsEvenWhenPluginRequiresRestart()
+        {
+            var manifest = createManifest(canUnload: false);
+            host.Load(new PluginLoadResult(manifest, new GameplayModsPlugin(), null));
+            var ruleset = new OsuRuleset();
+            const string id = "plugin:test:bpm_limiter:1";
+            Assert.That(ruleset.CreateModFromAcronym(id), Is.Not.Null);
+            Assert.That(controller.SetEnabled(manifest, false), Is.EqualTo(PluginToggleResult.RestartRequired));
+            Assert.That(ruleset.CreateModFromAcronym(id), Is.Null);
+            Assert.That(controller.SetEnabled(manifest, true), Is.EqualTo(PluginToggleResult.Applied));
+            Assert.That(ruleset.CreateModFromAcronym(id), Is.Not.Null);
         }
 
         [Test]

@@ -13,6 +13,8 @@ using osu.Game.API.Services;
 using osu.Game.Beatmaps;
 using osu.Game.Events;
 using osu.Game.Online.Solo;
+using osu.Game.Online.API;
+using osu.Game.Online.Rooms;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Objects.Types;
@@ -171,6 +173,40 @@ namespace osu.Game.Tests.API.Plugins
             Assert.That(((BpmLimiterMod)decoded.ScoreInfo.Mods.Single()).MaximumStreamBpm.Value, Is.EqualTo(210));
             Assert.That(convert(this.stream(50), decoded.ScoreInfo.Mods).HitObjects.Select(h => h.StartTime),
                 Is.EqualTo(convert(this.stream(50), preset.Mods.ToArray()).HitObjects.Select(h => h.StartTime)));
+        }
+
+        [Test]
+        public void TestExistingConversionCanContinueAfterDisable()
+        {
+            var mod = createMod();
+            using var usage = PluginModRegistry.AcquireUsage(new[] { mod }, ruleset.ShortName);
+            var sessionMod = mod.DeepClone();
+            usage.AuthorizeMods(new[] { sessionMod });
+
+            host.Unload(entry);
+            Assert.That(entry.State, Is.EqualTo(PluginState.Unloading));
+            Assert.That(convert(stream(50), sessionMod).HitObjects, Has.Count.EqualTo(5));
+            Assert.Throws<InvalidOperationException>(() => convert(stream(50), mod));
+        }
+
+        [TestCase(59)]
+        [TestCase(361)]
+        [TestCase(182)]
+        public void TestReplayWithInvalidBpmSettingCannotBeSilentlyChanged(int bpm)
+        {
+            var configured = new APIMod { Acronym = identifier, Settings = { ["maximum_stream_bpm"] = bpm } };
+            var restored = configured.ToMod(ruleset, allowOutOfRange: true);
+            Assert.That(restored, Is.TypeOf<UnknownMod>());
+            Assert.That(new APIMod(restored), Is.EqualTo(configured));
+        }
+
+        [Test]
+        public void TestPlaylistCreationRejectsPluginMod()
+        {
+            var beatmap = stream(50);
+            var item = new PlaylistItem(beatmap.BeatmapInfo) { RequiredMods = new[] { new APIMod(createMod()) } };
+            var room = new Room { Playlist = new[] { item } };
+            Assert.Throws<InvalidOperationException>(() => new CreateRoomRequest(room));
         }
 
         private BpmLimiterMod createMod() => (BpmLimiterMod)ruleset.CreateModFromAcronym(identifier)!;

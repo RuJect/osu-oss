@@ -234,8 +234,11 @@ namespace osu.Game.Rulesets.UI
 
             foreach (var mod in Mods.OfType<IApplicableToDrawableHitObject>())
             {
-                foreach (var drawableHitObject in Playfield.AllHitObjects)
-                    mod.ApplyToDrawableHitObject(drawableHitObject);
+                PluginModRegistry.TryInvoke((Mod)mod, () =>
+                {
+                    foreach (var drawableHitObject in Playfield.AllHitObjects)
+                        mod.ApplyToDrawableHitObject(drawableHitObject);
+                });
             }
         }
 
@@ -386,10 +389,10 @@ namespace osu.Game.Rulesets.UI
                 return;
 
             foreach (var mod in mods.OfType<IApplicableToDrawableRuleset<TObject>>())
-                mod.ApplyToDrawableRuleset(this);
+                PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToDrawableRuleset(this));
 
             foreach (var mod in mods.OfType<IReadFromConfig>())
-                mod.ReadFromConfig(config);
+                PluginModRegistry.TryInvoke((Mod)mod, () => mod.ReadFromConfig(config));
         }
 
         #region IProvideCursor

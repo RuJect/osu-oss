@@ -21,6 +21,7 @@ using osu.Game.Replays;
 using osu.Game.Replays.Legacy;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
+using osu.Framework.Logging;
 using osu.Game.Rulesets.Replays;
 using osu.Game.Rulesets.Scoring;
 using osuTK;
@@ -117,9 +118,6 @@ namespace osu.Game.Scoring.Legacy
                 if (version >= 30000001)
                     compressedScoreInfo = sr.ReadByteArray();
 
-                if (compressedReplay?.Length > 0)
-                    readCompressedData(compressedReplay, reader => readLegacyReplay(score.Replay, reader));
-
                 if (compressedScoreInfo?.Length > 0)
                 {
                     readCompressedData(compressedScoreInfo, reader =>
@@ -131,7 +129,10 @@ namespace osu.Game.Scoring.Legacy
                         score.ScoreInfo.OnlineID = readScore.OnlineID;
                         score.ScoreInfo.Statistics = readScore.Statistics;
                         score.ScoreInfo.MaximumStatistics = readScore.MaximumStatistics;
-                        score.ScoreInfo.APIMods = readScore.Mods;
+                        if (readScore.Mods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)))
+                            score.ScoreInfo.APIMods = readScore.Mods;
+                        else
+                            score.ScoreInfo.Mods = readScore.Mods.Select(mod => mod.ToMod(currentRuleset)).ToArray();
                         score.ScoreInfo.ClientVersion = readScore.ClientVersion;
                         decodedRank = readScore.Rank;
                         if (readScore.UserID > 1)
@@ -144,6 +145,26 @@ namespace osu.Game.Scoring.Legacy
 
                         score.ScoreInfo.Pauses.AddRange(readScore.Pauses);
                     });
+                }
+
+                if (compressedReplay?.Length > 0)
+                {
+                    // A plugin conversion may change how legacy frames are interpreted. Keep the original
+                    // replay importable if the plugin is missing; playback will resolve and validate it again.
+                    if (score.ScoreInfo.APIMods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)))
+                    {
+                        try
+                        {
+                            var replayMods = score.ScoreInfo.Mods;
+                            if (replayMods.All(mod => mod is not UnknownMod))
+                                currentBeatmap = workingBeatmap.GetPlayableBeatmap(currentRuleset.RulesetInfo, replayMods);
+                        }
+                        catch (Exception e)
+                        {
+                            Logger.Log($"Plugin mod replay conversion unavailable: {e.Message}");
+                        }
+                    }
+                    readCompressedData(compressedReplay, reader => readLegacyReplay(score.Replay, reader));
                 }
             }
 

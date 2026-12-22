@@ -34,7 +34,10 @@ namespace osu.Game.API.Plugins
             if (enabled)
             {
                 if (loaded is { State: PluginState.Running })
+                {
+                    loaded.Context.Mods.Scope.Reactivate();
                     return PluginToggleResult.Applied;
+                }
 
                 if (!manifest.CanLoadAtRuntime)
                     return PluginToggleResult.RestartRequired;
@@ -58,7 +61,10 @@ namespace osu.Game.API.Plugins
             }
 
             if (!manifest.CanUnloadAtRuntime)
+            {
+                loaded.Context.Mods.Scope.Deactivate();
                 return PluginToggleResult.RestartRequired;
+            }
 
             host.Unload(loaded);
             return PluginToggleResult.Applied;

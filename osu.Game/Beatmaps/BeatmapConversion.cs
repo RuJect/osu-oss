@@ -109,6 +109,9 @@ namespace osu.Game.Beatmaps
                 PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToBeatmap(converted));
             }
 
+            if (modUsage.IsFaulted)
+                throw new InvalidOperationException("A required mod plugin failed during beatmap conversion.");
+
             return converted;
         }
     }

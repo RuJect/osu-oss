@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR;
@@ -19,6 +20,7 @@ using osu.Game.Online.Multiplayer.MatchTypes.RankedPlay;
 using osu.Game.Online.RankedPlay;
 using osu.Game.Online.Rooms;
 using osu.Game.Overlays.Notifications;
+using osu.Game.Rulesets.Mods;
 
 namespace osu.Game.Online.Multiplayer
 {
@@ -248,12 +250,15 @@ namespace osu.Game.Online.Multiplayer
 
         public override Task ChangeUserMods(IEnumerable<APIMod> newMods)
         {
+            var mods = newMods.ToArray();
+            if (mods.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)))
+                return Task.FromException(new InvalidOperationException("Plugin mods are local only."));
             if (!IsConnected.Value)
                 return Task.CompletedTask;
 
             Debug.Assert(connection != null);
 
-            return connection.InvokeAsync(nameof(IMultiplayerServer.ChangeUserMods), newMods);
+            return connection.InvokeAsync(nameof(IMultiplayerServer.ChangeUserMods), mods);
         }
 
         public override Task SendMatchRequest(MatchUserRequest request)
@@ -298,6 +303,8 @@ namespace osu.Game.Online.Multiplayer
 
         public override Task AddPlaylistItem(MultiplayerPlaylistItem item)
         {
+            if (item.RequiredMods.Concat(item.AllowedMods).Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)))
+                return Task.FromException(new InvalidOperationException("Plugin mods are local only."));
             if (!IsConnected.Value)
                 return Task.CompletedTask;
 
@@ -308,6 +315,8 @@ namespace osu.Game.Online.Multiplayer
 
         public override Task EditPlaylistItem(MultiplayerPlaylistItem item)
         {
+            if (item.RequiredMods.Concat(item.AllowedMods).Any(mod => PluginModRegistry.IsPluginIdentifier(mod.Acronym)))
+                return Task.FromException(new InvalidOperationException("Plugin mods are local only."));
             if (!IsConnected.Value)
                 return Task.CompletedTask;
 

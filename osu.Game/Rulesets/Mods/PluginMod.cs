@@ -10,6 +10,7 @@ namespace osu.Game.Rulesets.Mods
     public abstract class PluginMod : Mod
     {
         internal PluginModRegistry.Registration Registration { get; set; } = null!;
+        internal PluginModRegistry.Usage? UsagePermit { get; set; }
 
         [JsonIgnore]
         public string PluginId => Registration.Owner.PluginId;
@@ -33,6 +34,7 @@ namespace osu.Game.Rulesets.Mods
         {
             var mod = (PluginMod)Activator.CreateInstance(GetType())!;
             mod.Registration = Registration;
+            mod.UsagePermit = UsagePermit;
             return mod;
         }
     }

@@ -32,7 +32,7 @@ namespace osu.Game.Beatmaps
         public IBeatmap Beatmap { get; }
 
         /// <summary>
-        /// Run the ruleset's conversion even for objects that are already of the target type.
+        /// For the next conversion, run the ruleset's conversion even for objects that are already of the target type.
         /// Conversion mods that modify hitobjects can opt in when the ruleset's converter supports reconstructing them.
         /// </summary>
         public bool ConvertExistingHitObjects { get; set; }
@@ -61,7 +61,14 @@ namespace osu.Game.Beatmaps
             original.Breaks = new SortedList<BreakPeriod>(Comparer<BreakPeriod>.Default);
             original.Breaks.AddRange(Beatmap.Breaks);
 
-            return ConvertBeatmap(original, cancellationToken);
+            try
+            {
+                return ConvertBeatmap(original, cancellationToken);
+            }
+            finally
+            {
+                ConvertExistingHitObjects = false;
+            }
         }
 
         /// <summary>

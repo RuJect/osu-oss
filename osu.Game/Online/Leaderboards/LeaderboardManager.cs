@@ -117,6 +117,12 @@ namespace osu.Game.Online.Leaderboards
                         return;
                     }
 
+                    if (newCriteria.ExactMods?.Any(mod => PluginModRegistry.IsPluginIdentifier(mod.SerializationAcronym)) == true)
+                    {
+                        scores.Value = LeaderboardScores.Success([], 0, 0, null);
+                        return;
+                    }
+
                     IReadOnlyList<Mod>? requestMods = null;
 
                     if (newCriteria.ExactMods != null)
@@ -180,15 +186,15 @@ namespace osu.Game.Online.Leaderboards
                 if (!CurrentCriteria.ExactMods.Any())
                 {
                     // we need to filter out all scores that have any mods to get all local nomod scores
-                    newScores = newScores.Where(s => !s.Mods.Any());
+                    newScores = newScores.Where(s => s.APIMods.Length == 0);
                 }
                 else
                 {
                     // otherwise find all the scores that have all of the currently selected mods (similar to how web applies mod filters)
                     // we're creating and using a string HashSet representation of selected mods so that it can be translated into the DB query itself
-                    var selectedMods = CurrentCriteria.ExactMods.Select(m => m.Acronym).ToHashSet();
+                    var selectedMods = CurrentCriteria.ExactMods.Select(m => m.SerializationAcronym).ToHashSet();
 
-                    newScores = newScores.Where(s => selectedMods.SetEquals(s.Mods.Select(m => m.Acronym)));
+                    newScores = newScores.Where(s => selectedMods.SetEquals(s.APIMods.Select(m => m.Acronym)));
                 }
             }
 

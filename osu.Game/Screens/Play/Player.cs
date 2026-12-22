@@ -243,7 +243,7 @@ namespace osu.Game.Screens.Play
         /// Whether failing should be allowed.
         /// By default, this checks whether all selected mods allow failing.
         /// </summary>
-        protected virtual bool CheckModsAllowFailure() => GameplayState.Mods.OfType<IApplicableFailOverride>().All(m => m.PerformFail());
+        protected virtual bool CheckModsAllowFailure() => GameplayState.Mods.OfType<IApplicableFailOverride>().All(mod => PluginModRegistry.InvokeOrDefault((Mod)mod, mod.PerformFail, false));
 
         public readonly PlayerConfiguration Configuration;
 
@@ -336,7 +336,9 @@ namespace osu.Game.Screens.Play
 
             dependencies.CacheAs(ScoreProcessor);
 
-            HealthProcessor = gameplayMods.OfType<IApplicableHealthProcessor>().FirstOrDefault()?.CreateHealthProcessor(playableBeatmap.HitObjects[0].StartTime);
+            var healthMod = gameplayMods.OfType<IApplicableHealthProcessor>().FirstOrDefault();
+            if (healthMod != null)
+                HealthProcessor = PluginModRegistry.InvokeOrDefault((Mod)healthMod, () => healthMod.CreateHealthProcessor(playableBeatmap.HitObjects[0].StartTime), null);
             HealthProcessor ??= ruleset.CreateHealthProcessor(playableBeatmap.HitObjects[0].StartTime);
             HealthProcessor.ApplyBeatmap(playableBeatmap);
 
@@ -497,13 +499,13 @@ namespace osu.Game.Screens.Play
             ScoreProcessor.OnLoadComplete += _ =>
             {
                 foreach (var mod in gameplayMods.OfType<IApplicableToScoreProcessor>())
-                    mod.ApplyToScoreProcessor(ScoreProcessor);
+                    PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToScoreProcessor(ScoreProcessor));
             };
 
             HealthProcessor.OnLoadComplete += _ =>
             {
                 foreach (var mod in gameplayMods.OfType<IApplicableToHealthProcessor>())
-                    mod.ApplyToHealthProcessor(HealthProcessor);
+                    PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToHealthProcessor(HealthProcessor));
             };
 
             IsBreakTime.BindTo(breakTracker.IsBreakTime);
@@ -684,6 +686,9 @@ namespace osu.Game.Screens.Play
                 if (this.IsCurrentScreen())
                 {
                     ValidForResume = false;
+                    resultsDisplayDelegate?.Cancel();
+                    if (GameplayState != null)
+                        GameplayState.HasQuit = true;
                     pluginNotifications?.Post(new SimpleNotification { Text = "Gameplay ended because a required mod plugin failed." });
                     this.Exit();
                 }
@@ -914,6 +919,7 @@ namespace osu.Game.Screens.Play
                 }
 
                 gameplayMods = ruleset.CreateGameplayMods(playbackMods);
+                pluginModUsage.AuthorizeMods(gameplayMods);
                 if (gameplayMods.Any(mod => mod is UnknownMod))
                 {
                     Logger.Log("Gameplay was started with an unknown mod applied.", level: LogLevel.Important);
@@ -1509,16 +1515,28 @@ namespace osu.Game.Screens.Play
             storyboardReplacesBackground.Value = GameplayState.Storyboard.ReplacesBackground && GameplayState.Storyboard.HasDrawable;
 
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToPlayer>())
-                mod.ApplyToPlayer(this);
+            {
+                if (!PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToPlayer(this)))
+                    return;
+            }
 
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToBreakTime>())
-                mod.ApplyToBreakTime(breakTracker.IsBreakTime);
+            {
+                if (!PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToBreakTime(breakTracker.IsBreakTime)))
+                    return;
+            }
 
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToHUD>())
-                mod.ApplyToHUD(HUDOverlay);
+            {
+                if (!PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToHUD(HUDOverlay)))
+                    return;
+            }
 
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToTrack>())
-                mod.ApplyToTrack(GameplayClockContainer.AdjustmentsFromMods);
+            {
+                if (!PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToTrack(GameplayClockContainer.AdjustmentsFromMods)))
+                    return;
+            }
 
             updateGameplayState();
 

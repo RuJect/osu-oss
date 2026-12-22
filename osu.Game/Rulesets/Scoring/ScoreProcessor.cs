@@ -410,7 +410,7 @@ namespace osu.Game.Rulesets.Scoring
             ScoreRank newRank = RankFromScore(Accuracy.Value, ScoreResultCounts);
 
             foreach (var mod in Mods.Value.OfType<IApplicableToScoreProcessor>())
-                newRank = mod.AdjustRank(newRank, Accuracy.Value);
+                newRank = PluginModRegistry.InvokeOrDefault((Mod)mod, () => mod.AdjustRank(newRank, Accuracy.Value), newRank);
 
             rank.Value = newRank;
         }
