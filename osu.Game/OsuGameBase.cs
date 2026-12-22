@@ -316,7 +316,18 @@ namespace osu.Game
 
             foreach (string acronym in acronyms)
             {
-                var mod = available.FirstOrDefault(m => string.Equals(m.Acronym, acronym.Trim(), StringComparison.OrdinalIgnoreCase));
+                string identifier = acronym.Trim();
+                var mod = available.FirstOrDefault(m => string.Equals(m.SerializationAcronym, identifier, StringComparison.OrdinalIgnoreCase));
+                if (mod == null)
+                {
+                    var matches = available.Where(m => string.Equals(m.Acronym, identifier, StringComparison.OrdinalIgnoreCase)).ToArray();
+                    if (matches.Length > 1)
+                    {
+                        error = $"ambiguous mod '{acronym}', use its plugin identifier";
+                        return false;
+                    }
+                    mod = matches.SingleOrDefault();
+                }
 
                 if (mod == null)
                 {
@@ -806,6 +817,12 @@ namespace osu.Game
             dependencies.Cache(globalBindings);
 
             Ruleset.BindValueChanged(onRulesetChanged);
+            PluginModRegistry.Changed += onPluginModsChanged;
+            SelectedMods.BindDisabledChanged(disabled =>
+            {
+                if (!disabled && SelectedMods.Value.Any(mod => mod is PluginMod))
+                    Scheduler.AddOnce(removeInactivePluginMods);
+            });
             Beatmap.BindValueChanged(onBeatmapChanged);
 
             // a single user action (or external update) can touch this bindable more than once per frame
@@ -1132,6 +1149,7 @@ namespace osu.Game
                 foreach (ModType type in Enum.GetValues<ModType>())
                 {
                     dict[type] = instance.GetModsFor(type)
+                                         .Concat(PluginModRegistry.GetMods(instance.ShortName).Where(mod => mod.Type == type).Select(mod => mod.CreateInstance()))
                                          // Rulesets should never return null mods, but let's be defensive just in case.
                                          // ReSharper disable once ConditionIsAlwaysTrueOrFalse
                                          .Where(mod => mod != null)
@@ -1154,7 +1172,7 @@ namespace osu.Game
 
             var convertedMods = SelectedMods.Value.Select(mod =>
             {
-                var newMod = instance.CreateModFromAcronym(mod.Acronym);
+                var newMod = instance.CreateModFromAcronym(mod.SerializationAcronym);
                 newMod?.CopyCommonSettingsFrom(mod);
                 return newMod;
             }).Where(newMod => newMod != null).ToList();
@@ -1168,6 +1186,35 @@ namespace osu.Game
             SelectedMods.Value = convertedMods;
 
             void revertRulesetChange() => Ruleset.Value = r.OldValue?.Available == true ? r.OldValue : RulesetStore.AvailableRulesets.First();
+        }
+
+        private void onPluginModsChanged() => Scheduler.AddOnce(refreshPluginModCatalog);
+
+        private void refreshPluginModCatalog()
+        {
+            if (IsDisposed || Ruleset.Value?.Available != true)
+                return;
+
+            var pluginMods = PluginModRegistry.GetMods(Ruleset.Value.ShortName);
+            var previous = AvailableMods.Value.Values.SelectMany(mods => mods).OfType<PluginMod>();
+            if (previous.SequenceEqual(pluginMods))
+                return;
+
+            removeInactivePluginMods();
+            AvailableMods.Value = AvailableMods.Value.ToDictionary(pair => pair.Key,
+                pair => (IReadOnlyList<Mod>)pair.Value.Where(mod => mod is not PluginMod)
+                            .Concat(pluginMods.Where(mod => mod.Type == pair.Key).Select(mod => mod.CreateInstance())).ToArray());
+        }
+
+        private void removeInactivePluginMods()
+        {
+            if (SelectedMods.Disabled || Ruleset.Value?.Available != true)
+                return;
+
+            var pluginMods = PluginModRegistry.GetMods(Ruleset.Value.ShortName);
+            var validMods = SelectedMods.Value.Where(mod => mod is not PluginMod || pluginMods.Any(mod.HasSameDefinition)).ToArray();
+            if (validMods.Length != SelectedMods.Value.Count)
+                SelectedMods.Value = validMods;
         }
 
         private int allowableExceptions;
@@ -1194,6 +1241,7 @@ namespace osu.Game
 
         protected override void Dispose(bool isDisposing)
         {
+            PluginModRegistry.Changed -= onPluginModsChanged;
             base.Dispose(isDisposing);
 
             RulesetStore?.Dispose();

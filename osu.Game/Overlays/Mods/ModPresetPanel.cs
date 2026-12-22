@@ -17,6 +17,7 @@ using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Resources.Localisation.Web;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Overlays.Notifications;
 
 namespace osu.Game.Overlays.Mods
 {
@@ -33,6 +34,9 @@ namespace osu.Game.Overlays.Mods
 
         [Resolved]
         private Bindable<IReadOnlyList<Mod>> selectedMods { get; set; } = null!;
+
+        [Resolved(canBeNull: true)]
+        private INotificationOverlay? notifications { get; set; }
 
         private ModSettingChangeTracker? settingChangeTracker;
 
@@ -73,6 +77,7 @@ namespace osu.Game.Overlays.Mods
             base.LoadComplete();
 
             selectedMods.BindValueChanged(_ => selectedModsChanged(), true);
+            PluginModRegistry.Changed += onPluginModsChanged;
 
             Active.BindValueChanged(active =>
             {
@@ -100,6 +105,12 @@ namespace osu.Game.Overlays.Mods
             // the non-system mod should take precedence.
             // if this assumption is ever broken, this should be reconsidered.
             var presetMods = getPresetMods();
+            var missingPlugin = presetMods.OfType<UnknownMod>().FirstOrDefault(mod => PluginModRegistry.IsPluginIdentifier(mod.OriginalAcronym));
+            if (missingPlugin != null)
+            {
+                notifications?.Post(new SimpleNotification { Text = $"Cannot apply preset. Required plugin mod {missingPlugin.OriginalAcronym} is unavailable." });
+                return;
+            }
             var selectedSystemMods = selectedMods.Value.Where(mod => mod.Type == ModType.System &&
                                                                      !mod.IncompatibleMods.Any(t => presetMods.Any(t.IsInstanceOfType)));
 
@@ -111,6 +122,8 @@ namespace osu.Game.Overlays.Mods
         {
             selectedMods.Value = selectedMods.Value.Except(getPresetMods()).ToArray();
         }
+
+        private void onPluginModsChanged() => Scheduler.AddOnce(updateActiveState);
 
         private void selectedModsChanged()
         {
@@ -165,6 +178,7 @@ namespace osu.Game.Overlays.Mods
 
         protected override void Dispose(bool isDisposing)
         {
+            PluginModRegistry.Changed -= onPluginModsChanged;
             base.Dispose(isDisposing);
 
             settingChangeTracker?.Dispose();

@@ -41,13 +41,21 @@ namespace osu.Game.Overlays.Mods
             {
                 Debug.Assert(value.All(mod => mod.Mod.Type == ModType));
 
+                pendingSelectionOperations.Clear();
+                foreach (var mod in availableMods)
+                {
+                    mod.Active.ValueChanged -= onModStateChanged;
+                    mod.MatchingTextFilter.ValueChanged -= onModStateChanged;
+                    mod.ValidForSelection.ValueChanged -= onModStateChanged;
+                }
+
                 availableMods = value;
 
                 foreach (var mod in availableMods)
                 {
-                    mod.Active.BindValueChanged(_ => updateState());
-                    mod.MatchingTextFilter.BindValueChanged(_ => updateState());
-                    mod.ValidForSelection.BindValueChanged(_ => updateState());
+                    mod.Active.ValueChanged += onModStateChanged;
+                    mod.MatchingTextFilter.ValueChanged += onModStateChanged;
+                    mod.ValidForSelection.ValueChanged += onModStateChanged;
                 }
 
                 updateState();
@@ -158,9 +166,12 @@ namespace osu.Game.Overlays.Mods
             latestLoadTask = LoadComponentsAsync(panels, loaded =>
             {
                 ItemsFlow.ChildrenEnumerable = loaded;
+                ItemsFlow.RefreshFilter();
                 updateState();
             }, (cancellationTokenSource = new CancellationTokenSource()).Token);
         }
+
+        private void onModStateChanged(ValueChangedEvent<bool> _) => updateState();
 
         private void updateState()
         {
@@ -303,7 +314,9 @@ namespace osu.Game.Overlays.Mods
                 updateState();
             }
 
-            private void updateState()
+            private void onModStateChanged(ValueChangedEvent<bool> _) => updateState();
+
+        private void updateState()
             {
                 Nub.AccentColour = AccentColour;
                 Nub.GlowingAccentColour = AccentHoverColour;

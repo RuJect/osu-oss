@@ -107,7 +107,9 @@ namespace osu.Game.Overlays.Mods
 
         protected virtual bool UseGlobalModCatalog => true;
 
-        protected virtual bool MatchMod(Mod left, Mod right) => left.GetType() == right.GetType();
+        protected virtual bool MatchMod(Mod left, Mod right) => left is PluginMod || right is PluginMod
+            ? left.HasSameDefinition(right)
+            : left.GetType() == right.GetType();
 
         protected virtual Mod CreateLocalMod(Mod mod) => mod.DeepClone();
 
@@ -295,7 +297,7 @@ namespace osu.Game.Overlays.Mods
 
             // Search for an exact acronym or name match, or otherwise default to the first visible mod.
             ModState? matchingMod =
-                visibleMods.FirstOrDefault(m => m.Mod.Acronym.Equals(SearchTerm, StringComparison.OrdinalIgnoreCase) || m.Mod.Name.Equals(SearchTerm, StringComparison.OrdinalIgnoreCase))
+                visibleMods.FirstOrDefault(m => m.Mod.SerializationAcronym.Equals(SearchTerm, StringComparison.OrdinalIgnoreCase) || m.Mod.Acronym.Equals(SearchTerm, StringComparison.OrdinalIgnoreCase) || m.Mod.Name.Equals(SearchTerm, StringComparison.OrdinalIgnoreCase))
                 ?? visibleMods.FirstOrDefault();
             var preselectedMod = matchingMod;
 
@@ -382,6 +384,13 @@ namespace osu.Game.Overlays.Mods
 
         private void createLocalMods()
         {
+            var previousPluginMods = AllAvailableMods.Select(state => state.Mod).OfType<PluginMod>().ToArray();
+            foreach (var state in AllAvailableMods)
+            {
+                state.Active.ValueChanged -= onLocalModSelectionChanged;
+                state.MatchingTextFilter.ValueChanged -= onLocalModFilterChanged;
+            }
+
             var newLocalAvailableMods = new Dictionary<ModType, IReadOnlyList<ModState>>();
 
             foreach (var (modType, mods) in globalAvailableMods.Value)
@@ -392,8 +401,12 @@ namespace osu.Game.Overlays.Mods
 
                 foreach (var modState in modStates)
                 {
-                    modState.Active.Value = SelectedMods.Value.Any(selected => MatchMod(selected, modState.Mod));
-                    modState.Active.BindValueChanged(_ => updateFromInternalSelection());
+                    var matchingMod = SelectedMods.Value.FirstOrDefault(selected => MatchMod(selected, modState.Mod));
+                    if (matchingMod != null)
+                        modState.Mod.CopyFrom(matchingMod);
+                    modState.Active.Value = matchingMod != null;
+                    modState.Active.ValueChanged += onLocalModSelectionChanged;
+                    modState.MatchingTextFilter.ValueChanged += onLocalModFilterChanged;
                 }
 
                 newLocalAvailableMods[modType] = modStates;
@@ -404,6 +417,27 @@ namespace osu.Game.Overlays.Mods
 
             foreach (var column in columnFlow.Columns.OfType<ModColumn>())
                 column.AvailableMods = AvailableMods.Value.GetValueOrDefault(column.ModType, Array.Empty<ModState>());
+
+            if (!previousPluginMods.SequenceEqual(AllAvailableMods.Select(state => state.Mod).OfType<PluginMod>()))
+                Scheduler.AddOnce(refreshSelectionAfterCatalogChange);
+        }
+
+        private void onLocalModSelectionChanged(ValueChangedEvent<bool> _) => updateFromInternalSelection();
+
+        private void onLocalModFilterChanged(ValueChangedEvent<bool> _)
+        {
+            if (SearchTextBox.HasFocus)
+                Scheduler.AddOnce(preselectMod);
+        }
+
+        private void refreshSelectionAfterCatalogChange()
+        {
+            if (!SelectedMods.Disabled)
+                updateFromExternalSelection();
+            updateCustomisation();
+            ActiveMods.Value = ComputeActiveMods();
+            if (SearchTextBox.HasFocus)
+                preselectMod();
         }
 
         private void filterMods()

@@ -59,10 +59,11 @@ namespace osu.Game.Overlays.Mods
 
         private void updateIncompatibility()
         {
-            incompatible.Value = !allowIncompatible
-                                 && selectedMods.Value.Count > 0
+            incompatible.Value = selectedMods.Value.Count > 0
                                  && selectedMods.Value.All(selected => !selected.HasSameDefinition(Mod))
-                                 && !ModUtils.CheckCompatibleSet(selectedMods.Value.Append(Mod));
+                                 && (allowIncompatible
+                                     ? selectedMods.Value.Any(other => (Mod is PluginMod || other is PluginMod) && (Mod.IsIncompatibleWith(other) || other.IsIncompatibleWith(Mod)))
+                                     : !ModUtils.CheckCompatibleSet(selectedMods.Value.Append(Mod)));
         }
 
         protected override Colour4 BackgroundColour => incompatible.Value ? ColourProvider.Background6 : base.BackgroundColour;
@@ -76,7 +77,7 @@ namespace osu.Game.Overlays.Mods
 
         #region IHasCustomTooltip
 
-        public ITooltip<Mod> GetCustomTooltip() => allowIncompatible
+        public ITooltip<Mod> GetCustomTooltip() => allowIncompatible && Mod is not PluginMod && selectedMods.Value.All(mod => mod is not PluginMod)
             ? new ModButtonTooltip(overlayColourProvider)
             : new IncompatibilityDisplayingTooltip(overlayColourProvider);
 

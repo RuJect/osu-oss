@@ -7,6 +7,8 @@ namespace osu.Game.Overlays.Mods
 {
     public partial class ModSearchContainer : SearchContainer
     {
+        internal void RefreshFilter() => Filter();
+
         public new string SearchTerm
         {
             get => base.SearchTerm;

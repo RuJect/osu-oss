@@ -43,7 +43,8 @@ namespace osu.Game.Overlays.Mods
 
         protected override IReadOnlyList<Mod> ComputeNewModsFromSelection(IReadOnlyList<Mod> oldSelection, IReadOnlyList<Mod> newSelection)
         {
-            if (allowIncompatibleMods?.Value == true)
+            bool allowIncompatible = allowIncompatibleMods?.Value == true;
+            if (allowIncompatible && !newSelection.Any(mod => mod is PluginMod))
                 return newSelection.ToList();
 
             var addedMods = newSelection.Except(oldSelection);
@@ -56,7 +57,13 @@ namespace osu.Game.Overlays.Mods
             // so be conservative and just remove all mods that aren't compatible with any one added mod.
             foreach (var addedMod in addedMods)
             {
-                if (!ModUtils.CheckCompatibleSet(modsAfterRemoval.Append(addedMod), out var invalidMods))
+                if (allowIncompatible)
+                {
+                    modsAfterRemoval = modsAfterRemoval.Where(mod => ReferenceEquals(mod, addedMod) ||
+                        (mod is not PluginMod && addedMod is not PluginMod) || !(mod.IsIncompatibleWith(addedMod) || addedMod.IsIncompatibleWith(mod))).ToList();
+                    modsAfterRemoval = modsAfterRemoval.Except(new[] { addedMod });
+                }
+                else if (!ModUtils.CheckCompatibleSet(modsAfterRemoval.Append(addedMod), out var invalidMods))
                     modsAfterRemoval = modsAfterRemoval.Except(invalidMods);
 
                 modsAfterRemoval = modsAfterRemoval.Append(addedMod).ToList();

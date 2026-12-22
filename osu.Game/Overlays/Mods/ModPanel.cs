@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
+using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -9,6 +10,7 @@ using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Localisation;
 using osu.Game.Graphics;
+using osu.Game.Graphics.Sprites;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.UI;
 using osuTK;
@@ -24,6 +26,7 @@ namespace osu.Game.Overlays.Mods
         protected override float ExpandedSwitchWidth => 70;
 
         private readonly ModState modState;
+        private readonly OsuSpriteText? pluginLabel;
 
         public ModPanel(ModState modState)
         {
@@ -40,6 +43,29 @@ namespace osu.Game.Overlays.Mods
                 Shear = -OsuGame.SHEAR,
                 Scale = new Vector2(HEIGHT / ModSwitchSmall.DEFAULT_SIZE)
             };
+
+            if (Mod is PluginMod pluginMod)
+            {
+                const float label_height = 16;
+                Height = HEIGHT + label_height;
+                SwitchContainer.RelativeSizeAxes = Axes.None;
+                SwitchContainer.Height = HEIGHT;
+                SwitchContainer.Y = label_height;
+                MainContentContainer.RelativeSizeAxes = Axes.X;
+                MainContentContainer.Height = HEIGHT;
+                MainContentContainer.Y = label_height;
+                Content.Add(pluginLabel = new TruncatingSpriteText
+                {
+                    Text = $"osu!oss: {pluginMod.PluginId}",
+                    Font = OsuFont.Default.With(size: 12, weight: FontWeight.SemiBold),
+                    X = 8,
+                    Y = 2,
+                    RelativeSizeAxes = Axes.X,
+                    Width = 0.9f,
+                    Shear = -OsuGame.SHEAR,
+                    ShowTooltip = false,
+                });
+            }
         }
 
         public ModPanel(Mod mod)
@@ -51,6 +77,8 @@ namespace osu.Game.Overlays.Mods
         private void load(OsuColour colours)
         {
             AccentColour = colours.ForModType(Mod.Type);
+            if (pluginLabel != null)
+                pluginLabel.Colour = AccentColour;
         }
 
         protected override void LoadComplete()
@@ -98,7 +126,9 @@ namespace osu.Game.Overlays.Mods
             Mod.Name,
             Mod.Name.Replace(" ", string.Empty),
             Mod.Acronym,
-        };
+        }.Concat(Mod is PluginMod pluginMod
+            ? new LocalisableString[] { pluginMod.PluginId, pluginMod.SerializationAcronym }
+            : System.Array.Empty<LocalisableString>());
 
         public override bool MatchingFilter
         {

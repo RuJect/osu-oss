@@ -194,6 +194,7 @@ namespace osu.Game.Screens.Select
             base.LoadComplete();
 
             Ruleset.BindValueChanged(_ => rebuildButtons(), true);
+            PluginModRegistry.Changed += onPluginModsChanged;
 
             skinSource.SourceChanged += onSkinChanged;
             SelectedMods.BindValueChanged(mods =>
@@ -216,9 +217,11 @@ namespace osu.Game.Screens.Select
         private ISkinSource skinSource { get; set; } = null!;
 
         private void onSkinChanged() => Schedule(rebuildButtons);
+        private void onPluginModsChanged() => Scheduler.AddOnce(rebuildButtons);
 
         protected override void Dispose(bool isDisposing)
         {
+            PluginModRegistry.Changed -= onPluginModsChanged;
             modSettingChangeTracker?.Dispose();
             modSettingChangeTracker = null;
 
@@ -236,8 +239,11 @@ namespace osu.Game.Screens.Select
             if (Ruleset.Value == null)
                 return;
 
+            bool hasPluginMods = PluginModRegistry.GetMods(Ruleset.Value.ShortName).Any(IsValidMod);
+            moreModsButton.Text = hasPluginMods ? "More mods (including plugin mods)" : UserInterfaceStrings.MoreMods;
+
             var allMods = Ruleset.Value.CreateInstance().CreateAllMods()
-                                 .Where(m => m.Type != ModType.System && m.HasImplementation && IsValidMod(m))
+                                 .Where(m => m is not PluginMod && m.Type != ModType.System && m.HasImplementation && IsValidMod(m))
                                  .ToList();
 
             Mod? find(string acronym) => allMods.FirstOrDefault(m => string.Equals(m.Acronym, acronym, StringComparison.OrdinalIgnoreCase));

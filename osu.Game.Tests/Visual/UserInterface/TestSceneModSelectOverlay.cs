@@ -18,6 +18,7 @@ using osu.Framework.Utils;
 using osu.Game.Beatmaps;
 using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterface;
+using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Mods;
 using osu.Game.Overlays.Settings;
@@ -108,6 +109,45 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddStep("create screen", () => LoadScreen(screen = new TestModSelectOverlayScreen { SelectedMods = { BindTarget = SelectedMods } }));
             AddUntilStep("wait until screen is loaded", () => screen.IsLoaded, () => Is.True);
             waitForColumnLoad();
+        }
+
+        private PluginModRegistry.Scope? pluginMods;
+
+        public override void TearDownSteps()
+        {
+            AddStep("remove plugin registrations", () => pluginMods?.Dispose());
+            base.TearDownSteps();
+        }
+
+        [Test]
+        public void TestPluginModCatalogRefresh()
+        {
+            createScreen();
+            AddStep("search for plugin mod", () => modSelectOverlay.SearchTerm = "Plugin Example");
+            AddStep("register plugin mod", () =>
+            {
+                pluginMods = new PluginModRegistry.Scope("selector_test");
+                pluginMods.BeginRegistration();
+                pluginMods.Register<TestPluginMod>("example", "osu", 1);
+                pluginMods.EndRegistration();
+                pluginMods.Publish();
+            });
+            AddUntilStep("plugin panel visible", () => modSelectOverlay.ChildrenOfType<ModPanel>().Any(panel => panel.Mod is TestPluginMod && panel.Visible));
+            AddAssert("plugin label visible", () => getPanelForMod(typeof(TestPluginMod)).ChildrenOfType<OsuSpriteText>().Any(text => text.Text.ToString() == "osu!oss: selector_test"));
+            AddStep("select plugin with keyboard", () => InputManager.Key(Key.Enter));
+            AddUntilStep("plugin mod selected", () => SelectedMods.Value.Any(mod => mod is TestPluginMod));
+            AddStep("unload plugin", () => pluginMods!.Dispose());
+            AddUntilStep("plugin panel removed", () => modSelectOverlay.ChildrenOfType<ModPanel>().All(panel => panel.Mod is not TestPluginMod));
+            AddAssert("plugin mod removed from selection", () => SelectedMods.Value.All(mod => mod is not TestPluginMod));
+        }
+
+        private class TestPluginMod : PluginMod, IApplicableAfterBeatmapConversion
+        {
+            public override string Name => "Plugin Example";
+            public override string Acronym => "PE";
+            public override LocalisableString Description => "Example plugin mod.";
+            public override ModType Type => ModType.Conversion;
+            public void ApplyToBeatmap(IBeatmap beatmap) { }
         }
 
         [Test]
