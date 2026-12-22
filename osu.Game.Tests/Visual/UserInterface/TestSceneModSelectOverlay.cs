@@ -123,17 +123,25 @@ namespace osu.Game.Tests.Visual.UserInterface
         public void TestPluginModCatalogRefresh()
         {
             createScreen();
-            AddStep("search for plugin mod", () => modSelectOverlay.SearchTerm = "Plugin Example");
+            AddStep("search for plugin mod", () => modSelectOverlay.SearchTerm = "Selector Test");
             AddStep("register plugin mod", () =>
             {
-                pluginMods = new PluginModRegistry.Scope("selector_test");
+                pluginMods = new PluginModRegistry.Scope("selector_test", "Selector Test");
                 pluginMods.BeginRegistration();
                 pluginMods.Register<TestPluginMod>("example", "osu", 1);
                 pluginMods.EndRegistration();
                 pluginMods.Publish();
             });
             AddUntilStep("plugin panel visible", () => modSelectOverlay.ChildrenOfType<ModPanel>().Any(panel => panel.Mod is TestPluginMod && panel.Visible));
-            AddAssert("plugin label visible", () => getPanelForMod(typeof(TestPluginMod)).ChildrenOfType<OsuSpriteText>().Any(text => text.Text.ToString() == "osu!oss: selector_test"));
+            AddAssert("plugin label visible", () => getPanelForMod(typeof(TestPluginMod)).ChildrenOfType<OsuSpriteText>().Any(text => text.Text.ToString() == "osu!oss: Selector Test"));
+            AddAssert("plugin panel retains standard height", () => getPanelForMod(typeof(TestPluginMod)).Height == ModSelectPanel.HEIGHT);
+            AddAssert("plugin legend crosses the upper border", () =>
+            {
+                var panel = getPanelForMod(typeof(TestPluginMod));
+                var legend = panel.ChildrenOfType<OsuSpriteText>().Single(text => text.Text.ToString() == "osu!oss: Selector Test").Parent!;
+                return legend.ScreenSpaceDrawQuad.TopLeft.Y < panel.ScreenSpaceDrawQuad.TopLeft.Y
+                       && legend.ScreenSpaceDrawQuad.BottomLeft.Y > panel.ScreenSpaceDrawQuad.TopLeft.Y;
+            });
             AddStep("select plugin with keyboard", () => InputManager.Key(Key.Enter));
             AddUntilStep("plugin mod selected", () => SelectedMods.Value.Any(mod => mod is TestPluginMod));
             AddStep("unload plugin", () => pluginMods!.Dispose());

@@ -314,9 +314,7 @@ namespace osu.Game.Overlays.Mods
                 updateState();
             }
 
-            private void onModStateChanged(ValueChangedEvent<bool> _) => updateState();
-
-        private void updateState()
+            private void updateState()
             {
                 Nub.AccentColour = AccentColour;
                 Nub.GlowingAccentColour = AccentHoverColour;

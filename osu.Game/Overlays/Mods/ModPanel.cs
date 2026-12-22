@@ -6,7 +6,9 @@ using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Colour;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Localisation;
 using osu.Game.Graphics;
@@ -27,6 +29,12 @@ namespace osu.Game.Overlays.Mods
 
         private readonly ModState modState;
         private readonly OsuSpriteText? pluginLabel;
+        private readonly Box? pluginLabelBackground;
+        private Colour4 pluginFrameColour;
+
+        protected override ColourInfo GetBorderColour(Colour4 background, Colour4 foreground) => pluginLabel != null
+            ? ColourInfo.SingleColour(pluginFrameColour)
+            : base.GetBorderColour(background, foreground);
 
         public ModPanel(ModState modState)
         {
@@ -46,24 +54,27 @@ namespace osu.Game.Overlays.Mods
 
             if (Mod is PluginMod pluginMod)
             {
-                const float label_height = 16;
-                Height = HEIGHT + label_height;
-                SwitchContainer.RelativeSizeAxes = Axes.None;
-                SwitchContainer.Height = HEIGHT;
-                SwitchContainer.Y = label_height;
-                MainContentContainer.RelativeSizeAxes = Axes.X;
-                MainContentContainer.Height = HEIGHT;
-                MainContentContainer.Y = label_height;
-                Content.Add(pluginLabel = new TruncatingSpriteText
+                // Place the legend across the top border, outside the panel's masked content.
+                // Its background matches the column behind the tile to leave a gap in the outline.
+                AddInternal(new Container
                 {
-                    Text = $"osu!oss: {pluginMod.PluginId}",
-                    Font = OsuFont.Default.With(size: 12, weight: FontWeight.SemiBold),
-                    X = 8,
-                    Y = 2,
-                    RelativeSizeAxes = Axes.X,
-                    Width = 0.9f,
-                    Shear = -OsuGame.SHEAR,
-                    ShowTooltip = false,
+                    AutoSizeAxes = Axes.Both,
+                    Origin = Anchor.CentreLeft,
+                    Position = new Vector2(10, -1),
+                    Depth = -1,
+                    Children = new Drawable[]
+                    {
+                        pluginLabelBackground = new Box { RelativeSizeAxes = Axes.Both },
+                        pluginLabel = new TruncatingSpriteText
+                        {
+                            Text = $"osu!oss: {pluginMod.PluginName}",
+                            Font = OsuFont.Default.With(size: 11, weight: FontWeight.SemiBold),
+                            Margin = new MarginPadding { Horizontal = 4 },
+                            MaxWidth = 240,
+                            Shear = -OsuGame.SHEAR,
+                            Shadow = false,
+                        },
+                    },
                 });
             }
         }
@@ -78,7 +89,11 @@ namespace osu.Game.Overlays.Mods
         {
             AccentColour = colours.ForModType(Mod.Type);
             if (pluginLabel != null)
-                pluginLabel.Colour = AccentColour;
+            {
+                pluginFrameColour = colours.Blue1;
+                pluginLabel.Colour = pluginFrameColour;
+                pluginLabelBackground!.Colour = ColourProvider.Background4;
+            }
         }
 
         protected override void LoadComplete()
@@ -127,7 +142,7 @@ namespace osu.Game.Overlays.Mods
             Mod.Name.Replace(" ", string.Empty),
             Mod.Acronym,
         }.Concat(Mod is PluginMod pluginMod
-            ? new LocalisableString[] { pluginMod.PluginId, pluginMod.SerializationAcronym }
+            ? new LocalisableString[] { pluginMod.PluginName, pluginMod.PluginId, pluginMod.SerializationAcronym }
             : System.Array.Empty<LocalisableString>());
 
         public override bool MatchingFilter
