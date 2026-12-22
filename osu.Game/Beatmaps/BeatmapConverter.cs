@@ -31,6 +31,12 @@ namespace osu.Game.Beatmaps
 
         public IBeatmap Beatmap { get; }
 
+        /// <summary>
+        /// Run the ruleset's conversion even for objects that are already of the target type.
+        /// Conversion mods that modify hitobjects can opt in when the ruleset's converter supports reconstructing them.
+        /// </summary>
+        public bool ConvertExistingHitObjects { get; set; }
+
         protected BeatmapConverter(IBeatmap beatmap, Ruleset ruleset)
         {
             Beatmap = beatmap;
@@ -108,7 +114,7 @@ namespace osu.Game.Beatmaps
 
             foreach (var obj in hitObjects)
             {
-                if (obj is T tObj)
+                if (!ConvertExistingHitObjects && obj is T tObj)
                 {
                     result.Add(tObj);
                     continue;

@@ -93,6 +93,9 @@ namespace osu.Game.Scoring
                 return false;
             }
 
+            if (resultMod is PluginMod { AllowsUnrestrictedSettings: false })
+                allowOutOfRange = false;
+
             if (configuredMod.Settings.Count > 0)
             {
                 var unhandledSettings = new Dictionary<string, object>(configuredMod.Settings);

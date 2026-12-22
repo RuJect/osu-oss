@@ -52,10 +52,14 @@ namespace osu.Game.Beatmaps
             IBeatmap converted = converter.Convert(token);
 
             // Apply conversion mods to the result
-            foreach (var mod in mods.OfType<IApplicableAfterBeatmapConversion>())
+            var context = new BeatmapConversionContext(mods, token);
+            foreach (var mod in mods)
             {
                 token.ThrowIfCancellationRequested();
-                PluginModRegistry.Invoke((Mod)mod, () => mod.ApplyToBeatmap(converted));
+                if (mod is IApplicableAfterBeatmapConversionWithContext contextual)
+                    PluginModRegistry.Invoke(mod, () => contextual.ApplyToBeatmap(converted, context));
+                else if (mod is IApplicableAfterBeatmapConversion conversion)
+                    PluginModRegistry.Invoke(mod, () => conversion.ApplyToBeatmap(converted));
             }
 
             // Apply difficulty mods

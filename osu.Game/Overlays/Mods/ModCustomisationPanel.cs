@@ -205,7 +205,7 @@ namespace osu.Game.Overlays.Mods
             {
                 var settings = (mod is IModSettingsControls custom ? custom.CreateControls() : mod.CreateSettingsControls()).ToList();
 
-                if (AllowExactInput.Value)
+                if (AllowExactInput.Value && mod is not PluginMod { AllowsUnrestrictedSettings: false })
                 {
                     foreach (var control in settings.OfType<IUnrestrictedModSettingControl>())
                         control.AddExactInput(AllowExactInput);

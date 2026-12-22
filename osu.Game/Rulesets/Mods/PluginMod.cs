@@ -19,6 +19,10 @@ namespace osu.Game.Rulesets.Mods
 
         protected sealed override string DefinitionVariant => Registration.RuntimeIdentity;
 
+        /// <summary>Whether the player's unrestricted mod settings preference may override the declared setting ranges.</summary>
+        [JsonIgnore]
+        public virtual bool AllowsUnrestrictedSettings => true;
+
         public sealed override bool Ranked => false;
         public sealed override bool ValidForMultiplayer => false;
         public sealed override bool ValidForMultiplayerAsFreeMod => false;

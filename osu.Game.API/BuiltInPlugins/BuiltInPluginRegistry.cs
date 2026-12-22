@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using osu.Framework.Graphics.Sprites;
 using osu.Game.API.Plugins;
 using osu.Game.API.BuiltInPlugins.KeyOverlay;
+using osu.Game.API.BuiltInPlugins.GameplayMods;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
 
 namespace osu.Game.API.BuiltInPlugins
@@ -14,6 +15,16 @@ namespace osu.Game.API.BuiltInPlugins
     {
         public static IReadOnlyList<PluginRegistration> Create() => new[]
         {
+            Register<GameplayModsPlugin>(new PluginManifest
+            {
+                Id = "gameplay_mods",
+                Name = "Gameplay Mods",
+                Description = "Adds local gameplay modifiers, including BPM Limiter.",
+                Version = "1.0.0",
+                ApiVersion = PluginApi.VERSION,
+                EnabledByDefault = true,
+                CanUnloadAtRuntime = true,
+            }),
             Register<HighlightReelPlugin>(new PluginManifest
             {
                 Id = "highlight_reel",
