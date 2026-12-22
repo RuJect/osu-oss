@@ -77,7 +77,6 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.AreEqual(1500, config.Get<int>(HighlightReelSetting.ClipPadding));
             ClassicAssert.IsFalse(config.Get<bool>(HighlightReelSetting.AutoShow));
             ClassicAssert.IsFalse(config.Get<bool>(HighlightReelSetting.ShowFrame));
-            ClassicAssert.IsFalse(config.Get<bool>(HighlightReelSetting.ShowAmbientEffects));
             ClassicAssert.IsTrue(config.Get<bool>(HighlightReelSetting.ShowMomentLabels));
             ClassicAssert.AreEqual(1f, config.Get<float>(HighlightReelSetting.MapVolume));
             ClassicAssert.AreEqual(0f, config.Get<float>(HighlightReelSetting.AmbientVolume));
@@ -105,7 +104,7 @@ namespace osu.Game.Tests.API.Plugins
                     GC.Collect();
 
                     var toggles = view.ChildrenOfType<FormCheckBox>().ToArray();
-                    Assert.That(toggles.Length, Is.EqualTo(4));
+                    Assert.That(toggles.Length, Is.EqualTo(3));
                     toggles.Single(t => t.Caption.ToString() == "Automatically show after local play").Current.Value = true;
                     toggles.Single(t => t.Caption.ToString() == "Show highlight frame").Current.Value = true;
                     toggles.Single(t => t.Caption.ToString() == "Show moment labels").Current.Value = false;

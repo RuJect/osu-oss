@@ -29,7 +29,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private readonly float ambientVolume;
         private readonly double ambientFadeMs;
         private readonly bool showFrame;
-        private readonly bool showAmbientEffects;
         private readonly bool showMomentLabels;
 
         private double mapVolumeTarget;
@@ -77,7 +76,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             float ambientVolume,
             double ambientFadeMs,
             bool showFrame,
-            bool showAmbientEffects,
             bool showMomentLabels)
             : base((_, _) => createPlaybackScore(snapshot), createConfiguration())
         {
@@ -87,7 +85,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             this.ambientVolume = Math.Clamp(ambientVolume, 0, 1);
             this.ambientFadeMs = Math.Max(1, ambientFadeMs);
             this.showFrame = showFrame;
-            this.showAmbientEffects = showAmbientEffects;
             this.showMomentLabels = showMomentLabels;
 
             // ReplayPlayer enables the leaderboard for replay viewing; the highlight reel is a cinematic overlay.
@@ -135,7 +132,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 }
             }
 
-            overlay = new HighlightReelOverlay(clips, showFrame, showAmbientEffects, showMomentLabels, SkipClip, exitToResults);
+            overlay = new HighlightReelOverlay(clips, showFrame, showMomentLabels, SkipClip, exitToResults);
             AddInternal(overlay);
         }
 

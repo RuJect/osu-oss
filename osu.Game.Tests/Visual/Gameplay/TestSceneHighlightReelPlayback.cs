@@ -5,6 +5,9 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Screens;
+using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Shapes;
+using osu.Game.Graphics.Backgrounds;
 using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
 using osu.Game.Rulesets;
@@ -66,9 +69,22 @@ namespace osu.Game.Tests.Visual.Gameplay
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                     new HighlightClip(HighlightMomentType.Flow, 2000, 3000, 2500, 1, "Second"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, false, false, true) { Finished = () => finished++ });
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, true, true) { Finished = () => finished++ });
             });
             AddUntilStep("first clip visible", () => player.IsCurrentScreen() && player.Overlay != null);
+            AddAssert("ambient effects present", () => player.Overlay!.ChildrenOfType<TrianglesV2>().Any());
+            AddUntilStep("frame stays inside overlay", () =>
+            {
+                var overlay = player.Overlay!;
+                var bounds = overlay.ScreenSpaceDrawQuad.AABBFloat;
+                var frame = overlay.ChildrenOfType<Container>().Single(c => c.Name == "Highlight frame");
+                return frame.ChildrenOfType<Box>().Count() == 4 && frame.ChildrenOfType<Box>().All(edge =>
+                {
+                    var edgeBounds = edge.ScreenSpaceDrawQuad.AABBFloat;
+                    return edgeBounds.Left > bounds.Left && edgeBounds.Right < bounds.Right
+                           && edgeBounds.Top > bounds.Top && edgeBounds.Bottom < bounds.Bottom;
+                });
+            });
             AddStep("skip clip", () => player.SkipClip());
             AddUntilStep("second clip", () => player.CurrentClipIndex == 1);
             AddUntilStep("reel completed", () => finished == 1);

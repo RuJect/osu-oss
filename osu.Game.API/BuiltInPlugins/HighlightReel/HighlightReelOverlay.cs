@@ -33,7 +33,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private readonly RoundedButton skipButton;
         private int clipIndex;
 
-        public HighlightReelOverlay(IReadOnlyList<HighlightClip> clips, bool showFrame, bool showAmbientEffects, bool showMomentLabels, Action skip, Action exit)
+        public HighlightReelOverlay(IReadOnlyList<HighlightClip> clips, bool showFrame, bool showMomentLabels, Action skip, Action exit)
         {
             this.clips = clips;
             RelativeSizeAxes = Axes.Both;
@@ -51,7 +51,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 AddInternal(new Container
                 {
                     RelativeSizeAxes = Axes.Both,
-                    Margin = new MarginPadding(12),
+                    Name = "Highlight frame",
+                    Padding = new MarginPadding(12),
                     Children = new Drawable[]
                     {
                         new Box { RelativeSizeAxes = Axes.X, Height = 2, Colour = colours.Highlight2 },
@@ -121,18 +122,15 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 caption.Hide();
             }
 
-            if (showAmbientEffects)
+            panel.Add(new TrianglesV2
             {
-                panel.Add(new TrianglesV2
-                {
-                    RelativeSizeAxes = Axes.Both,
-                    Depth = 1,
-                    Alpha = 0.15f,
-                    Colour = colours.Colour2,
-                    SpawnRatio = 0.4f,
-                    Velocity = 0.4f,
-                });
-            }
+                RelativeSizeAxes = Axes.Both,
+                Depth = 1,
+                Alpha = 0.15f,
+                Colour = colours.Colour2,
+                SpawnRatio = 0.4f,
+                Velocity = 0.4f,
+            });
         }
 
         public void ShowClip(int index, HighlightClip clip)
