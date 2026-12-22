@@ -30,8 +30,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             Add(slider<int>("Maximum clip duration (s)", config, HighlightReelSetting.MaxClipDuration));
             Add(slider<int>("Clip padding (ms)", config, HighlightReelSetting.ClipPadding));
             Add(slider<int>("Transition duration (ms)", config, HighlightReelSetting.TransitionDuration));
-            Add(check("Show highlight frame", config, HighlightReelSetting.ShowFrame));
-            Add(check("Show moment labels", config, HighlightReelSetting.ShowMomentLabels));
             Add(slider<float>("Beatmap track volume", config, HighlightReelSetting.MapVolume));
             Add(slider<float>("Ambient volume", config, HighlightReelSetting.AmbientVolume));
             Add(slider<int>("Ambient fade duration (ms)", config, HighlightReelSetting.AmbientFadeDuration));

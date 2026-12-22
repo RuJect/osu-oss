@@ -8,6 +8,7 @@ using osu.Framework.Screens;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
 using osu.Game.Graphics.Backgrounds;
+using osu.Game.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
 using osu.Game.Rulesets;
@@ -85,7 +86,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 {
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0));
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddAssert("selected mods not applied", () => !player.GameplayState.Mods.OfType<ModDoubleTime>().Any());
@@ -105,7 +106,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 {
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0));
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddAssert("snapshot mods applied", () => player.GameplayState.Mods.OfType<ModDoubleTime>().Any());
@@ -126,10 +127,12 @@ namespace osu.Game.Tests.Visual.Gameplay
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                     new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 100, true, true) { Finished = () => finished++ });
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 100) { Finished = () => finished++ });
             });
             AddUntilStep("first clip visible", () => player.IsCurrentScreen() && player.Overlay != null);
             AddAssert("ambient effects present", () => player.Overlay!.ChildrenOfType<TrianglesV2>().Any());
+            AddAssert("moment labels visible", () => player.Overlay!.ChildrenOfType<TruncatingSpriteText>().Any(t => t.Text == "Perfect Chain")
+                                                  && player.Overlay!.ChildrenOfType<TruncatingSpriteText>().Any(t => t.Text == "First"));
             AddUntilStep("frame stays inside overlay", () =>
             {
                 var overlay = player.Overlay!;
@@ -162,7 +165,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                     new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 400, true, true));
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 400));
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddAssert("audio audible", () => player.MapVolume > 0.99);
@@ -191,7 +194,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                     new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0));
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddAssert("audio audible", () => player.MapVolume > 0.99);
@@ -222,7 +225,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                     new HighlightClip(HighlightMomentType.AimBurst, 50000, 51000, 50500, 1, "Second"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0));
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddStep("skip to distant clip", () => player.SkipClip());

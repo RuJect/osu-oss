@@ -35,7 +35,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
         internal float TransitionAlpha => transition.Alpha;
 
-        public HighlightReelOverlay(IReadOnlyList<HighlightClip> clips, bool showFrame, bool showMomentLabels, Action skip, Action exit)
+        public HighlightReelOverlay(IReadOnlyList<HighlightClip> clips, Action skip, Action exit)
         {
             this.clips = clips;
             RelativeSizeAxes = Axes.Both;
@@ -48,22 +48,19 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 Alpha = 1,
             });
 
-            if (showFrame)
+            AddInternal(new Container
             {
-                AddInternal(new Container
+                RelativeSizeAxes = Axes.Both,
+                Name = "Highlight frame",
+                Padding = new MarginPadding(12),
+                Children = new Drawable[]
                 {
-                    RelativeSizeAxes = Axes.Both,
-                    Name = "Highlight frame",
-                    Padding = new MarginPadding(12),
-                    Children = new Drawable[]
-                    {
-                        new Box { RelativeSizeAxes = Axes.X, Height = 2, Colour = colours.Highlight2 },
-                        new Box { Anchor = Anchor.BottomLeft, Origin = Anchor.BottomLeft, RelativeSizeAxes = Axes.X, Height = 2, Colour = colours.Highlight2 },
-                        new Box { RelativeSizeAxes = Axes.Y, Width = 2, Colour = colours.Highlight2 },
-                        new Box { Anchor = Anchor.TopRight, Origin = Anchor.TopRight, RelativeSizeAxes = Axes.Y, Width = 2, Colour = colours.Highlight2 },
-                    },
-                });
-            }
+                    new Box { RelativeSizeAxes = Axes.X, Height = 2, Colour = colours.Highlight2 },
+                    new Box { Anchor = Anchor.BottomLeft, Origin = Anchor.BottomLeft, RelativeSizeAxes = Axes.X, Height = 2, Colour = colours.Highlight2 },
+                    new Box { RelativeSizeAxes = Axes.Y, Width = 2, Colour = colours.Highlight2 },
+                    new Box { Anchor = Anchor.TopRight, Origin = Anchor.TopRight, RelativeSizeAxes = Axes.Y, Width = 2, Colour = colours.Highlight2 },
+                },
+            });
 
             AddInternal(panel = new Container
             {
@@ -117,12 +114,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                     },
                 },
             });
-
-            if (!showMomentLabels)
-            {
-                title.Hide();
-                caption.Hide();
-            }
 
             panel.Add(new TrianglesV2
             {

@@ -32,12 +32,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         [PluginConfigSection("Playback")]
         TransitionDuration,
 
-        [PluginConfigSection("Visuals")]
-        ShowFrame,
-
-        [PluginConfigSection("Visuals")]
-        ShowMomentLabels,
-
         [PluginConfigSection("Audio")]
         MapVolume,
 
@@ -54,8 +48,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         int MaxClipDuration,
         int ClipPadding,
         int TransitionDuration,
-        bool ShowFrame,
-        bool ShowMomentLabels,
         float MapVolume,
         float AmbientVolume,
         int AmbientFadeDuration);
@@ -70,8 +62,6 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             config.SetDefault(HighlightReelSetting.MaxClipDuration, 16, HighlightReelConstants.MIN_CLIP_SECONDS, HighlightReelConstants.MAX_CLIP_SECONDS);
             config.SetDefault(HighlightReelSetting.ClipPadding, 1500, 0, 5000);
             config.SetDefault(HighlightReelSetting.TransitionDuration, 400, 0, 1500);
-            config.SetDefault(HighlightReelSetting.ShowFrame, false);
-            config.SetDefault(HighlightReelSetting.ShowMomentLabels, true);
             config.SetDefault(HighlightReelSetting.MapVolume, 1f, 0f, 1f, 0.01f);
             config.SetDefault(HighlightReelSetting.AmbientVolume, 0f, 0f, 1f, 0.01f);
             config.SetDefault(HighlightReelSetting.AmbientFadeDuration, 600, 100, 3000);
