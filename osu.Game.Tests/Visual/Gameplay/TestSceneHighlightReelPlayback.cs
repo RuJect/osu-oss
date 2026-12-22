@@ -69,7 +69,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
                     new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
                 };
-                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, true, true) { Finished = () => finished++ });
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 100, true, true) { Finished = () => finished++ });
             });
             AddUntilStep("first clip visible", () => player.IsCurrentScreen() && player.Overlay != null);
             AddAssert("ambient effects present", () => player.Overlay!.ChildrenOfType<TrianglesV2>().Any());
@@ -89,6 +89,89 @@ namespace osu.Game.Tests.Visual.Gameplay
             AddUntilStep("second clip", () => player.CurrentClipIndex == 1);
             AddUntilStep("reel completed", () => finished == 1);
             AddUntilStep("reel exited", () => !player.IsCurrentScreen());
+        }
+
+        [Test]
+        public void TestTransitionFadesAudioAndVideo()
+        {
+            HighlightReelPlayer player = null!;
+
+            AddStep("create reel", () =>
+            {
+                var score = createReplay();
+                var snapshot = new HighlightReelSnapshot { Score = score, BeatmapLength = 10000 };
+                var clips = new[]
+                {
+                    new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
+                    new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
+                };
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 400, true, true));
+            });
+            AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
+            AddAssert("audio audible", () => player.MapVolume > 0.99);
+
+            AddStep("skip clip", () => player.SkipClip());
+            AddAssert("audio fades out from audible level", () => player.MapVolume > 0);
+            AddUntilStep("video fading out", () => player.Overlay!.TransitionAlpha > 0);
+            AddUntilStep("audio fading out", () => player.MapVolume < 0.5);
+
+            AddUntilStep("second clip playing", () => player.CurrentClipIndex == 1 && !player.IsTransitioning);
+            AddAssert("audio restored", () => player.MapVolume > 0.99);
+            AddAssert("video revealed", () => player.Overlay!.TransitionAlpha < 0.01);
+        }
+
+        [Test]
+        public void TestZeroTransitionDisablesFade()
+        {
+            HighlightReelPlayer player = null!;
+
+            AddStep("create reel without transitions", () =>
+            {
+                var score = createReplay();
+                var snapshot = new HighlightReelSnapshot { Score = score, BeatmapLength = 10000 };
+                var clips = new[]
+                {
+                    new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
+                    new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
+                };
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+            });
+            AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
+            AddAssert("audio audible", () => player.MapVolume > 0.99);
+
+            AddStep("skip clip", () =>
+            {
+                player.SkipClip();
+                Assert.That(player.MapVolume, Is.EqualTo(0).Within(0.001));
+                Assert.That(player.Overlay!.TransitionAlpha, Is.EqualTo(1).Within(0.001));
+                Assert.That(player.IsTransitioning, Is.True);
+            });
+            AddUntilStep("second clip playing", () => player.CurrentClipIndex == 1 && !player.IsTransitioning);
+            AddAssert("audio restored", () => player.MapVolume > 0.99);
+            AddAssert("video revealed", () => player.Overlay!.TransitionAlpha < 0.01);
+        }
+
+        [Test]
+        public void TestFarClipTransitionSkipsIntermediateReplayFrames()
+        {
+            HighlightReelPlayer player = null!;
+
+            AddStep("create reel with distant clips", () =>
+            {
+                var score = createReplay();
+                var snapshot = new HighlightReelSnapshot { Score = score, BeatmapLength = 60000 };
+                var clips = new[]
+                {
+                    new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
+                    new HighlightClip(HighlightMomentType.AimBurst, 50000, 51000, 50500, 1, "Second"),
+                };
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+            });
+            AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
+            AddStep("skip to distant clip", () => player.SkipClip());
+            AddWaitStep("allow seek frames", 5);
+            AddAssert("second clip playing", () => player.CurrentClipIndex == 1 && !player.IsTransitioning);
+            AddAssert("seeked directly to distant clip", () => player.PlaybackTime >= 50000 && player.PlaybackTime < 52000);
         }
 
         private Score createReplay(params Mod[] mods)

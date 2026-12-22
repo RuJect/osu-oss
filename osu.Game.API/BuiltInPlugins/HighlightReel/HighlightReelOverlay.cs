@@ -33,6 +33,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private readonly RoundedButton skipButton;
         private int clipIndex;
 
+        internal float TransitionAlpha => transition.Alpha;
+
         public HighlightReelOverlay(IReadOnlyList<HighlightClip> clips, bool showFrame, bool showMomentLabels, Action skip, Action exit)
         {
             this.clips = clips;
@@ -143,12 +145,31 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             SetProgress(0);
         }
 
-        public void ShowSeeking()
+        public void ShowFadingOut(double duration)
         {
-            transition.FadeTo(1, 120, Easing.OutQuint);
+            transition.ClearTransforms();
+
+            if (duration <= 0)
+            {
+                transition.Alpha = 1;
+                return;
+            }
+
+            transition.FadeTo(1, duration, Easing.OutQuint);
         }
 
-        public void RevealClip() => transition.FadeOut(180, Easing.OutQuint);
+        public void RevealClip(double duration)
+        {
+            transition.ClearTransforms();
+
+            if (duration <= 0)
+            {
+                transition.Alpha = 0;
+                return;
+            }
+
+            transition.FadeOut(duration, Easing.OutQuint);
+        }
 
         public void SetProgress(double value)
         {
@@ -160,7 +181,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         {
             SetProgress(1);
             skipButton.Enabled.Value = false;
-            transition.FadeTo(1, duration, Easing.OutQuint);
+            ShowFadingOut(duration);
         }
 
         protected override void Update()

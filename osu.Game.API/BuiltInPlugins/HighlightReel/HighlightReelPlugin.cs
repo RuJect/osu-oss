@@ -138,7 +138,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             var settings = new HighlightReelRuntimeSettings(
                 config.Get<int>(HighlightReelSetting.MaxClips), config.Get<int>(HighlightReelSetting.MinClipDuration),
                 config.Get<int>(HighlightReelSetting.MaxClipDuration), config.Get<int>(HighlightReelSetting.ClipPadding),
-                config.Get<bool>(HighlightReelSetting.ShowFrame),
+                config.Get<int>(HighlightReelSetting.TransitionDuration), config.Get<bool>(HighlightReelSetting.ShowFrame),
                 config.Get<bool>(HighlightReelSetting.ShowMomentLabels), config.Get<float>(HighlightReelSetting.MapVolume),
                 config.Get<float>(HighlightReelSetting.AmbientVolume), config.Get<int>(HighlightReelSetting.AmbientFadeDuration));
             var next = new HighlightReelSession(score, snapshot, settings, context.Logger);

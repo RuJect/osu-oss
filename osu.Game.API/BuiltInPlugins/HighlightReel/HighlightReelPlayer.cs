@@ -13,6 +13,7 @@ using osu.Framework.Logging;
 using osu.Game.Input.Bindings;
 using osu.Framework.Screens;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.UI;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play;
 
@@ -28,6 +29,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private readonly float mapVolume;
         private readonly float ambientVolume;
         private readonly double ambientFadeMs;
+        private readonly double transitionDurationMs;
         private readonly bool showFrame;
         private readonly bool showMomentLabels;
 
@@ -38,14 +40,14 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private AudioManager? audioManager;
         private int currentClipIndex;
         private bool hasStarted;
-        private bool seeking;
-        private bool transitioning;
         private bool firstUpdate;
+        private bool pendingSeek;
+        private PlaybackPhase phase = PlaybackPhase.Playing;
         private double phaseStartedAt;
-        private const double transition_duration = 120;
+        private bool finishingAfterFade;
+        private double fadeOutDuration;
+        private double mapVolumeAtFadeStart;
         private const double seek_timeout = 15000;
-        private bool finishing;
-        private double finishStartedAt;
         private bool exitScheduled;
         private bool cleanedUp;
         private bool finishedNotified;
@@ -69,12 +71,19 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
         public HighlightReelOverlay? Overlay => overlay;
 
+        internal bool IsTransitioning => !hasStarted || firstUpdate || pendingSeek || phase is not (PlaybackPhase.Playing or PlaybackPhase.Finished);
+
+        internal double MapVolume => mapVolumeBindable?.Value ?? 0;
+
+        internal double PlaybackTime => LoadedBeatmapSuccessfully ? GameplayClockContainer.CurrentTime : 0;
+
         public HighlightReelPlayer(
             HighlightReelSnapshot snapshot,
             IReadOnlyList<HighlightClip> clips,
             float mapVolume,
             float ambientVolume,
             double ambientFadeMs,
+            double transitionDurationMs,
             bool showFrame,
             bool showMomentLabels)
             : base((_, _) => createPlaybackScore(snapshot), createConfiguration())
@@ -84,6 +93,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             this.mapVolume = Math.Clamp(mapVolume, 0, 1);
             this.ambientVolume = Math.Clamp(ambientVolume, 0, 1);
             this.ambientFadeMs = Math.Max(1, ambientFadeMs);
+            this.transitionDurationMs = Math.Max(0, transitionDurationMs);
             this.showFrame = showFrame;
             this.showMomentLabels = showMomentLabels;
 
@@ -188,6 +198,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
             hasStarted = true;
             currentClipIndex = 0;
+            phase = PlaybackPhase.Playing;
             Beatmap.Value.Track.Stop();
             GameplayClockContainer.Reset();
             firstUpdate = true;
@@ -195,20 +206,35 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             startAmbient();
         }
 
-        private void seekClip()
+        protected override void Update()
+        {
+            base.Update();
+
+            if (!pendingSeek || !this.IsCurrentScreen() || !hasStarted || !LoadedBeatmapSuccessfully || clips.Count == 0)
+                return;
+
+            pendingSeek = false;
+            performSeek();
+        }
+
+        private void performSeek()
         {
             HighlightClip clip = clips[currentClipIndex];
             double startTime = Math.Clamp(clip.StartTime, 0, Math.Max(0, snapshot.BeatmapLength));
             GameplayClockContainer.Stop();
-            GameplayClockContainer.Seek(startTime);
-            seeking = true;
+
+            // Highlight clips jump arbitrary distances. Use a non-frame-stable seek so intermediate
+            // replay frames and hit objects are not processed while catching up.
+            SetGameplayStartTime(startTime);
+
+            phase = PlaybackPhase.Seeking;
             phaseStartedAt = Time.Current;
             overlay?.ShowClip(currentClipIndex, clip);
         }
 
         public void SkipClip()
         {
-            if (!this.IsCurrentScreen() || !hasStarted || firstUpdate || seeking || transitioning || finishing)
+            if (!this.IsCurrentScreen() || !hasStarted || firstUpdate || phase != PlaybackPhase.Playing)
                 return;
 
             advanceClip();
@@ -216,18 +242,75 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
         private void advanceClip()
         {
-            GameplayClockContainer.Stop();
-            phaseStartedAt = Time.Current;
-            if (currentClipIndex + 1 == clips.Count)
+            beginFadeOut(currentClipIndex + 1 == clips.Count, Time.Current);
+        }
+
+        private void beginFadeOut(bool finishing, double now)
+        {
+            finishingAfterFade = finishing;
+            phase = PlaybackPhase.FadingOut;
+            phaseStartedAt = now;
+            fadeOutDuration = finishing ? ambientFadeMs : transitionDurationMs;
+            mapVolumeAtFadeStart = mapVolumeBindable?.Value ?? mapVolumeTarget;
+
+            if (finishing)
+                overlay?.ShowFinishing(fadeOutDuration);
+            else
+                overlay?.ShowFadingOut(fadeOutDuration);
+
+            if (fadeOutDuration <= 0)
+                completeFadeOut(now);
+        }
+
+        private void completeFadeOut(double now)
+        {
+            if (mapVolumeBindable != null)
+                mapVolumeBindable.Value = 0;
+
+            if (LoadedBeatmapSuccessfully)
+                GameplayClockContainer.Stop();
+
+            if (finishingAfterFade)
             {
-                finishing = true;
-                finishStartedAt = Time.Current;
-                overlay?.ShowFinishing(ambientFadeMs);
+                phase = PlaybackPhase.Finished;
+
+                if (!exitScheduled)
+                {
+                    exitScheduled = true;
+                    Schedule(exitToResults);
+                }
+
                 return;
             }
 
-            transitioning = true;
-            overlay?.ShowSeeking();
+            currentClipIndex++;
+            pendingSeek = true;
+            phase = PlaybackPhase.Seeking;
+            phaseStartedAt = now;
+        }
+
+        private void beginReveal(double now)
+        {
+            phase = PlaybackPhase.FadeIn;
+            phaseStartedAt = now;
+
+            if (mapVolumeBindable != null)
+                mapVolumeBindable.Value = 0;
+
+            GameplayClockContainer.Start();
+
+            if (transitionDurationMs <= 0)
+            {
+                overlay?.RevealClip(0);
+
+                if (mapVolumeBindable != null)
+                    mapVolumeBindable.Value = mapVolumeTarget;
+
+                phase = PlaybackPhase.Playing;
+                return;
+            }
+
+            overlay?.RevealClip(transitionDurationMs);
         }
 
         private void startAmbient()
@@ -260,59 +343,104 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         {
             double now = Time.Current;
             double elapsed = Math.Max(0, Clock.ElapsedFrameTime);
-            var stableClock = DrawableRuleset.FrameStableClock;
+            IFrameStableClock stableClock = DrawableRuleset.FrameStableClock;
 
             if (firstUpdate)
             {
                 // The first stable-clock update must consume the initial gameplay time before seeking.
                 firstUpdate = false;
-                seekClip();
+                pendingSeek = true;
+                phase = PlaybackPhase.Seeking;
+                phaseStartedAt = now;
                 return;
             }
 
-            if (finishing)
+            switch (phase)
             {
-                updateAudio(elapsed, 0);
-                if (!exitScheduled && now - finishStartedAt >= ambientFadeMs)
+                case PlaybackPhase.Finished:
+                    return;
+
+                case PlaybackPhase.FadingOut:
+                    updateFadingOut(now, elapsed);
+                    return;
+
+                case PlaybackPhase.Seeking:
+                    updateSeeking(now, elapsed, stableClock);
+                    return;
+
+                case PlaybackPhase.FadeIn:
+                    updateFadeIn(now, elapsed, stableClock);
+                    return;
+
+                case PlaybackPhase.Playing:
+                    updatePlaying(elapsed, stableClock);
+                    return;
+            }
+        }
+
+        private void updateFadingOut(double now, double elapsed)
+        {
+            double progress = fadeOutDuration <= 0 ? 1 : Math.Clamp((now - phaseStartedAt) / fadeOutDuration, 0, 1);
+
+            if (mapVolumeBindable != null)
+                mapVolumeBindable.Value = mapVolumeAtFadeStart * (1 - progress);
+
+            updateAmbient(elapsed, 0);
+
+            if (progress >= 1)
+                completeFadeOut(now);
+        }
+
+        private void updateSeeking(double now, double elapsed, IFrameStableClock stableClock)
+        {
+            updateAmbient(elapsed, 0);
+
+            if (pendingSeek)
+                return;
+
+            if (!stableClock.IsCatchingUp.Value && !stableClock.WaitingOnFrames.Value
+                && Math.Abs(stableClock.CurrentTime - GameplayClockContainer.CurrentTime) < 20)
+            {
+                beginReveal(now);
+            }
+            else if (now - phaseStartedAt >= seek_timeout)
+            {
+                Logger.Log("Could not seek to highlight clip", level: LogLevel.Error);
+                phase = PlaybackPhase.Finished;
+
+                if (!exitScheduled)
                 {
                     exitScheduled = true;
                     Schedule(exitToResults);
                 }
-                return;
             }
+            else
+                GameplayClockContainer.Stop();
+        }
 
-            if (transitioning)
+        private void updateFadeIn(double now, double elapsed, IFrameStableClock stableClock)
+        {
+            double progress = transitionDurationMs <= 0 ? 1 : Math.Clamp((now - phaseStartedAt) / transitionDurationMs, 0, 1);
+
+            if (mapVolumeBindable != null)
+                mapVolumeBindable.Value = mapVolumeTarget * progress;
+
+            HighlightClip clip = clips[currentClipIndex];
+            double currentTime = stableClock.CurrentTime;
+            updateProgress(clip, currentTime);
+            updateAmbient(elapsed, ambientVolume * clipIntensity(clip));
+
+            if (progress >= 1)
             {
-                updateAudio(elapsed, 0);
-                if (now - phaseStartedAt >= transition_duration)
-                {
-                    transitioning = false;
-                    currentClipIndex++;
-                    seekClip();
-                }
-                return;
-            }
+                if (mapVolumeBindable != null)
+                    mapVolumeBindable.Value = mapVolumeTarget;
 
-            if (seeking)
-            {
-                updateAudio(elapsed, 0);
-                if (!stableClock.IsCatchingUp.Value && !stableClock.WaitingOnFrames.Value
-                    && Math.Abs(stableClock.CurrentTime - GameplayClockContainer.CurrentTime) < 20)
-                {
-                    seeking = false;
-                    GameplayClockContainer.Start();
-                    overlay?.RevealClip();
-                }
-                else if (now - phaseStartedAt >= seek_timeout)
-                {
-                    Logger.Log("Could not seek to highlight clip", level: LogLevel.Error);
-                    Schedule(exitToResults);
-                }
-                else
-                    GameplayClockContainer.Stop();
-                return;
+                phase = PlaybackPhase.Playing;
             }
+        }
 
+        private void updatePlaying(double elapsed, IFrameStableClock stableClock)
+        {
             HighlightClip clip = clips[currentClipIndex];
             double currentTime = stableClock.CurrentTime;
             if (currentTime >= clip.EndTime)
@@ -321,29 +449,30 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 return;
             }
 
-            double progress = Math.Clamp((currentTime - clip.StartTime) / Math.Max(0.001, clip.Duration), 0, 1);
-            overlay?.SetProgress(progress);
-            double clipIntensity = 0.75 + 0.25 * Math.Clamp(clip.Rank, 0, 1);
-            updateAudio(elapsed, ambientVolume * clipIntensity);
+            if (mapVolumeBindable != null)
+                mapVolumeBindable.Value = mapVolumeTarget;
+
+            updateProgress(clip, currentTime);
+            updateAmbient(elapsed, ambientVolume * clipIntensity(clip));
         }
 
-        private void updateAudio(double elapsedMs, double ambientTarget)
+        private static double clipIntensity(HighlightClip clip) => 0.75 + 0.25 * Math.Clamp(clip.Rank, 0, 1);
+
+        private void updateProgress(HighlightClip clip, double currentTime)
         {
+            double progress = Math.Clamp((currentTime - clip.StartTime) / Math.Max(0.001, clip.Duration), 0, 1);
+            overlay?.SetProgress(progress);
+        }
+
+        private void updateAmbient(double elapsedMs, double ambientTarget)
+        {
+            if (ambientTrack == null)
+                return;
+
             double fadeMs = Math.Max(1, ambientFadeMs);
             double fraction = Math.Clamp(elapsedMs / fadeMs, 0, 1);
-
-            if (mapVolumeBindable != null)
-            {
-                double target = finishing || transitioning || seeking ? 0 : mapVolumeTarget;
-                double step = Math.Max(mapVolumeTarget, 0.0001) * fraction;
-                mapVolumeBindable.Value = moveTowards(mapVolumeBindable.Value, target, step);
-            }
-
-            if (ambientTrack != null)
-            {
-                double step = Math.Max(ambientVolume, 0.0001) * fraction;
-                ambientTrack.Volume = moveTowards(ambientTrack.Volume, ambientTarget, step);
-            }
+            double step = Math.Max(ambientVolume, 0.0001) * fraction;
+            ambientTrack.Volume = moveTowards(ambientTrack.Volume, ambientTarget, step);
         }
 
         private static double moveTowards(double current, double target, double maxDelta)
@@ -394,7 +523,15 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
             ambientTrack?.Dispose();
             ambientTrack = null;
+        }
 
+        private enum PlaybackPhase
+        {
+            Playing,
+            FadingOut,
+            Seeking,
+            FadeIn,
+            Finished,
         }
     }
 }

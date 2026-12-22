@@ -75,6 +75,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.AreEqual(6, config.Get<int>(HighlightReelSetting.MinClipDuration));
             ClassicAssert.AreEqual(16, config.Get<int>(HighlightReelSetting.MaxClipDuration));
             ClassicAssert.AreEqual(1500, config.Get<int>(HighlightReelSetting.ClipPadding));
+            ClassicAssert.AreEqual(400, config.Get<int>(HighlightReelSetting.TransitionDuration));
             ClassicAssert.IsFalse(config.Get<bool>(HighlightReelSetting.AutoShow));
             ClassicAssert.IsFalse(config.Get<bool>(HighlightReelSetting.ShowFrame));
             ClassicAssert.IsTrue(config.Get<bool>(HighlightReelSetting.ShowMomentLabels));
@@ -109,7 +110,9 @@ namespace osu.Game.Tests.API.Plugins
                     toggles.Single(t => t.Caption.ToString() == "Show highlight frame").Current.Value = true;
                     toggles.Single(t => t.Caption.ToString() == "Show moment labels").Current.Value = false;
                     view.ChildrenOfType<FormSliderBar<int>>().Single(t => t.Caption.ToString() == "Maximum clips").Current.Value = 5;
+                    view.ChildrenOfType<FormSliderBar<int>>().Single(t => t.Caption.ToString() == "Transition duration (ms)").Current.Value = 250;
                     Assert.That(config.Get<int>(HighlightReelSetting.MaxClips), Is.EqualTo(5));
+                    Assert.That(config.Get<int>(HighlightReelSetting.TransitionDuration), Is.EqualTo(250));
                     Assert.That(config.Get<bool>(HighlightReelSetting.AutoShow), Is.True);
                     Assert.That(config.Get<bool>(HighlightReelSetting.ShowFrame), Is.True);
                     Assert.That(config.Get<bool>(HighlightReelSetting.ShowMomentLabels), Is.False);

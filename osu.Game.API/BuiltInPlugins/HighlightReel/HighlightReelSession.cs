@@ -229,7 +229,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 configurePlayback(data.WorkingBeatmap, data.Score.ScoreInfo, data.Mods);
                 played = true;
                 pushLoader(() => new HighlightReelPlayer(data, clips, settings.MapVolume, settings.AmbientVolume,
-                    settings.AmbientFadeDuration, settings.ShowFrame, settings.ShowMomentLabels));
+                    settings.AmbientFadeDuration, settings.TransitionDuration, settings.ShowFrame, settings.ShowMomentLabels));
             }
             catch (Exception e)
             {
