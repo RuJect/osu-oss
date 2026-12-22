@@ -231,7 +231,7 @@ namespace osu.Game.Screens.Play
         [Resolved(canBeNull: true)]
         private INotificationOverlay pluginNotifications { get; set; }
 
-        public bool LoadedBeatmapSuccessfully => DrawableRuleset?.Objects.Any() == true && pluginModUsage?.IsFaulted != true;
+        public bool LoadedBeatmapSuccessfully => DrawableRuleset?.Objects.Any() == true && LoadFailureReason == null;
 
         protected GameplayClockContainer GameplayClockContainer { get; private set; }
 
@@ -351,7 +351,15 @@ namespace osu.Game.Screens.Play
 
             AddInternal(screenSuspension = new ScreenSuspensionHandler(GameplayClockContainer));
 
-            Score = CreateScore(playableBeatmap);
+            try
+            {
+                Score = CreateScore(playableBeatmap);
+            }
+            catch (InvalidOperationException e) when (gameplayMods.Any(mod => mod is PluginMod))
+            {
+                loadFailureReason = e.Message;
+                return;
+            }
 
             // ensure the score is in a consistent state with the current player.
             Score.ScoreInfo.BeatmapInfo = Beatmap.Value.BeatmapInfo;
@@ -1343,7 +1351,7 @@ namespace osu.Game.Screens.Play
             if (PauseOverlay.State.Value == Visibility.Visible)
                 PauseOverlay.Hide();
 
-            bool restartOnFail = GameplayState.Mods.OfType<IApplicableFailOverride>().Any(m => m.RestartOnFail);
+            bool restartOnFail = GameplayState.Mods.OfType<IApplicableFailOverride>().Any(mod => PluginModRegistry.InvokeOrDefault((Mod)mod, () => mod.RestartOnFail, false));
             if (!restartOnFail)
                 failAnimationContainer.Start();
 

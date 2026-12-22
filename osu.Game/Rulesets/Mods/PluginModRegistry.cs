@@ -22,7 +22,7 @@ namespace osu.Game.Rulesets.Mods
                 return registrations.Where(r => r.Ruleset == ruleset).Select(r => r.Prototype).ToArray();
         }
 
-        public static bool IsPluginIdentifier(string identifier) => identifier.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase);
+        public static bool IsPluginIdentifier(string? identifier) => identifier?.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase) == true;
 
         internal static Usage AcquireUsage(IEnumerable<Mod> mods, string ruleset)
         {
@@ -36,7 +36,7 @@ namespace osu.Game.Rulesets.Mods
                         Registration? registration = pluginMod.Registration;
                         if (registration == null || registration.Ruleset != ruleset || registration.Owner.Failure != null ||
                             (!registrations.Contains(registration) && pluginMod.UsagePermit?.Contains(registration.Owner) != true))
-                            throw new InvalidOperationException($"Plugin mod {mod.Name} is no longer available for {ruleset}.");
+                            throw new InvalidOperationException($"Plugin mod {registration?.Identifier ?? mod.GetType().Name} is no longer available for {ruleset}.");
 
                         (owners ??= new HashSet<Scope>()).Add(registration.Owner);
                     }
@@ -45,7 +45,7 @@ namespace osu.Game.Rulesets.Mods
                 }
 
                 if (owners == null)
-                    return Usage.Empty;
+                    return Usage.EMPTY;
 
                 foreach (var owner in owners)
                     owner.Users++;
@@ -56,7 +56,7 @@ namespace osu.Game.Rulesets.Mods
 
         internal sealed class Usage : IDisposable
         {
-            public static readonly Usage Empty = new Usage(null);
+            public static readonly Usage EMPTY = new Usage(null);
 
             private HashSet<Scope>? owners;
 
@@ -74,7 +74,7 @@ namespace osu.Game.Rulesets.Mods
                     foreach (var mod in mods.OfType<PluginMod>())
                     {
                         if (mod.Registration == null || owners?.Contains(mod.Registration.Owner) != true)
-                            throw new InvalidOperationException($"No active usage for plugin mod {mod.SerializationAcronym}.");
+                            throw new InvalidOperationException($"No active usage for plugin mod {mod.Registration?.Identifier ?? mod.GetType().Name}.");
                         mod.UsagePermit = this;
                     }
                 }
@@ -86,7 +86,7 @@ namespace osu.Game.Rulesets.Mods
             {
                 get
                 {
-                    if (ReferenceEquals(this, Empty))
+                    if (ReferenceEquals(this, EMPTY))
                         return false;
 
                     lock (sync)
@@ -128,7 +128,7 @@ namespace osu.Game.Rulesets.Mods
         /// Invokes a mod hook outside beatmap conversion. Plugin faults invalidate the activation and
         /// the player observes the failed usage before continuing gameplay.
         /// </summary>
-        internal static bool TryInvoke(Mod mod, Action action)
+        public static bool TryInvoke(Mod mod, Action action)
         {
             if (mod is not PluginMod plugin)
             {
@@ -161,7 +161,8 @@ namespace osu.Game.Rulesets.Mods
             }
         }
 
-        internal static T InvokeOrDefault<T>(Mod mod, Func<T> action, T fallback)
+        /// <summary>Invokes a mod callback, returning the supplied fallback when a plugin is unavailable or fails.</summary>
+        public static T InvokeOrDefault<T>(Mod mod, Func<T> action, T fallback)
         {
             if (mod is not PluginMod)
                 return action();
@@ -235,10 +236,12 @@ namespace osu.Game.Rulesets.Mods
                 }
             }
             public string PluginId { get; }
+            public string PluginName { get; }
 
-            public Scope(string pluginId)
+            public Scope(string pluginId, string? pluginName = null)
             {
                 PluginId = pluginId;
+                PluginName = string.IsNullOrWhiteSpace(pluginName) ? pluginId : pluginName;
             }
 
             public void Register<T>(string modId, string ruleset, int replayVersion) where T : PluginMod, new()

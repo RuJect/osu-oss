@@ -73,7 +73,7 @@ namespace osu.Game.API.Plugins
             Logger = logger;
             ResultsActions = new ResultsActionService(services.Game?.ResultsActions ?? new ResultsActionRegistry(), manifest.Id, logger);
             Manifest = manifest;
-            Mods = new PluginModService(manifest.Id);
+            Mods = new PluginModService(manifest);
             Toolbar = toolbar;
             if (Toolbar == null && services.Game?.Toolbar is { } gameToolbar)
                 Toolbar = new ToolbarWidgetService(gameToolbar, manifest.Id);

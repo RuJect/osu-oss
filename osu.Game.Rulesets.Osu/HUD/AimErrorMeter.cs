@@ -271,7 +271,7 @@ namespace osu.Game.Rulesets.Osu.HUD
             var mods = processor.Mods.Value;
 
             foreach (var mod in mods.OfType<IApplicableToDifficulty>())
-                mod.ApplyToDifficulty(newDifficulty);
+                PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToDifficulty(newDifficulty));
 
             objectRadius = OsuHitObject.OBJECT_RADIUS * LegacyRulesetExtensions.CalculateScaleFromCircleSize(newDifficulty.CircleSize, true);
 

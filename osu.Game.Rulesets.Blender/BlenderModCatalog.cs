@@ -18,7 +18,7 @@ namespace osu.Game.Rulesets.Blender
     internal static class BlenderModCatalog
     {
         public static IReadOnlyList<Group> Create(IEnumerable<Ruleset> rulesets) =>
-            GroupMembers(rulesets.SelectMany(ruleset => ruleset.CreateAllMods()
+            GroupMembers(rulesets.SelectMany(ruleset => ruleset.CreateStockMods()
                                                               .Where(mod => mod is not PluginMod && mod.HasImplementation && mod.Type != ModType.System)
                                                               .DistinctBy(mod => mod.Acronym, StringComparer.OrdinalIgnoreCase)
                                                               .Select(mod => new Member(ruleset.RulesetInfo, mod))));

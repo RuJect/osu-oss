@@ -16,6 +16,7 @@ using osu.Game.Online.Solo;
 using osu.Game.Online.API;
 using osu.Game.Online.Rooms;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Objects.Types;
 using osu.Game.Rulesets.Osu;
@@ -63,12 +64,14 @@ namespace osu.Game.Tests.API.Plugins
             var mod = createMod();
             Assert.That(mod.Type, Is.EqualTo(ModType.Conversion));
             Assert.That(mod.Acronym, Is.EqualTo("BPM"));
+            Assert.That(mod.PluginName, Is.EqualTo("Gameplay Mods"));
             Assert.That(mod.MaximumStreamBpm.Value, Is.EqualTo(180));
             Assert.That(mod.MaximumStreamBpm.MinValue, Is.EqualTo(60));
             Assert.That(mod.MaximumStreamBpm.MaxValue, Is.EqualTo(360));
             Assert.That(mod.MaximumStreamBpm.Precision, Is.EqualTo(5));
             Assert.That(mod.Ranked, Is.False);
             Assert.That(new TaikoRuleset().CreateModFromAcronym(identifier), Is.Null);
+            Assert.That(BlenderModCatalog.Create(new[] { ruleset }).SelectMany(group => group.Members).All(member => member.Mod is not PluginMod), Is.True);
         }
 
         [TestCase(40, 3)]
@@ -111,6 +114,8 @@ namespace osu.Game.Tests.API.Plugins
                 },
             };
 
+            var sourceSlider = (Slider)beatmap.HitObjects[6];
+            Assert.That(sourceSlider.NodeSamples, Is.Empty);
             var retained = convert(beatmap, createMod()).HitObjects.Cast<OsuHitObject>().ToArray();
             Assert.That(retained.Select(h => h.StartTime), Is.EqualTo(new double[] { 1000, 1090, 1100, 1110, 1200 }));
             Assert.That(retained[1].NewCombo, Is.True);
@@ -120,6 +125,8 @@ namespace osu.Game.Tests.API.Plugins
             Assert.That(retained[4], Is.TypeOf<Slider>());
             Assert.That(retained[4].NestedHitObjects, Is.Not.Empty);
             Assert.That(beatmap.HitObjects[3].NewCombo, Is.False);
+            Assert.That(sourceSlider.NodeSamples, Is.Empty);
+            Assert.That(sourceSlider.NestedHitObjects, Is.Empty);
         }
 
         [Test]

@@ -108,7 +108,7 @@ namespace osu.Game.Rulesets.Mania.Beatmaps
             if (mods != null)
             {
                 foreach (var m in mods.OfType<IApplicableToBeatmapConverter>())
-                    m.ApplyToBeatmapConverter(converter);
+                    PluginModRegistry.TryInvoke((Mod)m, () => m.ApplyToBeatmapConverter(converter));
             }
 
             return converter.TotalColumns;

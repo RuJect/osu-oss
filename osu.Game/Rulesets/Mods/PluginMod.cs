@@ -15,6 +15,10 @@ namespace osu.Game.Rulesets.Mods
         [JsonIgnore]
         public string PluginId => Registration.Owner.PluginId;
 
+        /// <summary>The originating plugin's display name, independent of the serialized mod identifier.</summary>
+        [JsonIgnore]
+        public string PluginName => Registration.Owner.PluginName;
+
         [JsonIgnore]
         public sealed override string SerializationAcronym => Registration.Identifier;
 

@@ -60,7 +60,7 @@ namespace osu.Game.Rulesets.Osu.Replays
             double delta = endTime - startTime;
 
             foreach (var mod in timeAffectingMods)
-                delta /= mod.ApplyToRate(startTime);
+                delta /= PluginModRegistry.InvokeOrDefault((Mod)mod, () => mod.ApplyToRate(startTime), 1.0);
 
             return delta;
         }
@@ -68,7 +68,7 @@ namespace osu.Game.Rulesets.Osu.Replays
         protected double ApplyModsToRate(double time, double rate)
         {
             foreach (var mod in timeAffectingMods)
-                rate = mod.ApplyToRate(time, rate);
+                rate = PluginModRegistry.InvokeOrDefault((Mod)mod, () => mod.ApplyToRate(time, rate), rate);
             return rate;
         }
 

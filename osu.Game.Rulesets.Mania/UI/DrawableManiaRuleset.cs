@@ -83,7 +83,7 @@ namespace osu.Game.Rulesets.Mania.UI
             skinChanged();
 
             foreach (var mod in Mods.OfType<IApplicableToTrack>())
-                mod.ApplyToTrack(speedAdjustmentTrack);
+                PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToTrack(speedAdjustmentTrack));
 
             bool isForCurrentRuleset = Beatmap.BeatmapInfo.Ruleset.Equals(Ruleset.RulesetInfo);
 

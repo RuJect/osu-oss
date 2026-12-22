@@ -462,7 +462,7 @@ namespace osu.Game.Database
             var rank = scoreProcessor.RankFromScore(accuracy, statistics);
 
             foreach (var mod in mods.OfType<IApplicableToScoreProcessor>())
-                rank = mod.AdjustRank(rank, accuracy);
+                rank = PluginModRegistry.InvokeOrDefault((Mod)mod, () => mod.AdjustRank(rank, accuracy), rank);
 
             return rank;
         }

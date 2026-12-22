@@ -155,7 +155,7 @@ namespace osu.Game.Scoring.Legacy
                     {
                         try
                         {
-                            var replayMods = score.ScoreInfo.Mods;
+                            var replayMods = currentRuleset.ResolveLocalConfiguredMods(score.ScoreInfo.APIMods);
                             if (replayMods.All(mod => mod is not UnknownMod))
                                 currentBeatmap = workingBeatmap.GetPlayableBeatmap(currentRuleset.RulesetInfo, replayMods);
                         }

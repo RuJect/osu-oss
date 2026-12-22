@@ -401,7 +401,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Accuracy
         private ScoreRank getRank(ScoreRank rank)
         {
             foreach (var mod in score.Mods.OfType<IApplicableToScoreProcessor>())
-                rank = mod.AdjustRank(rank, score.Accuracy);
+                rank = PluginModRegistry.InvokeOrDefault((Mod)mod, () => mod.AdjustRank(rank, score.Accuracy), rank);
 
             return rank;
         }

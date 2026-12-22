@@ -13,6 +13,8 @@ using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.Plugins;
 using osu.Game.Database;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.Objects.Drawables;
+using osu.Game.Rulesets.UI;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Replays;
 using osu.Game.Scoring;
@@ -73,8 +75,10 @@ namespace osu.Game.Tests.Visual.Gameplay
             AddUntilStep("plugin unloaded", () => bootstrap!.Host!.GetLoaded(plugin_id) == null);
         }
 
-        [Test]
-        public void TestGameplayModFailureTerminatesPlayer()
+        [TestCase("player")]
+        [TestCase("drawable")]
+        [TestCase("update")]
+        public void TestGameplayModFailureTerminatesPlayer(string modId)
         {
             AddStep("load plugin with a failing gameplay mod", () =>
             {
@@ -92,25 +96,44 @@ namespace osu.Game.Tests.Visual.Gameplay
                         CanUnloadAtRuntime = true,
                     }),
                 });
-                Game.SelectedMods.Value = new[] { ruleset.CreateModFromAcronym("plugin:failing_mod:failure:1")! };
+                Game.SelectedMods.Value = new[] { ruleset.CreateModFromAcronym($"plugin:failing_mod:{modId}:1")! };
                 Game.ScreenStack.Push(new PluginModPlayerLoader(() => new TestPlayer(showResults: false)));
             });
             AddUntilStep("plugin entered error state", () => bootstrap!.Host!.GetLoaded("failing_mod")?.State == PluginState.Error);
             AddUntilStep("player exited", () => Game.ScreenStack.CurrentScreen is not Player and not PlayerLoader);
-            AddAssert("failed mod removed", () => new OsuRuleset().CreateModFromAcronym("plugin:failing_mod:failure:1") == null);
+            AddAssert("failed mod removed", () => new OsuRuleset().CreateModFromAcronym($"plugin:failing_mod:{modId}:1") == null);
         }
 
         private class FailingPlugin : PluginBase
         {
-            public override void Load(PluginContext context) => context.Mods.Register<FailingMod>("failure", "osu", 1);
+            public override void Load(PluginContext context)
+            {
+                context.Mods.Register<FailingPlayerMod>("player", "osu", 1);
+                context.Mods.Register<FailingDrawableMod>("drawable", "osu", 1);
+                context.Mods.Register<FailingUpdateMod>("update", "osu", 1);
+            }
         }
 
-        private class FailingMod : PluginMod, IApplicableToPlayer
+        private abstract class FailingMod : PluginMod
         {
             public override string Name => "Failing mod";
             public override string Acronym => "FM";
-            public override LocalisableString Description => "Throws when applied to a player.";
+            public override LocalisableString Description => "Throws during gameplay.";
+        }
+
+        private class FailingPlayerMod : FailingMod, IApplicableToPlayer
+        {
             public void ApplyToPlayer(Player player) => throw new InvalidOperationException("Plugin mod failure");
+        }
+
+        private class FailingDrawableMod : FailingMod, IApplicableToDrawableHitObject
+        {
+            public void ApplyToDrawableHitObject(DrawableHitObject drawable) => throw new InvalidOperationException("Plugin mod failure");
+        }
+
+        private class FailingUpdateMod : FailingMod, IUpdatableByPlayfield
+        {
+            public void Update(Playfield playfield) => throw new InvalidOperationException("Plugin mod failure");
         }
 
         private partial class PluginModPlayerLoader : PlayerLoader

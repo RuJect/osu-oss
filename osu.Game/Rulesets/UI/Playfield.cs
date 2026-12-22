@@ -274,7 +274,12 @@ namespace osu.Game.Rulesets.UI
                 foreach (Mod mod in mods)
                 {
                     if (mod is IUpdatableByPlayfield updatable)
-                        updatable.Update(this);
+                    {
+                        if (mod is PluginMod)
+                            PluginModRegistry.TryInvoke(mod, () => updatable.Update(this));
+                        else
+                            updatable.Update(this);
+                    }
                 }
             }
 
@@ -417,7 +422,7 @@ namespace osu.Game.Rulesets.UI
                         foreach (Mod mod in mods)
                         {
                             if (mod is IApplicableToDrawableHitObject applicable)
-                                applicable.ApplyToDrawableHitObject(dho);
+                                PluginModRegistry.TryInvoke(mod, () => applicable.ApplyToDrawableHitObject(dho));
                         }
                     }
                 }

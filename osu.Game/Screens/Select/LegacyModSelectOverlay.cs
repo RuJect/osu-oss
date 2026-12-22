@@ -242,7 +242,7 @@ namespace osu.Game.Screens.Select
             bool hasPluginMods = PluginModRegistry.GetMods(Ruleset.Value.ShortName).Any(IsValidMod);
             moreModsButton.Text = hasPluginMods ? "More mods (including plugin mods)" : UserInterfaceStrings.MoreMods;
 
-            var allMods = Ruleset.Value.CreateInstance().CreateAllMods()
+            var allMods = Ruleset.Value.CreateInstance().CreateStockMods()
                                  .Where(m => m is not PluginMod && m.Type != ModType.System && m.HasImplementation && IsValidMod(m))
                                  .ToList();
 

@@ -14,7 +14,12 @@ namespace osu.Game.Rulesets.Mods
     {
         public static Score CreateScoreFromReplayData(this ICreateReplayData mod, IBeatmap beatmap, IReadOnlyList<Mod> mods)
         {
-            var replayData = mod.CreateReplayData(beatmap, mods);
+            var replayData = mod is PluginMod pluginMod
+                ? PluginModRegistry.InvokeOrDefault<ModReplayData?>(pluginMod, () => mod.CreateReplayData(beatmap, mods), null)
+                : mod.CreateReplayData(beatmap, mods);
+
+            if (replayData == null)
+                throw new InvalidOperationException("The mod could not generate replay data.");
 
             return new Score
             {

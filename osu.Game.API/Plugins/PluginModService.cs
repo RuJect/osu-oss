@@ -10,9 +10,9 @@ namespace osu.Game.API.Plugins
     {
         internal PluginModRegistry.Scope Scope { get; }
 
-        internal PluginModService(string pluginId)
+        internal PluginModService(PluginManifest manifest)
         {
-            Scope = new PluginModRegistry.Scope(pluginId);
+            Scope = new PluginModRegistry.Scope(manifest.Id, manifest.Name);
         }
 
         /// <summary>Register a mod during <see cref="PluginBase.Load"/>. Increment the replay version for incompatible gameplay changes.</summary>

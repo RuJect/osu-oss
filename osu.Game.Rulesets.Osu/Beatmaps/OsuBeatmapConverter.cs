@@ -3,6 +3,7 @@
 
 using osuTK;
 using osu.Game.Beatmaps;
+using osu.Game.Audio;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Osu.Objects;
 using System.Collections.Generic;
@@ -39,7 +40,9 @@ namespace osu.Game.Rulesets.Osu.Beatmaps
                         StartTime = original.StartTime,
                         Samples = original.Samples,
                         Path = curveData.Path,
-                        NodeSamples = curveData.NodeSamples,
+                        NodeSamples = ConvertExistingHitObjects
+                            ? curveData.NodeSamples.Select(samples => (IList<HitSampleInfo>)samples.ToList()).ToList()
+                            : curveData.NodeSamples,
                         RepeatCount = curveData.RepeatCount,
                         Position = positionData?.Position ?? Vector2.Zero,
                         NewCombo = comboData?.NewCombo ?? false,

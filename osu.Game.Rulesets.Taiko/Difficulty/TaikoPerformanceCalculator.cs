@@ -4,7 +4,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using osu.Framework.Extensions.IEnumerableExtensions;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Difficulty.Utils;
@@ -48,7 +47,8 @@ namespace osu.Game.Rulesets.Taiko.Difficulty
 
             var difficulty = new BeatmapDifficulty(score.Beatmap!.Difficulty);
 
-            mods.OfType<IApplicableToDifficulty>().ForEach(m => m.ApplyToDifficulty(difficulty));
+            foreach (var mod in mods.OfType<IApplicableToDifficulty>())
+                PluginModRegistry.TryInvoke((Mod)mod, () => mod.ApplyToDifficulty(difficulty));
 
             HitWindows hitWindows = new TaikoHitWindows();
             hitWindows.SetDifficulty(difficulty.OverallDifficulty);
