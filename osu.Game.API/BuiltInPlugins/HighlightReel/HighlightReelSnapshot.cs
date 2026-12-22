@@ -7,7 +7,6 @@ using System.Linq;
 using System.Numerics;
 using osu.Framework.Logging;
 using osu.Game.Beatmaps;
-using osu.Game.Replays;
 using osu.Game.Replays.Legacy;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;

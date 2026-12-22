@@ -40,11 +40,11 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             int minimum = Type == HighlightMomentType.SpeedControl ? 8 : 5;
             var windows = new List<(HighlightMomentCandidate Candidate, double Strength)>();
             var baseline = new List<(double Time, double Strength)>();
-            var strengths = new double[hits.Count];
+            double[] strengths = new double[hits.Count];
             int start = 0;
             double sum = 0;
             double elapsed = 0;
-            var breaks = snapshot.HitEvents.Where(hit => hit.Result.BreaksCombo()).Select(hit => hit.Time).OrderBy(time => time).ToArray();
+            double[] breaks = snapshot.HitEvents.Where(hit => hit.Result.BreaksCombo()).Select(hit => hit.Time).OrderBy(time => time).ToArray();
             int nextBreak = 0;
 
             for (int i = 1; i < hits.Count; i++)

@@ -424,7 +424,7 @@ namespace osu.Game.Tests.API.Plugins
 
         private static int extractCount(string caption)
         {
-            var digits = new string(caption.SkipWhile(c => !char.IsDigit(c)).TakeWhile(char.IsDigit).ToArray());
+            string digits = new string(caption.SkipWhile(c => !char.IsDigit(c)).TakeWhile(char.IsDigit).ToArray());
             return int.Parse(digits);
         }
     }

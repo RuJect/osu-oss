@@ -20,16 +20,16 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
     {
         public const string RESOURCE_NAME = "highlight-reel-ambient";
 
-        private const int SAMPLE_RATE = 44100;
-        private const int CHANNELS = 2;
-        private const int BITS_PER_SAMPLE = 16;
-        private const double DURATION_SECONDS = 6.0;
+        private const int sample_rate = 44100;
+        private const int channels = 2;
+        private const int bits_per_sample = 16;
+        private const double duration_seconds = 6.0;
 
         public static byte[] Create()
         {
-            int frameCount = (int)(SAMPLE_RATE * DURATION_SECONDS);
-            int dataSize = frameCount * CHANNELS * sizeof(short);
-            var bytes = new byte[44 + dataSize];
+            int frameCount = (int)(sample_rate * duration_seconds);
+            int dataSize = frameCount * channels * sizeof(short);
+            byte[] bytes = new byte[44 + dataSize];
 
             using (var stream = new MemoryStream(bytes))
             using (var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true))
@@ -40,22 +40,22 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 writer.Write(Encoding.ASCII.GetBytes("fmt "));
                 writer.Write(16);
                 writer.Write((short)1);
-                writer.Write((short)CHANNELS);
-                writer.Write(SAMPLE_RATE);
-                writer.Write(SAMPLE_RATE * CHANNELS * BITS_PER_SAMPLE / 8);
-                writer.Write((short)(CHANNELS * BITS_PER_SAMPLE / 8));
-                writer.Write((short)BITS_PER_SAMPLE);
+                writer.Write((short)channels);
+                writer.Write(sample_rate);
+                writer.Write(sample_rate * channels * bits_per_sample / 8);
+                writer.Write((short)(channels * bits_per_sample / 8));
+                writer.Write((short)bits_per_sample);
                 writer.Write(Encoding.ASCII.GetBytes("data"));
                 writer.Write(dataSize);
 
                 // Every harmonic and modulation completes a whole number of cycles per loop, keeping the
                 // loop boundary click-free.
                 const int partials = 5;
-                var cycles = new double[partials];
+                double[] cycles = new double[partials];
                 double[] baseHz = { 110.00, 164.81, 220.00, 329.63, 55.00 };
 
                 for (int i = 0; i < partials; i++)
-                    cycles[i] = Math.Round(baseHz[i] * DURATION_SECONDS);
+                    cycles[i] = Math.Round(baseHz[i] * duration_seconds);
 
                 for (int frame = 0; frame < frameCount; frame++)
                 {
