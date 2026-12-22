@@ -14,6 +14,7 @@ Use the existing plugin surface wherever it fits. Extend it for genuinely reusab
 
 | Example | Placement and rationale |
 | --- | --- |
+| Gameplay Mods | Built-in plugin. Registers local gameplay modifiers through the shared mod API. BPM Limiter provides a configurable stream-density limit for osu!standard. |
 | Key Overlay | Built-in plugin. A self-contained display of local input using the shared input, HUD, and settings APIs. It has an independent lifecycle and leaves gameplay behavior intact. |
 | Gameplay camera and cursor effects | Good candidates for eventual extraction, given their size and distinct purpose. The current effects depend closely on gameplay and cursor implementation details. Keep them in their current subsystems while extraction would require extensive effect-specific API additions. Custom cursor trail registration is already available through the general plugin API. |
 | Allow incompatible mods, skin per ruleset | Core features. These are small, closely related to existing mod selection or skin management, and gain little from a separate plugin lifecycle. |

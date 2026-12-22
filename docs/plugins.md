@@ -41,7 +41,7 @@ For the C# example below, the DLL is the only entry point you need. Save this ma
   "id": "hello_world",
   "name": "Hello World",
   "version": "1.0.0",
-  "apiVersion": "1.5.0"
+  "apiVersion": "1.6.0"
 }
 ```
 
@@ -109,10 +109,40 @@ For a script-only package, set `permissions.js` to `true` and place the entry sc
 | `context.Toolbar` | Toolbar widget registration, positioning, and visibility. |
 | `context.CursorTrails` | Registration of custom cursor trail effects. |
 | `context.ResultsActions` | Scoped actions on score results screens. |
+| `context.Mods` | Registration of local gameplay mods during C# plugin loading. |
 | `context.Settings` | A factory for the plugin's settings view in the Plugin Manager. |
 | `context.Services` | Game and host references, music control, notifications, upstream settings, input state, server registry, and output logging. |
 
 The [`Services`](../osu.Game.API/Services/) and [`Plugins`](../osu.Game.API/Plugins/) namespaces contain the current implementation and method signatures. JavaScript has its own [scripting API](scripting.md). Access to game internals and Harmony patches is particularly sensitive to upstream changes.
+
+### Gameplay mods
+
+C# plugins can register ruleset-specific gameplay modifiers during `PluginBase.Load()` through `context.Mods`. Built-in and external plugins use the same registration API. Derive a mod from [`PluginMod`](../osu.Game/Rulesets/Mods/PluginMod.cs), give it a public parameterless constructor, and implement the existing applicable mod interfaces. Use `SettingSource` properties backed by bindables for configurable settings.
+
+```csharp
+using osu.Game.API.Plugins;
+
+public sealed class ExamplePlugin : PluginBase
+{
+    public override void Load(PluginContext context)
+    {
+        context.Mods.Register<ExampleMod>(
+            modId: "example",
+            ruleset: "osu",
+            replayVersion: 1);
+    }
+}
+```
+
+The `ruleset` argument is the ruleset's `ShortName`. The mod ID uses the same lowercase letter, digit and underscore format as plugin IDs. Registered definitions appear alongside stock mods in the modern selector after a successful load. Each plugin panel retains the standard height and has a coloured outline with the originating plugin display name in the top border. The manifest ID is used when the display name is absent. The legacy selector's **More mods** button opens the modern selector.
+
+The serialized identifier combines the plugin ID, mod ID and replay version, for example `plugin:example:example:1`. Display acronyms can overlap with stock mods or other plugins. Keep the serialized identity stable across compatible releases and increment `replayVersion` when a gameplay logic or setting change makes older replays incompatible. Presets, local scores and exported `.osr` replays retain the identifier and settings even when a required plugin is unavailable. Playback requires the matching registration and version.
+
+All registered mods are local and unranked. They are excluded from multiplayer, playlists, official score submission and spectator streaming. Register mods for each supported ruleset explicitly. A registration for a stock ruleset is excluded from Blender's automatically grouped mod catalog. Composite rulesets require their own explicit registration and conversion support.
+
+`IApplicableAfterBeatmapConversionWithContext` provides a `BeatmapConversionContext` with the active mods and cancellation token. Its hook runs after initial conversion and before combo processing, stacking and nested object generation. Use the same deterministic logic for gameplay, difficulty calculation and replay playback, and check cancellation when processing hitobjects. Mods which mutate already-converted hitobjects can implement `IApplicableToBeatmapConverter` and opt into `BeatmapConverter<T>.ConvertExistingHitObjects` when the target converter supports reconstructing typed objects. This prevents changes from leaking into the source beatmap. A mod with strict setting ranges can override `AllowsUnrestrictedSettings` to return `false`.
+
+Disabling a plugin immediately removes its mod registrations from the catalog. A plugin with runtime unloading enabled remains loaded while a gameplay or replay session or background mod calculation is using its registrations. The Plugin Manager shows a waiting status until this usage finishes. New sessions require a published registration. Fatal plugin failures invalidate affected sessions and trigger plugin cleanup. Keep mod constructors free of plugin activation side effects, and treat mod instances as independently configured objects created by the catalog. Custom rulesets invoking mod hooks outside the common conversion pipeline can use `PluginModRegistry.TryInvoke` or `InvokeOrDefault` to participate in the host’s fault handling.
 
 ### Plugin configuration and UI
 
