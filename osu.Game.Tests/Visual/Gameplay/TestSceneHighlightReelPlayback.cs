@@ -2,12 +2,16 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Screens;
+using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Osu.Mods;
+using osu.Game.Screens.Play;
 using osu.Game.Scoring;
 
 namespace osu.Game.Tests.Visual.Gameplay
@@ -27,6 +31,24 @@ namespace osu.Game.Tests.Visual.Gameplay
             AddAssert("judgements reconstructed", () => result!.HitEvents.Count > 0);
             AddAssert("source score untouched", () => score.ScoreInfo.HitEvents.Count == 0);
             AddUntilStep("analysis screen exited", () => !player.IsCurrentScreen());
+        }
+
+        [TestCase(true, 1.5)]
+        [TestCase(false, 0.75)]
+        public void TestAnalysisClockFollowsSpeedMods(bool doubleTime, double expectedRate)
+        {
+            HighlightReelAnalysisPlayer player = null!;
+            HighlightReelSnapshot? result = null;
+            AddStep("create rate-adjusted replay", () =>
+            {
+                Mod speedMod = doubleTime ? new OsuModDoubleTime() : new OsuModHalfTime();
+                var score = createReplay(speedMod);
+                LoadScreen(player = new HighlightReelAnalysisPlayer(score, snapshot => result = snapshot));
+            });
+            AddUntilStep("analysis clock has original playback rate", () => player.IsCurrentScreen()
+                && player.ChildrenOfType<GameplayClockContainer>().Any(clock => Math.Abs(clock.Rate - expectedRate) < 0.001));
+            AddUntilStep("analysis completed", () => result != null);
+            AddAssert("judgements reconstructed", () => result!.HitEvents.Count > 0);
         }
 
         [Test]
@@ -53,13 +75,13 @@ namespace osu.Game.Tests.Visual.Gameplay
             AddUntilStep("reel exited", () => !player.IsCurrentScreen());
         }
 
-        private Score createReplay()
+        private Score createReplay(params Mod[] mods)
         {
             var ruleset = new OsuRuleset();
             Beatmap.Value = CreateWorkingBeatmap(ruleset.RulesetInfo);
             Ruleset.Value = ruleset.RulesetInfo;
-            SelectedMods.Value = Array.Empty<Mod>();
-            return ruleset.GetAutoplayMod()!.CreateScoreFromReplayData(Beatmap.Value.GetPlayableBeatmap(ruleset.RulesetInfo, Array.Empty<Mod>()), Array.Empty<Mod>());
+            SelectedMods.Value = mods;
+            return ruleset.GetAutoplayMod()!.CreateScoreFromReplayData(Beatmap.Value.GetPlayableBeatmap(ruleset.RulesetInfo, mods), mods);
         }
     }
 }

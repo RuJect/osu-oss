@@ -167,10 +167,22 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private partial class AnalysisClockContainer : GameplayClockContainer
         {
             public AnalysisClockContainer(double gameplayStart)
-                : base(new AnalysisClock { CurrentTime = Math.Min(0, gameplayStart) }, applyOffsets: false, requireDecoupling: false)
+                : this(new AnalysisClock { CurrentTime = Math.Min(0, gameplayStart) }, gameplayStart)
+            {
+            }
+
+            private AnalysisClockContainer(AnalysisClock clock, double gameplayStart)
+                : base(clock, applyOffsets: false, requireDecoupling: false)
             {
                 GameplayStartTime = gameplayStart;
                 StartTime = Math.Min(0, gameplayStart);
+
+                // Some ruleset components use the clock rate itself, even during replay catch-up.
+                // Match the tempo and frequency adjustments of the original play.
+                AdjustmentsFromMods.AggregateFrequency.BindValueChanged(_ => updateRate(), true);
+                AdjustmentsFromMods.AggregateTempo.BindValueChanged(_ => updateRate(), true);
+
+                void updateRate() => clock.Rate = AdjustmentsFromMods.AggregateFrequency.Value * AdjustmentsFromMods.AggregateTempo.Value;
             }
         }
 
@@ -189,7 +201,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 Stop();
                 CurrentTime = 0;
             }
-            public void ResetSpeedAdjustments() => Rate = 1;
+            public void ResetSpeedAdjustments() { }
         }
     }
 }
