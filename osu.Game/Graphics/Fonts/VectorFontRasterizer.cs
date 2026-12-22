@@ -122,7 +122,7 @@ namespace osu.Game.Graphics.Fonts
 
             font.Size *= line_height / metricsHeight;
             float ascent = -font.Metrics.Ascent;
-            if (!float.IsFinite(ascent) || ascent <= 0 || ascent >= line_height)
+            if (!float.IsFinite(ascent) || ascent <= 0 || ascent > line_height)
                 throw new InvalidDataException("Invalid vector font ascent.");
 
             int baseline = (int)MathF.Round(ascent);

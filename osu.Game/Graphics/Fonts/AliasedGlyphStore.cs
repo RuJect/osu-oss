@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using osu.Framework.Graphics.Textures;
 using osu.Framework.IO.Stores;
+using osu.Framework.Text;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -25,18 +26,34 @@ namespace osu.Game.Graphics.Fonts
     {
         private readonly string originalName;
         private readonly string alias;
+        private readonly float verticalOffset;
 
         private readonly object loadLock = new object();
         private Task? loadTask;
 
-        public AliasedGlyphStore(ResourceStore<byte[]> store, string assetName, string alias)
+        public AliasedGlyphStore(ResourceStore<byte[]> store, string assetName, string alias, float verticalOffset = 0)
             : base(store, assetName)
         {
             originalName = base.FontName;
             this.alias = alias;
+            this.verticalOffset = verticalOffset;
         }
 
         string IGlyphStore.FontName => alias;
+
+        float? IGlyphStore.Baseline => base.Baseline + verticalOffset;
+
+        CharacterGlyph? IGlyphStore.Get(char character)
+        {
+            var glyph = base.Get(character);
+
+            if (glyph == null || verticalOffset == 0)
+                return glyph;
+
+            // Shift the baseline and the glyph together so descenders and bearings retain
+            // their position relative to the baseline.
+            return new CharacterGlyph(character, glyph.XOffset, glyph.YOffset + verticalOffset, glyph.XAdvance, glyph.Baseline + verticalOffset, this);
+        }
 
         /// <remarks>
         /// <see cref="GlyphStore.LoadFontAsync"/> is not safe to call concurrently: it uses a non-atomic

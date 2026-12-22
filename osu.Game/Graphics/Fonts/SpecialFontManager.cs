@@ -244,15 +244,14 @@ namespace osu.Game.Graphics.Fonts
             if (framework_font_cache != null)
                 framework_font_cache[definitionHash] = font;
 
-            // FontUsage.Size is the line box height. Convert this atlas's pixels to that unit
-            // without touching the common baseline, individual offsets or the page bitmap.
-            float scale = font.Common.LineHeight > 0 ? font.Common.LineHeight : default_font_scale;
-            var scaledStore = new FontStore(renderer, null, scale);
+            // Match the optical proportions of the stock interface without resampling the atlas.
+            var metrics = getInterfaceMetrics(font);
+            var scaledStore = new FontStore(renderer, null, metrics.Scale);
             fontStore.AddStore(scaledStore);
 
             try
             {
-                registerAliases(scaledStore, baseName, renderFamily);
+                registerAliases(scaledStore, baseName, renderFamily, metrics.VerticalOffset);
             }
             catch
             {
@@ -308,22 +307,45 @@ namespace osu.Game.Graphics.Fonts
             return null;
         }
 
-        private void registerAliases(FontStore store, string assetName, string id)
+        // Torus-Regular has a 56px capital H and an 84px baseline in its 100px line box.
+        // Match that cap height, then constrain the entire atlas to the line box.
+        // Partial fonts without a representative capital keep their authored metrics.
+        private static (float Scale, float VerticalOffset) getInterfaceMetrics(BitmapFont font)
         {
-            addAlias(store, assetName, id);
+            float lineHeight = font.Common.LineHeight > 0 ? font.Common.LineHeight : default_font_scale;
+
+            if (!font.Characters.TryGetValue('H', out var capital) || capital.Height <= 0 || capital.Width <= 0)
+                return (lineHeight, 0);
+
+            var visible = font.Characters.Values.Where(g => g.Width > 0 && g.Height > 0).ToArray();
+            float top = visible.Min(g => g.YOffset);
+            float bottom = visible.Max(g => g.YOffset + g.Height);
+
+            const float target_cap_height = 0.56f;
+            const float target_baseline = 0.84f;
+
+            // Limit enlargement of decorative faces with unusually short capitals.
+            float scale = Math.Max(Math.Max(lineHeight * 0.8f, capital.Height / target_cap_height), bottom - top);
+            float offset = Math.Clamp(target_baseline * scale - font.Common.Base, -top, Math.Max(-top, scale - bottom));
+            return (scale, offset);
+        }
+
+        private void registerAliases(FontStore store, string assetName, string id, float verticalOffset)
+        {
+            addAlias(store, assetName, id, verticalOffset);
 
             foreach (string weight in weights)
             {
-                addAlias(store, assetName, $"{id}-{weight}");
-                addAlias(store, assetName, $"{id}-{weight}Italic");
+                addAlias(store, assetName, $"{id}-{weight}", verticalOffset);
+                addAlias(store, assetName, $"{id}-{weight}Italic", verticalOffset);
             }
 
-            addAlias(store, assetName, $"{id}-Italic");
+            addAlias(store, assetName, $"{id}-Italic", verticalOffset);
         }
 
-        private void addAlias(FontStore store, string assetName, string alias)
+        private void addAlias(FontStore store, string assetName, string alias, float verticalOffset)
         {
-            var glyphs = new AliasedGlyphStore(resourceStore, assetName, alias);
+            var glyphs = new AliasedGlyphStore(resourceStore, assetName, alias, verticalOffset);
             store.AddTextureSource(glyphs);
 
             // The framework queues loads on registration. An early lookup would cache a miss.

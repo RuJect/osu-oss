@@ -264,6 +264,39 @@ namespace osu.Game.Tests.NonVisual
             Assert.That(changed.LineBaseHeight, Is.EqualTo(10.08f).Within(0.001f));
         }
 
+        [Test]
+        public void TestTallCustomCapitalsFitTheInterfaceLine()
+        {
+            using var storage = new TemporaryNativeStorage($"osu-font-optical-{Guid.NewGuid():N}");
+            var renderer = new DummyRenderer();
+            using var fontStore = new FontStore(renderer, null, 100);
+            EnableTextureCache(fontStore, storage);
+
+            const string atlas = """
+                                 info face="Tall Test" size=100 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=0,0 outline=0
+                                 common lineHeight=100 base=100 scaleW=64 scaleH=120 pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4
+                                 page id=0 file="Tall_0.png"
+                                 chars count=2
+                                 char id=72 x=0 y=0 width=32 height=100 xoffset=0 yoffset=0 xadvance=36 page=0 chnl=15
+                                 char id=103 x=32 y=0 width=32 height=120 xoffset=0 yoffset=-10 xadvance=36 page=0 chnl=15
+                                 """;
+            File.WriteAllText(storage.GetFullPath("Tall.fnt", true), atlas);
+            using (var image = new Image<Rgba32>(64, 120, new Rgba32(255, 255, 255, 255)))
+            using (var output = storage.CreateFileSafely("Tall_0.png"))
+                image.SaveAsPng(output);
+
+            var manager = new SpecialFontManager(storage, fontStore, renderer);
+            manager.Refresh();
+            var info = manager.Fonts.Single();
+            var builder = new TextBuilder(fontStore, new FontUsage(info.RenderFamily, 16));
+            builder.AddText("Hg");
+
+            Assert.That(builder.Characters[0].DrawRectangle.Height, Is.EqualTo(16 * 0.56f).Within(0.01f));
+            Assert.That(builder.Characters.All(g => g.DrawRectangle.Top >= 0 && g.DrawRectangle.Bottom <= 16.001f), Is.True);
+            Assert.That(builder.Bounds.Y, Is.EqualTo(16).Within(0.001f));
+            Assert.That(builder.LineBaseHeight, Is.EqualTo(16 * 0.84f).Within(0.01f));
+        }
+
         internal static void EnableTextureCache(FontStore fonts, Storage storage)
         {
             var cacheStorage = typeof(FontStore).GetField("cacheStorage", BindingFlags.NonPublic | BindingFlags.Instance)!;
