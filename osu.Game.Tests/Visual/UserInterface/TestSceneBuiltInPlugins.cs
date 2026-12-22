@@ -11,7 +11,6 @@ using osu.Framework.Platform;
 using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
-using osu.Game.Events;
 using osu.Game.IO;
 
 namespace osu.Game.Tests.Visual.UserInterface
@@ -58,10 +57,9 @@ namespace osu.Game.Tests.Visual.UserInterface
                 writeExternalPlugin("disabled_builtin");
                 writeExternalPlugin("external_test");
 
-                var events = new OsuEventBus();
-                events.Subscribe<PluginLoadingEvent>(e => loadOrder.Add(e.Manifest.Id));
+                Game.Events.Subscribe<PluginLoadingEvent>(e => loadOrder.Add(e.Manifest.Id));
 
-                bootstrap = new PluginBootstrap(Game, gameHost, events, discoverExternalPlugins, new[]
+                bootstrap = new PluginBootstrap(Game, gameHost, discoverExternalPlugins, new[]
                 {
                     BuiltInPluginRegistry.Register<RecordingPlugin>(manifest),
                     disabled,

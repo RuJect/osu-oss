@@ -17,7 +17,6 @@ using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.Scripting;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
-using osu.Game.Events;
 using osu.Game.Graphics.Cursor;
 using osu.Game.IO;
 using osu.Game.Online.Server;
@@ -42,7 +41,6 @@ namespace osu.Game.API.Plugins
 
         private readonly OsuGame game;
         private readonly GameHost host;
-        private readonly OsuEventBus events;
         private readonly bool discoverExternalPlugins;
         private readonly IReadOnlyList<PluginRegistration> builtInPlugins;
 
@@ -114,21 +112,20 @@ namespace osu.Game.API.Plugins
         /// <summary>Raised on the update thread when the plugin list or a plugin's state changes.</summary>
         public event Action? PluginsChanged;
 
-        public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events)
-            : this(game, host, events, true)
+        public PluginBootstrap(OsuGame game, GameHost host)
+            : this(game, host, true)
         {
         }
 
-        public PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events, bool discoverExternalPlugins)
-            : this(game, host, events, discoverExternalPlugins, BuiltInPluginRegistry.Create())
+        public PluginBootstrap(OsuGame game, GameHost host, bool discoverExternalPlugins)
+            : this(game, host, discoverExternalPlugins, BuiltInPluginRegistry.Create())
         {
         }
 
-        internal PluginBootstrap(OsuGame game, GameHost host, OsuEventBus events, bool discoverExternalPlugins, IReadOnlyList<PluginRegistration> builtInPlugins)
+        internal PluginBootstrap(OsuGame game, GameHost host, bool discoverExternalPlugins, IReadOnlyList<PluginRegistration> builtInPlugins)
         {
             this.game = game;
             this.host = host;
-            this.events = events;
             this.discoverExternalPlugins = discoverExternalPlugins;
             this.builtInPlugins = builtInPlugins;
 
@@ -173,7 +170,7 @@ namespace osu.Game.API.Plugins
                 scriptingEnabledBindable.BindValueChanged(_ => updateScriptingSettings());
                 allowClrAccessBindable.BindValueChanged(_ => updateScriptingSettings());
 
-                Host = new PluginHost(events, Services.CreatePluginServices, Services.CreatePluginLogger, createScriptHost, Services.CreatePluginConfigStorage);
+                Host = new PluginHost(game.Events, Services.CreatePluginServices, Services.CreatePluginLogger, createScriptHost, Services.CreatePluginConfigStorage);
 
                 Host.LoadedPluginsChanged += () => PluginsChanged?.Invoke();
 

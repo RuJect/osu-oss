@@ -62,8 +62,7 @@ namespace osu.Android
 
             if (!IntegrityModeActive && !ServerBootstrap.RequiresIntegrityMode(SpecialStorage.GetRoot(Storage)))
             {
-                Events.Scheduler = Host.UpdateThread.Scheduler;
-                scriptHost = new PluginBootstrap(this, Host, Events, discoverExternalPlugins: false);
+                scriptHost = new PluginBootstrap(this, Host, discoverExternalPlugins: false);
                 scripting = new ScriptingBootstrap(this, scriptHost);
                 pluginManager = new PluginManagerBootstrap(this, scriptHost);
             }

@@ -13,7 +13,6 @@ using osu.Framework.Logging;
 using osu.Framework.Platform;
 using osu.Game;
 using osu.Game.API.Commands;
-using osu.Game.API.Events;
 using osu.Game.API.Plugins;
 using osu.Game.API.Server;
 using osu.Game.API.UI.Commands;
@@ -273,10 +272,8 @@ namespace osu.Desktop
                     // Auth module: initialises APIRequest.Sign / HubClientConnector.Sign
                     // (token signing) using the selected mode (see AuthLoader).
                     using var authLoader = enableAuth ? new AuthLoader(authMode, host, game) : null;
-                    // Game event API: shared typed event bus consumed by the scripting subsystem and plugins.
-                    using OsuEventBootstrap? events = integrityMode ? null : new OsuEventBootstrap(host, game);
                     // C# plugin subsystem: loads plugins from osu-oss/plugins and hosts the built-in "system" plugin.
-                    using PluginBootstrap? plugins = events == null ? null : new PluginBootstrap(game, host, events.Bus);
+                    using PluginBootstrap? plugins = integrityMode ? null : new PluginBootstrap(game, host);
                     // JavaScript scripting subsystem: runs in the system plugin context and hosts the Ctrl+F4 console overlay.
                     using ScriptingBootstrap? scripting = plugins == null ? null : new ScriptingBootstrap(game, plugins);
                     // Plugin manager overlay, opened from the Special settings section.

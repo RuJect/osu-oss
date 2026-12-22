@@ -12,7 +12,6 @@ using osu.Game.API.BuiltInPlugins.KeyOverlay;
 using osu.Game.API.Plugins;
 using osu.Game.API.UI.Plugins;
 using osu.Game.API.UI.Plugins.Components;
-using osu.Game.Events;
 using osu.Game.Graphics.Sprites;
 
 namespace osu.Game.Tests.Visual.UserInterface
@@ -34,7 +33,7 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddStep("initialise plugins", () =>
             {
                 ((Bindable<bool>)gameHost.IsActive).Value = true;
-                bootstrap = new PluginBootstrap(Game, gameHost, new OsuEventBus(), false, BuiltInPluginRegistry.Create());
+                bootstrap = new PluginBootstrap(Game, gameHost, false, BuiltInPluginRegistry.Create());
                 pluginManager = new PluginManagerBootstrap(Game, bootstrap);
             });
             AddUntilStep("root input available", () => bootstrap!.Services!.InputManager.Value != null);

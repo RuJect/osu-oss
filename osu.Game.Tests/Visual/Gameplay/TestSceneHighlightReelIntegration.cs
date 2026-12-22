@@ -15,7 +15,6 @@ using osu.Game.API.BuiltInPlugins.HighlightReel;
 using osu.Game.API.Plugins;
 using osu.Game.Configuration;
 using osu.Game.Database;
-using osu.Game.Events;
 using osu.Game.IO.Archives;
 using osu.Game.Online.API;
 using osu.Game.Rulesets.Mods;
@@ -65,7 +64,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 using var archive = new ByteArrayArchiveReader(stream.ToArray(), "replay.osr");
                 importedScore = Game.ScoreManager.Import(score.ScoreInfo, archive)!.Value;
                 Game.LocalConfig.SetValue(OsuSetting.UseResultsV2, useResultsV2);
-                bootstrap = new PluginBootstrap(Game, host, new OsuEventBus(), false,
+                bootstrap = new PluginBootstrap(Game, host, false,
                     BuiltInPluginRegistry.Create().Where(r => r.Manifest.Id == HighlightReelConstants.PLUGIN_ID).ToArray());
                 var config = bootstrap.Host!.GetLoaded(HighlightReelConstants.PLUGIN_ID)!.Context.CreateConfig<HighlightReelSetting>();
                 config.SetValue(HighlightReelSetting.MaxClips, 1);
@@ -110,7 +109,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 Game.Ruleset.Value = new OsuRuleset().RulesetInfo;
                 Game.SelectedMods.Value = Array.Empty<Mod>();
                 Game.LocalConfig.SetValue(OsuSetting.UseResultsV2, true);
-                bootstrap = new PluginBootstrap(Game, host, Game.Events, false,
+                bootstrap = new PluginBootstrap(Game, host, false,
                     BuiltInPluginRegistry.Create().Where(r => r.Manifest.Id == HighlightReelConstants.PLUGIN_ID).ToArray());
                 var config = bootstrap.Host!.GetLoaded(HighlightReelConstants.PLUGIN_ID)!.Context.CreateConfig<HighlightReelSetting>();
                 config.SetValue(HighlightReelSetting.AutoShow, autoShow);

@@ -720,7 +720,7 @@ namespace osu.Game
             if (powerStatus != null)
                 dependencies.CacheAs(powerStatus);
 
-            dependencies.Cache(Events = new OsuEventBus());
+            dependencies.Cache(Events = new OsuEventBus { Scheduler = Host.UpdateThread?.Scheduler });
 
             BeatmapManager.Events = Events;
 
