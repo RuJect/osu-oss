@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
@@ -10,6 +11,7 @@ using osu.Game.API.BuiltInPlugins.HighlightReel;
 using osu.Game.API.Plugins;
 using osu.Game.API.Services;
 using osu.Game.Events;
+using osu.Game.Graphics.UserInterfaceV2;
 
 namespace osu.Game.Tests.API.Plugins
 {
@@ -89,6 +91,38 @@ namespace osu.Game.Tests.API.Plugins
 
             ClassicAssert.AreEqual(PluginState.Stopped, entry.State);
             ClassicAssert.IsFalse(entry.Context.Scheduler.HasPendingCallbacks);
+        }
+
+        [Test]
+        public void TestSettingsControlsPersistValuesAfterCollectionAndReopen()
+        {
+            using (var config = new PluginConfigManager<HighlightReelSetting>(storage, new PluginLogger("highlight_reel"), HighlightReelSettings.SetDefaults))
+            {
+                using (var view = new HighlightReelSettingsView(config))
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
+
+                    var toggles = view.ChildrenOfType<FormCheckBox>().ToArray();
+                    Assert.That(toggles.Length, Is.EqualTo(4));
+                    toggles.Single(t => t.Caption.ToString() == "Automatically show after local play").Current.Value = true;
+                    toggles.Single(t => t.Caption.ToString() == "Show highlight frame").Current.Value = true;
+                    toggles.Single(t => t.Caption.ToString() == "Show moment labels").Current.Value = false;
+                    view.ChildrenOfType<FormSliderBar<int>>().Single(t => t.Caption.ToString() == "Maximum clips").Current.Value = 5;
+                    Assert.That(config.Get<int>(HighlightReelSetting.MaxClips), Is.EqualTo(5));
+                    Assert.That(config.Get<bool>(HighlightReelSetting.AutoShow), Is.True);
+                    Assert.That(config.Get<bool>(HighlightReelSetting.ShowFrame), Is.True);
+                    Assert.That(config.Get<bool>(HighlightReelSetting.ShowMomentLabels), Is.False);
+                }
+                using var reopened = new HighlightReelSettingsView(config);
+                Assert.That(reopened.ChildrenOfType<FormCheckBox>().Single(t => t.Caption.ToString() == "Show highlight frame").Current.Value, Is.True);
+            }
+            using var reloaded = new PluginConfigManager<HighlightReelSetting>(storage, new PluginLogger("highlight_reel"), HighlightReelSettings.SetDefaults);
+            Assert.That(reloaded.Get<int>(HighlightReelSetting.MaxClips), Is.EqualTo(5));
+            Assert.That(reloaded.Get<bool>(HighlightReelSetting.AutoShow), Is.True);
+            Assert.That(reloaded.Get<bool>(HighlightReelSetting.ShowFrame), Is.True);
+            Assert.That(reloaded.Get<bool>(HighlightReelSetting.ShowMomentLabels), Is.False);
         }
 
         [Test]

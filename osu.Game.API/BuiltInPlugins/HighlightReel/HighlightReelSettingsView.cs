@@ -39,7 +39,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
         private SettingsItemV2 check(string caption, PluginConfigManager<HighlightReelSetting> config, HighlightReelSetting setting)
         {
-            Bindable<bool> bindable = config.GetBindable<bool>(setting).GetBoundCopy();
+            Bindable<bool> bindable = config.GetBindable<bool>(setting);
             bindings.Add(bindable);
 
             return new SettingsItemV2(new FormCheckBox
@@ -52,7 +52,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private SettingsItemV2 slider<T>(string caption, PluginConfigManager<HighlightReelSetting> config, HighlightReelSetting setting)
             where T : struct, INumber<T>, IMinMaxValue<T>
         {
-            Bindable<T> bindable = config.GetBindable<T>(setting).GetBoundCopy();
+            Bindable<T> bindable = config.GetBindable<T>(setting);
             bindings.Add(bindable);
 
             return new SettingsItemV2(new FormSliderBar<T>
