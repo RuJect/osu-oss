@@ -164,6 +164,59 @@ namespace osu.Game.Rulesets.Replays
             return inImportantSection && frameStart < time && time < frameEnd ? null : CurrentTime;
         }
 
+        public override double? SeekToTime(double time)
+        {
+            if (!HasFrames)
+            {
+                if (replay.HasReceivedAllFrames)
+                    return CurrentTime = time;
+
+                return null;
+            }
+
+            currentFrameIndex = findLastFrameAtOrBefore(time);
+
+            if (currentFrameIndex < 0)
+                return CurrentTime = time;
+
+            double frameStart = Frames[currentFrameIndex].Time;
+            double frameEnd = getFrameTime(currentFrameIndex + 1);
+
+            // Pause until more frames are arrived.
+            if (WaitingForFrame && frameStart < time)
+            {
+                CurrentTime = frameStart;
+                return null;
+            }
+
+            CurrentTime = Math.Clamp(time, frameStart, frameEnd);
+
+            // In an important section, a mid-frame time cannot be used and a null is returned instead.
+            return inImportantSection && frameStart < time && time < frameEnd ? null : CurrentTime;
+        }
+
+        private int findLastFrameAtOrBefore(double time)
+        {
+            int low = 0;
+            int high = Frames.Count - 1;
+            int result = -1;
+
+            while (low <= high)
+            {
+                int mid = low + ((high - low) / 2);
+
+                if (Frames[mid].Time <= time)
+                {
+                    result = mid;
+                    low = mid + 1;
+                }
+                else
+                    high = mid - 1;
+            }
+
+            return result;
+        }
+
         private double getFrameTime(int index)
         {
             if (index < 0)

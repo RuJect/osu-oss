@@ -231,18 +231,9 @@ namespace osu.Game.Rulesets.UI
             }
             else
             {
-                // when stability is disabled, we don't really care about accuracy.
-                // looping over the replay will allow it to catch up and feed out the required values
-                // for the current time.
-                while ((newTime = ReplayInputHandler.SetFrameFromTime(proposedTime)) != proposedTime)
-                {
-                    if (newTime == null)
-                    {
-                        // special case for when the replay actually can't arrive at the required time.
-                        // protects from potential endless loop.
-                        break;
-                    }
-                }
+                // when stability is disabled, we don't really care about intermediate frames.
+                // seek directly to the requested time instead of walking every frame in between.
+                newTime = ReplayInputHandler.SeekToTime(proposedTime);
             }
 
             if (newTime == null)

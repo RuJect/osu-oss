@@ -33,6 +33,23 @@ namespace osu.Game.Input.Handlers
         /// <returns>The usable time value. If null, we should not advance time as we do not have enough data.</returns>
         public abstract double? SetFrameFromTime(double time);
 
+        /// <summary>
+        /// Seek replay playback directly to a time, skipping intermediate frames.
+        /// Used for non-frame-stable seeks where intermediate playback is intentionally omitted.
+        /// </summary>
+        public virtual double? SeekToTime(double time)
+        {
+            double? newTime;
+
+            while ((newTime = SetFrameFromTime(time)) != time)
+            {
+                if (newTime == null)
+                    break;
+            }
+
+            return newTime;
+        }
+
         public override bool Initialize(GameHost host) => true;
 
         public class ReplayState<T> : IInput

@@ -96,6 +96,32 @@ namespace osu.Game.Tests.NonVisual
         }
 
         [Test]
+        public void TestSeekToTimeSkipsIntermediateFrames()
+        {
+            setReplayFrames();
+
+            ClassicAssert.AreEqual(7000, handler.SeekToTime(7000));
+            confirmCurrentFrame(6);
+            confirmNextFrame(7);
+
+            ClassicAssert.AreEqual(1200, handler.SeekToTime(1200));
+            confirmCurrentFrame(1);
+            confirmNextFrame(2);
+
+            ClassicAssert.AreEqual(-500, handler.SeekToTime(-500));
+            confirmCurrentFrame(null);
+            confirmNextFrame(0);
+
+            ClassicAssert.AreEqual(8200, handler.SeekToTime(8200));
+            confirmCurrentFrame(7);
+            confirmNextFrame(null);
+
+            ClassicAssert.IsNull(handler.SeekToTime(3500));
+            confirmCurrentFrame(3);
+            confirmNextFrame(4);
+        }
+
+        [Test]
         public void TestIntroTime()
         {
             setReplayFrames();
