@@ -72,7 +72,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
             var selected = new List<HighlightClip>();
 
-            foreach (HighlightClip clip in normalized.OrderByDescending(c => c.Rank).ThenBy(c => c.StartTime))
+            foreach (HighlightClip clip in normalized.OrderByDescending(c => snapshot.RulesetInfo.ShortName == "osu" && c.Type is HighlightMomentType.AimBurst or HighlightMomentType.EdgeChain or HighlightMomentType.SpeedControl or HighlightMomentType.AimSave)
+                         .ThenByDescending(c => c.Rank).ThenBy(c => c.StartTime))
             {
                 if (selected.Count >= maxClips)
                     break;

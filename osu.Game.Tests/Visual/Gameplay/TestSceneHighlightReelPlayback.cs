@@ -67,7 +67,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 var clips = new[]
                 {
                     new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
-                    new HighlightClip(HighlightMomentType.Flow, 2000, 3000, 2500, 1, "Second"),
+                    new HighlightClip(HighlightMomentType.AimBurst, 2000, 3000, 2500, 1, "Second"),
                 };
                 LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, true, true) { Finished = () => finished++ });
             });

@@ -15,6 +15,7 @@ using osu.Game.Rulesets;
 using osu.Game.Rulesets.Catch;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
+using osu.Game.Rulesets.Taiko;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
 using osu.Game.Tests.Beatmaps;
@@ -66,58 +67,17 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
-        public void TestFlowDetectsSustainedAccurateStreak()
+        public void TestPerfectChainIgnoresSlowUniformSequence()
         {
-            var hitEvents = new List<HitEventSample>();
-
-            for (int i = 0; i < 12; i++)
-                hitEvents.Add(hit(1000 + i * 400, HitResult.Great));
-
-            hitEvents.Add(hit(7000, HitResult.Miss));
-            hitEvents.Add(hit(7500, HitResult.Good));
-            hitEvents.Add(hit(8000, HitResult.Good));
-
-            var snapshot = createSnapshot(hitEvents: hitEvents);
-            var detector = new FlowDetector();
-            var moments = detector.Detect(snapshot);
-
-            ClassicAssert.IsTrue(detector.Supports(snapshot));
-            ClassicAssert.AreEqual(1, moments.Count);
-            ClassicAssert.AreEqual(1000, moments[0].StartTime);
-            ClassicAssert.AreEqual(1000 + 11 * 400, moments[0].EndTime);
+            var snapshot = createSnapshot(hitEvents: Enumerable.Range(0, 20).Select(i => hit(1000 + i * 500, HitResult.Great)));
+            Assert.That(new PerfectChainDetector().Detect(snapshot), Is.Empty);
         }
 
         [Test]
-        public void TestFlowDoesNotCombineShortInterruptedRuns()
+        public void TestPerfectChainIgnoresSimultaneousChord()
         {
-            var snapshot = createSnapshot(hitEvents: new[]
-            {
-                hit(1000, HitResult.Great), hit(1100, HitResult.Great),
-                hit(1200, HitResult.Great), hit(1300, HitResult.Great),
-                hit(1400, HitResult.Miss),
-                hit(6000, HitResult.Great), hit(6100, HitResult.Great),
-                hit(6200, HitResult.Great), hit(6300, HitResult.Great),
-            });
-
-            Assert.That(new FlowDetector().Detect(snapshot), Is.Empty);
-        }
-
-        [Test]
-        public void TestFlowRequiresMinimumSpan()
-        {
-            var snapshot = createSnapshot(hitEvents: new[]
-            {
-                hit(1000, HitResult.Great),
-                hit(1200, HitResult.Great),
-                hit(1400, HitResult.Great),
-                hit(1600, HitResult.Great),
-                hit(1800, HitResult.Great),
-                hit(2000, HitResult.Great),
-                hit(2200, HitResult.Great),
-                hit(2400, HitResult.Great),
-            });
-
-            ClassicAssert.IsEmpty(new FlowDetector().Detect(snapshot));
+            var snapshot = createSnapshot(hitEvents: Enumerable.Repeat(hit(1000, HitResult.Great), 8));
+            Assert.That(new PerfectChainDetector().Detect(snapshot), Is.Empty);
         }
 
         [Test]
@@ -161,7 +121,7 @@ namespace osu.Game.Tests.API.Plugins
         {
             var presses = new List<double> { 1000, 1200, 1400, 1600, 1800, 2000, 2200, 5000, 5100, 5200 };
 
-            var snapshot = createSnapshot(pressTimes: presses);
+            var snapshot = createSnapshot(ruleset: new TaikoRuleset(), pressTimes: presses);
             var detector = new CpsPeakDetector();
             var moments = detector.Detect(snapshot);
 
@@ -253,7 +213,7 @@ namespace osu.Game.Tests.API.Plugins
             var candidates = new[]
             {
                 new HighlightMomentCandidate(HighlightMomentType.CpsPeak, 10_000, 11_000, 10_500, 0.4, "first"),
-                new HighlightMomentCandidate(HighlightMomentType.Flow, 12_000, 14_000, 13_000, 0.9, "overlaps first"),
+                new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 12_000, 14_000, 13_000, 0.9, "overlaps first"),
                 new HighlightMomentCandidate(HighlightMomentType.PerfectChain, 30_000, 32_000, 31_000, 0.8, "second"),
                 new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 55_000, 59_000, 57_000, 0.7, "edge"),
             };
@@ -282,6 +242,20 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestPlannerPrioritisesVisualHighlights()
+        {
+            var snapshot = createSnapshot();
+            var candidates = new[]
+            {
+                new HighlightMomentCandidate(HighlightMomentType.CpsPeak, 10000, 12000, 11000, 1, "statistic"),
+                new HighlightMomentCandidate(HighlightMomentType.AimBurst, 10000, 12000, 11000, 0.6, "visual"),
+                new HighlightMomentCandidate(HighlightMomentType.PPSurge, 30000, 32000, 31000, 0.9, "fallback"),
+            };
+            var clips = HighlightClipPlanner.BuildClips(snapshot, candidates, 2, 6, 12, 1000);
+            Assert.That(clips.Select(clip => clip.Caption), Is.EqualTo(new[] { "visual", "fallback" }));
+        }
+
+        [Test]
         public void TestPlannerClampsDurationsAndRespectsMaxClips()
         {
             var snapshot = createSnapshot(beatmapLength: 30_000);
@@ -289,7 +263,7 @@ namespace osu.Game.Tests.API.Plugins
             {
                 new HighlightMomentCandidate(HighlightMomentType.CpsPeak, 2_000, 3_000, 2_500, 1.0, "short"),
                 new HighlightMomentCandidate(HighlightMomentType.PPSurge, 8_000, 20_000, 14_000, 0.9, "long"),
-                new HighlightMomentCandidate(HighlightMomentType.Flow, 24_000, 28_000, 26_000, 0.8, "outside"),
+                new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 24_000, 28_000, 26_000, 0.8, "outside"),
             };
 
             List<HighlightClip> clips = HighlightClipPlanner.BuildClips(snapshot, candidates, maxClips: 2, minDurationSeconds: 6, maxDurationSeconds: 12, paddingMs: 0);
@@ -309,7 +283,7 @@ namespace osu.Game.Tests.API.Plugins
             var snapshot = createSnapshot(beatmapLength: 60_000);
             var candidates = new[]
             {
-                new HighlightMomentCandidate(HighlightMomentType.Flow, 10_000, 16_000, 13_000, 1.0, "padded"),
+                new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 10_000, 16_000, 13_000, 1.0, "padded"),
             };
 
             List<HighlightClip> clips = HighlightClipPlanner.BuildClips(snapshot, candidates, maxClips: 1, minDurationSeconds: 6, maxDurationSeconds: 20, paddingMs: 1500);
@@ -326,7 +300,7 @@ namespace osu.Game.Tests.API.Plugins
             var candidates = new[]
             {
                 new HighlightMomentCandidate(HighlightMomentType.CpsPeak, 10_000, 15_000, 12_500, 0.9, "first"),
-                new HighlightMomentCandidate(HighlightMomentType.Flow, 15_100, 20_100, 17_600, 0.8, "too close"),
+                new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 15_100, 20_100, 17_600, 0.8, "too close"),
             };
 
             List<HighlightClip> clips = HighlightClipPlanner.BuildClips(snapshot, candidates, maxClips: 4, minDurationSeconds: 5, maxDurationSeconds: 10, paddingMs: 0);
@@ -343,7 +317,7 @@ namespace osu.Game.Tests.API.Plugins
             var snapshot = createSnapshot(beatmapLength: 3000);
             var candidates = new[]
             {
-                new HighlightMomentCandidate(HighlightMomentType.Flow, 5000, 10000, 7500, 1, "unrecorded"),
+                new HighlightMomentCandidate(HighlightMomentType.ClutchRecovery, 5000, 10000, 7500, 1, "unrecorded"),
                 new HighlightMomentCandidate(HighlightMomentType.CpsPeak, 1000, 2000, 1500, 0.5, "recorded"),
             };
 

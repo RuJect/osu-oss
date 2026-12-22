@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using osu.Game.Rulesets.Difficulty;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Scoring;
 
@@ -15,7 +16,10 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
     {
         PPSurge,
         CpsPeak,
-        Flow,
+        AimBurst,
+        EdgeChain,
+        SpeedControl,
+        AimSave,
         PerfectChain,
         ClutchRecovery,
     }
@@ -26,7 +30,10 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         {
             HighlightMomentType.PPSurge => "PP Surge",
             HighlightMomentType.CpsPeak => "CPS Peak",
-            HighlightMomentType.Flow => "Flow State",
+            HighlightMomentType.AimBurst => "Aim Burst",
+            HighlightMomentType.EdgeChain => "Edge Chain",
+            HighlightMomentType.SpeedControl => "Speed Control",
+            HighlightMomentType.AimSave => "Aim Save",
             HighlightMomentType.PerfectChain => "Perfect Chain",
             HighlightMomentType.ClutchRecovery => "Clutch Recovery",
             _ => "Highlight",
@@ -54,7 +61,10 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         {
             new PpSurgeDetector(),
             new CpsPeakDetector(),
-            new FlowDetector(),
+            new OsuVisualDetector(HighlightMomentType.AimBurst),
+            new OsuVisualDetector(HighlightMomentType.EdgeChain),
+            new OsuVisualDetector(HighlightMomentType.SpeedControl),
+            new OsuVisualDetector(HighlightMomentType.AimSave),
             new PerfectChainDetector(),
             new ClutchRecoveryDetector(),
         };
@@ -204,11 +214,18 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         public HighlightMomentType Type => HighlightMomentType.CpsPeak;
 
         public bool Supports(HighlightReelSnapshot snapshot)
-            => snapshot.RulesetInfo.ShortName is "osu" or "taiko" or "mania";
+            => (snapshot.RulesetInfo.ShortName is "osu" or "taiko" or "mania")
+               && !snapshot.Mods.Any(mod => mod is ModAutoplay or IHasNoTimedInputs);
 
         public IReadOnlyList<HighlightMomentCandidate> Detect(HighlightReelSnapshot snapshot, CancellationToken cancellationToken = default)
         {
-            IReadOnlyList<double> presses = snapshot.PressTimes;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!Supports(snapshot))
+                return Array.Empty<HighlightMomentCandidate>();
+
+            IReadOnlyList<double> presses = snapshot.RulesetInfo.ShortName == "osu"
+                ? successfulPresses(snapshot, cancellationToken)
+                : snapshot.PressTimes;
 
             if (presses.Count < MINIMUM_PEAK)
                 return Array.Empty<HighlightMomentCandidate>();
@@ -254,82 +271,23 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                     $"{bestCount} CPS peak")
             };
         }
-    }
 
-    internal sealed class FlowDetector : IHighlightMomentDetector
-    {
-        private const int MINIMUM_HITS = 8;
-        private const double MINIMUM_SPAN_MS = 4000;
-
-        public HighlightMomentType Type => HighlightMomentType.Flow;
-
-        public bool Supports(HighlightReelSnapshot snapshot) => true;
-
-        public IReadOnlyList<HighlightMomentCandidate> Detect(HighlightReelSnapshot snapshot, CancellationToken cancellationToken = default)
+        private static IReadOnlyList<double> successfulPresses(HighlightReelSnapshot snapshot, CancellationToken cancellationToken)
         {
-            int runStart = -1;
-            int runCount = 0;
-            double runFirstTime = 0;
-            double runLastTime = 0;
-
-            HighlightMomentCandidate? best = null;
-
-            void finishRun()
+            var result = new List<double>();
+            int pressIndex = 0;
+            foreach (OsuHighlightHit hit in snapshot.OsuHits)
             {
-                int count = runCount;
-                bool valid = runStart >= 0 && count >= MINIMUM_HITS;
-                runStart = -1;
-                runCount = 0;
-                double span = runLastTime - runFirstTime;
-
-                if (!valid || span < MINIMUM_SPAN_MS)
-                    return;
-
-                double rank = Math.Clamp(count / 40.0 * 0.6 + span / 12000.0 * 0.4, 0, 1);
-
-                var candidate = new HighlightMomentCandidate(
-                    HighlightMomentType.Flow,
-                    runFirstTime,
-                    runLastTime,
-                    (runFirstTime + runLastTime) / 2,
-                    rank,
-                    $"{count}-hit flow streak");
-
-                if (best == null || candidate.Rank > best.Rank)
-                    best = candidate;
-            }
-
-            for (int i = 0; i < snapshot.HitEvents.Count; i++)
-            {
-                HitEventSample hitEvent = snapshot.HitEvents[i];
-
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!hitEvent.Result.IsBasic())
-                {
-                    if (hitEvent.Result.BreaksCombo())
-                        finishRun();
+                if (!hit.Result.IsHit() || !hit.Position.HasValue)
                     continue;
-                }
-
-                if (hitEvent.Result.IsHit() && hitEvent.Result >= HitResult.Good)
-                {
-                    if (runStart < 0)
-                    {
-                        runStart = i;
-                        runCount = 0;
-                        runFirstTime = hitEvent.Time;
-                    }
-
-                    runCount++;
-                    runLastTime = hitEvent.Time;
-                }
-                else
-                    finishRun();
+                double tolerance = 20 * Math.Max(hit.Rate, 0.01);
+                while (pressIndex < snapshot.PressTimes.Count && snapshot.PressTimes[pressIndex] < hit.Time - tolerance)
+                    pressIndex++;
+                if (pressIndex < snapshot.PressTimes.Count && snapshot.PressTimes[pressIndex] <= hit.Time + tolerance)
+                    result.Add(snapshot.PressTimes[pressIndex++]);
             }
-
-            finishRun();
-
-            return best == null ? Array.Empty<HighlightMomentCandidate>() : new[] { best };
+            return result;
         }
     }
 
@@ -343,66 +301,46 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
         public IReadOnlyList<HighlightMomentCandidate> Detect(HighlightReelSnapshot snapshot, CancellationToken cancellationToken = default)
         {
-            int runCount = 0;
-            double runFirstTime = 0;
-            double runLastTime = 0;
-            int bestCount = 0;
-            double bestFirstTime = 0;
-            double bestLastTime = 0;
+            const double window_ms = 3000;
+            const double max_gap_ms = 650;
+            var run = new Queue<HitEventSample>();
+            HighlightMomentCandidate? best = null;
+            double previousTime = double.NegativeInfinity;
 
-            void finishRun()
+            foreach (HitEventSample hit in snapshot.HitEvents)
             {
-                if (runCount > bestCount)
-                {
-                    bestCount = runCount;
-                    bestFirstTime = runFirstTime;
-                    bestLastTime = runLastTime;
-                }
-
-                runCount = 0;
-            }
-
-            for (int i = 0; i < snapshot.HitEvents.Count; i++)
-            {
-                HitEventSample hitEvent = snapshot.HitEvents[i];
-
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!hitEvent.Result.IsBasic())
+                if (!hit.Result.IsBasic())
                 {
-                    if (hitEvent.Result.BreaksCombo())
-                        finishRun();
+                    if (hit.Result.BreaksCombo())
+                        run.Clear();
                     continue;
                 }
 
-                if (hitEvent.Result.IsHit() && hitEvent.Result >= HitResult.Great)
-                {
-                    if (runCount == 0)
-                        runFirstTime = hitEvent.Time;
+                double rate = Math.Max(hit.GameplayRate ?? 1, 0.01);
+                if ((hit.Time - previousTime) / rate > max_gap_ms || hit.Result < HitResult.Great || !hit.Result.IsHit())
+                    run.Clear();
+                previousTime = hit.Time;
+                if (hit.Result < HitResult.Great || !hit.Result.IsHit())
+                    continue;
 
-                    runCount++;
-                    runLastTime = hitEvent.Time;
-                }
-                else
-                    finishRun();
+                run.Enqueue(hit);
+                while ((hit.Time - run.Peek().Time) / rate > window_ms)
+                    run.Dequeue();
+                if (run.Count < MINIMUM_CHAIN)
+                    continue;
+
+                double duration = (hit.Time - run.Peek().Time) / rate;
+                double density = run.Count / Math.Max(1, duration / 1000);
+                if (duration < 500 || density < 4)
+                    continue;
+
+                double rank = Math.Clamp(density / 14 + run.Count / 80.0, 0, 1);
+                if (best == null || rank > best.Rank)
+                    best = new HighlightMomentCandidate(Type, run.Peek().Time, hit.Time, hit.Time, rank, $"Perfect chain x{run.Count}");
             }
 
-            finishRun();
-
-            if (bestCount < MINIMUM_CHAIN)
-                return Array.Empty<HighlightMomentCandidate>();
-
-            double rank = Math.Clamp(bestCount / 40.0, 0, 1);
-
-            return new[]
-            {
-                new HighlightMomentCandidate(
-                    HighlightMomentType.PerfectChain,
-                    bestFirstTime,
-                    bestLastTime,
-                    (bestFirstTime + bestLastTime) / 2,
-                    rank,
-                    $"Perfect chain x{bestCount}")
-            };
+            return best == null ? Array.Empty<HighlightMomentCandidate>() : new[] { best };
         }
     }
 
