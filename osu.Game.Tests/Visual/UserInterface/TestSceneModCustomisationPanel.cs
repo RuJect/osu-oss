@@ -81,6 +81,68 @@ namespace osu.Game.Tests.Visual.UserInterface
         }
 
         [Test]
+        public void TestExactInputDifficultyAdjustCommit()
+        {
+            var mod = new OsuModDifficultyAdjust();
+
+            AddStep("open difficulty adjust settings with exact input off", () =>
+            {
+                SelectedMods.Value = new[] { mod };
+                panel.Enabled.Value = true;
+                panel.ExpandedState.Value = ModCustomisationPanel.ModCustomisationPanelState.ExpandedByMod;
+            });
+            AddAssert("exact field initially hidden", () => !panel.ChildrenOfType<OsuTextBox>().Any());
+            AddStep("enable exact input", () => panel.AllowExactInput.Value = true);
+            AddWaitStep("wait for layout", 2);
+
+            AddStep("focus circle size exact input", () => focusExactInput("Circle Size"));
+            AddAssert("circle size exact input has focus", () => getExactInput("Circle Size").HasFocus);
+            AddStep("enter reformatted circle size outside the slider range", () =>
+            {
+                getExactInput("Circle Size").Text = "12.50";
+                InputManager.Key(Key.Enter);
+            });
+            AddAssert("circle size retains the exact value", () => mod.CircleSize.Value, () => Is.EqualTo(12.5f));
+            AddUntilStep("displayed value is reformatted", () => getExactInput("Circle Size").Text, () => Is.EqualTo("12.5"));
+
+            AddStep("focus circle size exact input again", () => focusExactInput("Circle Size"));
+            AddAssert("circle size exact input has focus after refocus", () => getExactInput("Circle Size").HasFocus);
+            AddStep("enter another reformatted value without committing", () => getExactInput("Circle Size").Text = "9.50");
+            AddStep("drop focus from exact input", () => ((IFocusManager)InputManager).ChangeFocus(null));
+            AddAssert("circle size committed on focus loss", () => mod.CircleSize.Value, () => Is.EqualTo(9.5f));
+            AddUntilStep("displayed value reformatted after focus loss", () => getExactInput("Circle Size").Text, () => Is.EqualTo("9.5"));
+
+            AddStep("focus circle size exact input for invalid input", () => focusExactInput("Circle Size"));
+            AddAssert("circle size exact input has focus for invalid input", () => getExactInput("Circle Size").HasFocus);
+            AddStep("enter invalid circle size", () =>
+            {
+                getExactInput("Circle Size").Text = "not a number";
+                InputManager.Key(Key.Enter);
+            });
+            AddAssert("circle size unchanged after invalid input", () => mod.CircleSize.Value, () => Is.EqualTo(9.5f));
+            AddUntilStep("displayed value reverted after invalid input", () => getExactInput("Circle Size").Text, () => Is.EqualTo("9.5"));
+
+            AddStep("change circle size externally", () => mod.CircleSize.Value = 7.5f);
+            AddUntilStep("displayed value follows external change", () => getExactInput("Circle Size").Text, () => Is.EqualTo("7.5"));
+
+            AddStep("disable exact input", () => panel.AllowExactInput.Value = false);
+            AddAssert("exact field removed", () => !panel.ChildrenOfType<OsuTextBox>().Any());
+        }
+
+        private void focusExactInput(string label)
+        {
+            OsuTextBox field = getExactInput(label);
+            InputManager.MoveMouseTo(field);
+            InputManager.Click(MouseButton.Left);
+        }
+
+        private OsuTextBox getExactInput(string label)
+            => panel.ChildrenOfType<DifficultyAdjustSettingsControl>()
+                    .Single(control => control.LabelText.ToString() == label)
+                    .ChildrenOfType<OsuTextBox>()
+                    .Single();
+
+        [Test]
         public void TestDisplay()
         {
             AddStep("set DT", () =>

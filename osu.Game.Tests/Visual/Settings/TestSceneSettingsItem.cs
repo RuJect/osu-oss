@@ -6,6 +6,8 @@
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Bindables;
+using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Framework.Testing;
 using osu.Framework.Utils;
 using osu.Game.Graphics.Containers;
@@ -126,6 +128,38 @@ namespace osu.Game.Tests.Visual.Settings
         }
 
         [Test]
+        public void TestExactInputIgnoresRemovedTextBox()
+        {
+            BindableFloat current = null;
+            TestSlider slider = null;
+            OsuTextBox input = null;
+
+            AddStep("create slider with exact input", () =>
+            {
+                Child = slider = new TestSlider
+                {
+                    Current = current = new BindableFloat(1f)
+                    {
+                        MinValue = 0f,
+                        MaxValue = 10f,
+                        Precision = 0.1f,
+                    }
+                };
+
+                slider.AddExactInput(new BindableBool(true));
+            });
+            AddUntilStep("wait for loaded", () => slider.IsLoaded && slider.ChildrenOfType<OsuTextBox>().Any());
+            AddStep("remove and dispose exact input", () =>
+            {
+                input = slider.ChildrenOfType<OsuTextBox>().Single();
+                ((Container<Drawable>)input.Parent!).Remove(input, true);
+            });
+            AddStep("change value", () => current.Value = 2f);
+            AddWaitStep("wait for update", 2);
+            AddAssert("slider still alive", () => slider.IsAlive);
+        }
+
+        [Test]
         public void TestWarningTextVisibility()
         {
             SettingsNumberBox numberBox = null;
@@ -143,6 +177,11 @@ namespace osu.Game.Tests.Visual.Settings
             AddAssert("warning text shown again", () => numberBox.ChildrenOfType<LinkFlowContainer>().Single().Alpha == 1);
 
             AddStep("set non warning text", () => numberBox.SetNoticeText("you did good!"));
+        }
+
+        private partial class TestSlider : SettingsSlider<float>
+        {
+            public void AddExactInput(IBindable<bool> enabled) => base.AddExactInput(Current, enabled);
         }
     }
 }

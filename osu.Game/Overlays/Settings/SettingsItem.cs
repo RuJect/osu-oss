@@ -111,6 +111,8 @@ namespace osu.Game.Overlays.Settings
             });
         }
 
+        private readonly List<IUnbindable> exactInputBindings = new List<IUnbindable>();
+
         protected void AddExactInput(Bindable<T> source, IBindable<bool> enabled)
         {
             var input = new osu.Game.Graphics.UserInterface.OsuTextBox
@@ -121,16 +123,57 @@ namespace osu.Game.Overlays.Settings
             };
 
             var current = source.GetBoundCopy();
+            exactInputBindings.Add(current);
+
             string formatValue() => Convert.ToString(current.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-            current.BindValueChanged(_ => input.Text = formatValue(), true);
+
+            bool textUpdateScheduled = false;
+
+            // Updating the text synchronously from bindable callbacks can reenter the textbox during commit/focus loss,
+            // and may target a removed textbox. Defer updates so they run outside those paths and are skipped if the input is gone.
+            void updateInputText()
+            {
+                textUpdateScheduled = false;
+
+                if (input.Parent == null)
+                    return;
+
+                string value = formatValue();
+
+                if (input.Text != value)
+                    input.Text = value;
+            }
+
+            void scheduleInputTextUpdate()
+            {
+                if (textUpdateScheduled)
+                    return;
+
+                textUpdateScheduled = true;
+                Schedule(updateInputText);
+            }
+
+            current.BindValueChanged(_ => scheduleInputTextUpdate());
             current.BindDisabledChanged(e => input.ReadOnly = e, true);
+            input.Text = formatValue();
             input.OnCommit += (_, _) =>
             {
                 if (enabled.Value && !source.Disabled)
                     UnrestrictedModSettings.TrySet(source, input.Text);
-                input.Text = formatValue();
+                scheduleInputTextUpdate();
             };
             FlowContent.Add(input);
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            if (isDisposing)
+            {
+                foreach (var binding in exactInputBindings)
+                    binding.UnbindAll();
+            }
+
+            base.Dispose(isDisposing);
         }
 
         public virtual Bindable<T> Current
