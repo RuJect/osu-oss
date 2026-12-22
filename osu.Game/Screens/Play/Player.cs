@@ -853,6 +853,11 @@ namespace osu.Game.Screens.Play
             }
         }
 
+        /// <summary>
+        /// The mods to use when loading gameplay. Defaults to the currently selected mods.
+        /// </summary>
+        protected virtual IReadOnlyList<Mod> GetPlaybackMods() => Mods.Value;
+
         private IBeatmap loadPlayableBeatmap(out Mod[] gameplayMods, CancellationToken cancellationToken)
         {
             gameplayMods = Array.Empty<Mod>();
@@ -869,7 +874,7 @@ namespace osu.Game.Screens.Play
                 if (ruleset == null)
                     throw new RulesetLoadException("Instantiation failure");
 
-                gameplayMods = ruleset.CreateGameplayMods(Mods.Value);
+                gameplayMods = ruleset.CreateGameplayMods(GetPlaybackMods());
                 if (gameplayMods.Any(mod => mod is UnknownMod))
                 {
                     Logger.Log("Gameplay was started with an unknown mod applied.", level: LogLevel.Important);

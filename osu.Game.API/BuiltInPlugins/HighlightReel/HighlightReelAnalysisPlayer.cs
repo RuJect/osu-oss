@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
@@ -13,6 +14,7 @@ using osu.Framework.Timing;
 using osu.Game.Audio;
 using osu.Game.Beatmaps;
 using osu.Game.Input.Bindings;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play;
@@ -69,6 +71,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             AddInternal(overlay = new HighlightReelAnalysisOverlay(exitAnalysis));
             overlay.SetProgress(0);
         }
+
+        protected override IReadOnlyList<Mod> GetPlaybackMods() => originalScore.ScoreInfo.Mods;
 
         protected override GameplayClockContainer CreateGameplayClockContainer(WorkingBeatmap beatmap, double gameplayStart)
             => new AnalysisClockContainer(gameplayStart);

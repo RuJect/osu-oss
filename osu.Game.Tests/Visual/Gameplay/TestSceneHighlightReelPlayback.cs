@@ -55,6 +55,63 @@ namespace osu.Game.Tests.Visual.Gameplay
         }
 
         [Test]
+        public void TestAnalysisIgnoresSelectedMods()
+        {
+            HighlightReelAnalysisPlayer player = null!;
+            HighlightReelSnapshot? result = null;
+
+            AddStep("select double time and create unmodded replay", () =>
+            {
+                SelectedMods.Value = new Mod[] { new OsuModDoubleTime() };
+                var score = createReplay();
+                LoadScreen(player = new HighlightReelAnalysisPlayer(score, snapshot => result = snapshot));
+            });
+            AddUntilStep("analysis clock ignores selected mods", () => player.IsCurrentScreen()
+                && player.ChildrenOfType<GameplayClockContainer>().Any(clock => Math.Abs(clock.Rate - 1) < 0.001));
+            AddUntilStep("analysis completed", () => result != null);
+        }
+
+        [Test]
+        public void TestPlaybackIgnoresSelectedMods()
+        {
+            HighlightReelPlayer player = null!;
+
+            AddStep("select double time and create unmodded reel", () =>
+            {
+                SelectedMods.Value = new Mod[] { new OsuModDoubleTime() };
+                var score = createReplay();
+                var snapshot = new HighlightReelSnapshot { Score = score, BeatmapLength = 10000 };
+                var clips = new[]
+                {
+                    new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
+                };
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+            });
+            AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
+            AddAssert("selected mods not applied", () => !player.GameplayState.Mods.OfType<ModDoubleTime>().Any());
+        }
+
+        [Test]
+        public void TestPlaybackUsesSnapshotMods()
+        {
+            HighlightReelPlayer player = null!;
+
+            AddStep("create modded reel with unmodded selection", () =>
+            {
+                var score = createReplay(new OsuModDoubleTime());
+                SelectedMods.Value = Array.Empty<Mod>();
+                var snapshot = new HighlightReelSnapshot { Score = score, Mods = score.ScoreInfo.Mods, BeatmapLength = 10000 };
+                var clips = new[]
+                {
+                    new HighlightClip(HighlightMomentType.PerfectChain, 0, 1000, 500, 1, "First"),
+                };
+                LoadScreen(player = new HighlightReelPlayer(snapshot, clips, 1, 0, 100, 0, true, true));
+            });
+            AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
+            AddAssert("snapshot mods applied", () => player.GameplayState.Mods.OfType<ModDoubleTime>().Any());
+        }
+
+        [Test]
         public void TestPlaybackCanSkipAndExit()
         {
             HighlightReelPlayer player = null!;
@@ -179,8 +236,9 @@ namespace osu.Game.Tests.Visual.Gameplay
             var ruleset = new OsuRuleset();
             Beatmap.Value = CreateWorkingBeatmap(ruleset.RulesetInfo);
             Ruleset.Value = ruleset.RulesetInfo;
-            SelectedMods.Value = mods;
-            return ruleset.GetAutoplayMod()!.CreateScoreFromReplayData(Beatmap.Value.GetPlayableBeatmap(ruleset.RulesetInfo, mods), mods);
+            var score = ruleset.GetAutoplayMod()!.CreateScoreFromReplayData(Beatmap.Value.GetPlayableBeatmap(ruleset.RulesetInfo, mods), mods);
+            score.ScoreInfo.Mods = mods;
+            return score;
         }
     }
 }

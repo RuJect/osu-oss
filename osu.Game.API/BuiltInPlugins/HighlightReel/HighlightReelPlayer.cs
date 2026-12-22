@@ -10,8 +10,9 @@ using osu.Framework.Graphics;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
 using osu.Framework.Logging;
-using osu.Game.Input.Bindings;
 using osu.Framework.Screens;
+using osu.Game.Input.Bindings;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
 using osu.Game.Rulesets.UI;
 using osu.Game.Scoring;
@@ -180,6 +181,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 ReplayOverlay.Alpha = 0;
             }
         }
+
+        protected override IReadOnlyList<Mod> GetPlaybackMods() => snapshot.Mods;
 
         protected override bool CheckModsAllowFailure() => false;
 
