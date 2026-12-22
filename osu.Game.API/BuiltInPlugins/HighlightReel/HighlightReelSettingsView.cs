@@ -32,7 +32,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             Add(slider<int>("Transition duration (ms)", config, HighlightReelSetting.TransitionDuration));
             Add(slider<float>("Beatmap track volume", config, HighlightReelSetting.MapVolume));
             Add(slider<float>("Ambient volume", config, HighlightReelSetting.AmbientVolume));
-            Add(slider<int>("Ambient fade duration (ms)", config, HighlightReelSetting.AmbientFadeDuration));
+            Add(slider<int>("Fade duration (ms)", config, HighlightReelSetting.FadeDuration));
         }
 
         private SettingsItemV2 check(string caption, PluginConfigManager<HighlightReelSetting> config, HighlightReelSetting setting)

@@ -29,7 +29,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private readonly IReadOnlyList<HighlightClip> clips;
         private readonly float mapVolume;
         private readonly float ambientVolume;
-        private readonly double ambientFadeMs;
+        private readonly double fadeDurationMs;
         private readonly double transitionDurationMs;
 
         private double mapVolumeTarget;
@@ -81,7 +81,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             IReadOnlyList<HighlightClip> clips,
             float mapVolume,
             float ambientVolume,
-            double ambientFadeMs,
+            double fadeDurationMs,
             double transitionDurationMs)
             : base((_, _) => createPlaybackScore(snapshot), createConfiguration())
         {
@@ -89,7 +89,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             this.clips = clips;
             this.mapVolume = Math.Clamp(mapVolume, 0, 1);
             this.ambientVolume = Math.Clamp(ambientVolume, 0, 1);
-            this.ambientFadeMs = Math.Max(1, ambientFadeMs);
+            this.fadeDurationMs = Math.Max(1, fadeDurationMs);
             this.transitionDurationMs = Math.Max(0, transitionDurationMs);
 
             // ReplayPlayer enables the leaderboard for replay viewing; the highlight reel is a cinematic overlay.
@@ -247,7 +247,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             finishingAfterFade = finishing;
             phase = PlaybackPhase.FadingOut;
             phaseStartedAt = now;
-            fadeOutDuration = finishing ? ambientFadeMs : transitionDurationMs;
+            fadeOutDuration = finishing ? fadeDurationMs : transitionDurationMs;
             mapVolumeAtFadeStart = mapVolumeBindable?.Value ?? mapVolumeTarget;
 
             if (finishing)
@@ -466,7 +466,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             if (ambientTrack == null)
                 return;
 
-            double fadeMs = Math.Max(1, ambientFadeMs);
+            double fadeMs = Math.Max(1, fadeDurationMs);
             double fraction = Math.Clamp(elapsedMs / fadeMs, 0, 1);
             double step = Math.Max(ambientVolume, 0.0001) * fraction;
             ambientTrack.Volume = moveTowards(ambientTrack.Volume, ambientTarget, step);

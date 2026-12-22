@@ -39,7 +39,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         AmbientVolume,
 
         [PluginConfigSection("Audio")]
-        AmbientFadeDuration,
+        FadeDuration,
     }
 
     internal readonly record struct HighlightReelRuntimeSettings(
@@ -50,7 +50,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         int TransitionDuration,
         float MapVolume,
         float AmbientVolume,
-        int AmbientFadeDuration);
+        int FadeDuration);
 
     internal static class HighlightReelSettings
     {
@@ -64,7 +64,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             config.SetDefault(HighlightReelSetting.TransitionDuration, 400, 0, 1500);
             config.SetDefault(HighlightReelSetting.MapVolume, 1f, 0f, 1f, 0.01f);
             config.SetDefault(HighlightReelSetting.AmbientVolume, 0f, 0f, 1f, 0.01f);
-            config.SetDefault(HighlightReelSetting.AmbientFadeDuration, 600, 100, 3000);
+            config.SetDefault(HighlightReelSetting.FadeDuration, 600, 100, 3000);
         }
     }
 }

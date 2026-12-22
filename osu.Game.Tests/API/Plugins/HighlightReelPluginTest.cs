@@ -79,7 +79,9 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsFalse(config.Get<bool>(HighlightReelSetting.AutoShow));
             ClassicAssert.AreEqual(1f, config.Get<float>(HighlightReelSetting.MapVolume));
             ClassicAssert.AreEqual(0f, config.Get<float>(HighlightReelSetting.AmbientVolume));
-            ClassicAssert.AreEqual(600, config.Get<int>(HighlightReelSetting.AmbientFadeDuration));
+            ClassicAssert.AreEqual(600, config.Get<int>(HighlightReelSetting.FadeDuration));
+            ClassicAssert.IsTrue(config.Keys().Contains(nameof(HighlightReelSetting.FadeDuration)));
+            ClassicAssert.IsFalse(config.Keys().Contains("AmbientFadeDuration"));
 
             var view = entry.Context.Settings.CreateView();
             ClassicAssert.IsNotNull(view);
@@ -107,8 +109,10 @@ namespace osu.Game.Tests.API.Plugins
                     toggles.Single(t => t.Caption.ToString() == "Automatically show after local play").Current.Value = true;
                     view.ChildrenOfType<FormSliderBar<int>>().Single(t => t.Caption.ToString() == "Maximum clips").Current.Value = 5;
                     view.ChildrenOfType<FormSliderBar<int>>().Single(t => t.Caption.ToString() == "Transition duration (ms)").Current.Value = 250;
+                    view.ChildrenOfType<FormSliderBar<int>>().Single(t => t.Caption.ToString() == "Fade duration (ms)").Current.Value = 750;
                     Assert.That(config.Get<int>(HighlightReelSetting.MaxClips), Is.EqualTo(5));
                     Assert.That(config.Get<int>(HighlightReelSetting.TransitionDuration), Is.EqualTo(250));
+                    Assert.That(config.Get<int>(HighlightReelSetting.FadeDuration), Is.EqualTo(750));
                     Assert.That(config.Get<bool>(HighlightReelSetting.AutoShow), Is.True);
                 }
                 using var reopened = new HighlightReelSettingsView(config);
@@ -116,6 +120,7 @@ namespace osu.Game.Tests.API.Plugins
             }
             using var reloaded = new PluginConfigManager<HighlightReelSetting>(storage, new PluginLogger("highlight_reel"), HighlightReelSettings.SetDefaults);
             Assert.That(reloaded.Get<int>(HighlightReelSetting.MaxClips), Is.EqualTo(5));
+            Assert.That(reloaded.Get<int>(HighlightReelSetting.FadeDuration), Is.EqualTo(750));
             Assert.That(reloaded.Get<bool>(HighlightReelSetting.AutoShow), Is.True);
         }
 
