@@ -26,6 +26,7 @@ using osu.Game.Screens.Play;
 using osu.Game.Screens;
 using osu.Game.Screens.Ranking;
 using osu.Game.Screens.RankingV2;
+using osu.Game.Skinning;
 using osu.Game.Tests.Resources;
 
 namespace osu.Game.Tests.Visual.Gameplay
@@ -98,9 +99,11 @@ namespace osu.Game.Tests.Visual.Gameplay
         }
 
         [Test]
-        public void TestLocalPlayAutoShow([Values] bool autoShow)
+        public void TestLocalPlayAutoShow([Values] bool autoShow, [Values] bool useResultsV2)
         {
-            SoloResultsScreenV2? results = null;
+            OsuScreen? results = null;
+            PausableSkinnableSound? v2Applause = null;
+            PoolableSkinnableSample? classicApplause = null;
             bool analysisRequested = false;
             AddStep("set up local play", () =>
             {
@@ -108,7 +111,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 Game.Beatmap.Value = Game.BeatmapManager.GetWorkingBeatmap(set.Beatmaps.First());
                 Game.Ruleset.Value = new OsuRuleset().RulesetInfo;
                 Game.SelectedMods.Value = Array.Empty<Mod>();
-                Game.LocalConfig.SetValue(OsuSetting.UseResultsV2, true);
+                Game.LocalConfig.SetValue(OsuSetting.UseResultsV2, useResultsV2);
                 bootstrap = new PluginBootstrap(Game, host, false,
                     BuiltInPluginRegistry.Create().Where(r => r.Manifest.Id == HighlightReelConstants.PLUGIN_ID).ToArray());
                 var config = bootstrap.Host!.GetLoaded(HighlightReelConstants.PLUGIN_ID)!.Context.CreateConfig<HighlightReelSetting>();
@@ -118,7 +121,7 @@ namespace osu.Game.Tests.Visual.Gameplay
                 config.SetValue(HighlightReelSetting.MaxClipDuration, 5);
                 Game.ScreenStack.ScreenPushed += (_, next) =>
                 {
-                    if (next is SoloResultsScreenV2 screen)
+                    if (next is OsuScreen screen and IResultsActionSource)
                         results = screen;
                     if (next is HighlightReelAnalysisPlayer)
                         analysisRequested = true;
@@ -135,9 +138,33 @@ namespace osu.Game.Tests.Visual.Gameplay
             {
                 AddWaitStep("allow automatic transition", 10);
                 AddAssert("standard results flow", () => ReferenceEquals(Game.ScreenStack.CurrentScreen, results));
-                AddUntilStep("local Highlights available", () => Game.ChildrenOfType<ResultsActionButton>().Count(button => button.Enabled.Value) == 1);
-                AddStep("select local Highlights", () => Game.ChildrenOfType<ResultsActionButton>().Single(button => button.Enabled.Value).Action?.Invoke());
+                if (useResultsV2)
+                {
+                    AddUntilStep("results sound loaded", () => (v2Applause = results!.ChildrenOfType<PausableSkinnableSound>().FirstOrDefault()) != null);
+                    AddStep("play results sound", () => v2Applause!.Play());
+                    AddAssert("sound requested", () => v2Applause!.RequestedPlaying);
+                }
+                else
+                {
+                    AddStep("play results applause", () => ((ResultsScreen)results!).PlayApplause(ScoreRank.S));
+                    AddUntilStep("applause loaded", () => (classicApplause = results!.ChildrenOfType<PoolableSkinnableSample>().FirstOrDefault(sound => sound.Parent == results && sound.Played)) != null);
+                    AddStep("loop applause like a long skin sample", () =>
+                    {
+                        classicApplause!.Looping = true;
+                    });
+                }
+                AddUntilStep("local Highlights available", () => useResultsV2
+                    ? Game.ChildrenOfType<ResultsActionButton>().Count(button => button.Enabled.Value) == 1
+                    : Game.ChildrenOfType<ClassicResultsActionButton>().Count(button => button.Enabled.Value) == 1);
+                AddStep("select local Highlights", () =>
+                {
+                    if (useResultsV2)
+                        Game.ChildrenOfType<ResultsActionButton>().Single(button => button.Enabled.Value).Action?.Invoke();
+                    else
+                        Game.ChildrenOfType<ClassicResultsActionButton>().Single(button => button.Enabled.Value).Action?.Invoke();
+                });
                 AddUntilStep("local highlights playing", () => Game.ScreenStack.CurrentScreen is HighlightReelPlayer { IsLoaded: true });
+                AddAssert("results sound stopped", () => useResultsV2 ? !v2Applause!.RequestedPlaying : !classicApplause!.Playing && classicApplause.Parent == null);
                 AddUntilStep("returned to results", () => ReferenceEquals(Game.ScreenStack.CurrentScreen, results));
             }
             AddAssert("reused completed play history", () => !analysisRequested);

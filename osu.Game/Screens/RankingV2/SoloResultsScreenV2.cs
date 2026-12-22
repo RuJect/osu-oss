@@ -17,6 +17,7 @@ using osu.Framework.Layout;
 using osu.Framework.Logging;
 using osu.Framework.Screens;
 using osu.Framework.Threading;
+using osu.Framework.Testing;
 using osu.Game.Audio;
 using osu.Game.Beatmaps;
 using osu.Game.Extensions;
@@ -102,6 +103,7 @@ namespace osu.Game.Screens.RankingV2
         private ResultsReplayHandler? replayHandler;
 
         private double? animationEndTime;
+        private bool animationInterrupted;
 
         public SoloResultsScreenV2(IScoreInfo score)
         {
@@ -193,6 +195,9 @@ namespace osu.Game.Screens.RankingV2
 
         public void StartAnimating()
         {
+            if (animationInterrupted)
+                return;
+
             if (!IsLoaded)
             {
                 Scheduler.Add(StartAnimating);
@@ -354,11 +359,38 @@ namespace osu.Game.Screens.RankingV2
             base.OnEntering(e);
         }
 
+        public override void OnSuspending(ScreenTransitionEvent e)
+        {
+            stopResultAudio();
+            base.OnSuspending(e);
+        }
+
+        public override void OnResuming(ScreenTransitionEvent e)
+        {
+            base.OnResuming(e);
+            samplePlaybackDisabled.Value = false;
+        }
+
+        private void stopResultAudio()
+        {
+            samplePlaybackDisabled.Value = true;
+            animationInterrupted = true;
+            mainScreen.Alpha = 1;
+            if (mainScreen.ComponentsLoaded)
+                FinishAnimating();
+
+            // Applause can be a long custom skin sample. It must end when the results screen loses focus.
+            foreach (var sample in this.ChildrenOfType<SkinnableSound>())
+                sample.Stop();
+            foreach (var sample in this.ChildrenOfType<PoolableSkinnableSample>())
+                sample.Stop();
+        }
+
         public override bool OnExiting(ScreenExitEvent e)
         {
             this.FadeOut(300, Easing.OutQuint);
 
-            samplePlaybackDisabled.Value = true;
+            stopResultAudio();
             return base.OnExiting(e);
         }
 

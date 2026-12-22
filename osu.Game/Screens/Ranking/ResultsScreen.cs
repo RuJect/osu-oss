@@ -310,7 +310,7 @@ namespace osu.Game.Screens.Ranking
             if (!this.IsCurrentScreen())
                 return;
 
-            rankApplauseSound?.Dispose();
+            stopApplause();
 
             var applauseSamples = new List<string>();
 
@@ -348,7 +348,10 @@ namespace osu.Game.Screens.Ranking
             LoadComponentAsync(rankApplauseSound = new PoolableSkinnableSample(new SampleInfo(applauseSamples.ToArray())), s =>
             {
                 if (!this.IsCurrentScreen() || s != rankApplauseSound)
+                {
+                    s.Dispose();
                     return;
+                }
 
                 AddInternal(rankApplauseSound);
 
@@ -452,6 +455,24 @@ namespace osu.Game.Screens.Ranking
             popInSample?.Play();
         }
 
+        public override void OnSuspending(ScreenTransitionEvent e)
+        {
+            stopApplause();
+            base.OnSuspending(e);
+        }
+
+        private void stopApplause()
+        {
+            if (rankApplauseSound == null)
+                return;
+
+            rankApplauseSound.Stop();
+            if (rankApplauseSound.Parent == this)
+                RemoveInternal(rankApplauseSound, true);
+
+            rankApplauseSound = null;
+        }
+
         public override bool OnExiting(ScreenExitEvent e)
         {
             if (base.OnExiting(e))
@@ -465,7 +486,7 @@ namespace osu.Game.Screens.Ranking
             if (!skipExitTransition)
                 this.FadeOut(100);
 
-            rankApplauseSound?.Stop();
+            stopApplause();
             return false;
         }
 
