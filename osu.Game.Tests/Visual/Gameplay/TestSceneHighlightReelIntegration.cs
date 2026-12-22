@@ -102,6 +102,7 @@ namespace osu.Game.Tests.Visual.Gameplay
         public void TestLocalPlayAutoShow([Values] bool autoShow)
         {
             SoloResultsScreenV2? results = null;
+            bool analysisRequested = false;
             AddStep("set up local play", () =>
             {
                 var set = Game.BeatmapManager.Import(new ImportTask(TestResources.GetQuickTestBeatmapForImport())).GetResultSafely()!.Value;
@@ -120,6 +121,8 @@ namespace osu.Game.Tests.Visual.Gameplay
                 {
                     if (next is SoloResultsScreenV2 screen)
                         results = screen;
+                    if (next is HighlightReelAnalysisPlayer)
+                        analysisRequested = true;
                 };
                 Game.ScreenStack.Push(new LocalTestLoader());
             });
@@ -133,7 +136,12 @@ namespace osu.Game.Tests.Visual.Gameplay
             {
                 AddWaitStep("allow automatic transition", 10);
                 AddAssert("standard results flow", () => ReferenceEquals(Game.ScreenStack.CurrentScreen, results));
+                AddUntilStep("local Highlights available", () => Game.ChildrenOfType<ResultsActionButton>().Count(button => button.Enabled.Value) == 1);
+                AddStep("select local Highlights", () => Game.ChildrenOfType<ResultsActionButton>().Single(button => button.Enabled.Value).Action?.Invoke());
+                AddUntilStep("local highlights playing", () => Game.ScreenStack.CurrentScreen is HighlightReelPlayer { IsLoaded: true });
+                AddUntilStep("returned to results", () => ReferenceEquals(Game.ScreenStack.CurrentScreen, results));
             }
+            AddAssert("reused completed play history", () => !analysisRequested);
         }
 
         private partial class LocalTestLoader : PlayerLoader

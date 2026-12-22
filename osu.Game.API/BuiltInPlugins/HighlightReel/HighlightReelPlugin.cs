@@ -22,6 +22,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         private Player? completedPlayer;
         private HighlightReelSnapshot? recentSnapshot;
         private OsuScreen? recentResults;
+        private IScoreInfo? recentResultScore;
         private HighlightReelSession? session;
         private bool autoShowPending;
 
@@ -69,10 +70,17 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
         private void screenPushed(IScreen previous, IScreen next)
         {
-            if (ReferenceEquals(previous, completedPlayer) && next is OsuScreen results && next is IResultsActionSource)
+            if (ReferenceEquals(previous, completedPlayer) && next is OsuScreen results && next is IResultsActionSource source)
             {
                 recentSnapshot = HighlightReelSnapshotFactory.TryCapture(completedPlayer!);
                 recentResults = results;
+                recentResultScore = source.CurrentScore;
+                if (recentSnapshot != null && recentResultScore is ScoreInfo achievedScore)
+                {
+                    var healthGraph = recentSnapshot.Score.ScoreInfo.HealthGraph;
+                    recentSnapshot.Score.ScoreInfo = achievedScore.DeepClone();
+                    recentSnapshot.Score.ScoreInfo.HealthGraph = healthGraph;
+                }
                 autoShowPending = recentSnapshot != null && config?.Get<bool>(HighlightReelSetting.AutoShow) == true;
                 completedPlayer = null;
             }
@@ -105,19 +113,20 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 return;
 
             autoShowPending = false;
-            if (config?.Get<bool>(HighlightReelSetting.AutoShow) == true && recentResults is IResultsActionSource { CurrentScore: { } score })
-                startSession(recentResults, score, recentSnapshot);
+            if (config?.Get<bool>(HighlightReelSetting.AutoShow) == true && recentResults is IResultsActionSource { CurrentScore: { } score }
+                && findSnapshot(new ResultsActionContext(recentResults, score)) is { } snapshot)
+                startSession(recentResults, score, snapshot);
         }
 
         private HighlightReelSnapshot? findSnapshot(ResultsActionContext action)
         {
             if (!ReferenceEquals(action.Screen, recentResults) || recentSnapshot == null)
                 return null;
-            ScoreInfo info = recentSnapshot.Score.ScoreInfo;
-            return info.Date == action.Score.Date && info.TotalScore == action.Score.TotalScore
-                   && info.User.OnlineID == action.Score.User.OnlineID
-                   && info.BeatmapInfo?.MD5Hash == action.Score.Beatmap?.MD5Hash
-                   && info.Ruleset.ShortName == action.Score.Ruleset.ShortName ? recentSnapshot : null;
+            if (ReferenceEquals(recentResultScore, action.Score))
+                return recentSnapshot;
+
+            return recentResultScore is ScoreInfo achieved && action.Score is ScoreInfo selected
+                   && achieved.ID != Guid.Empty && achieved.ID == selected.ID ? recentSnapshot : null;
         }
 
         private void startSession(OsuScreen source, IScoreInfo score, HighlightReelSnapshot? snapshot)
@@ -151,6 +160,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
         {
             completedPlayer = null;
             recentResults = null;
+            recentResultScore = null;
             recentSnapshot = null;
             autoShowPending = false;
         }
