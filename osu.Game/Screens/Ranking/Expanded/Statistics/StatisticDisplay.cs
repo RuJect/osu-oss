@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using osu.Framework.Allocation;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Extensions.LocalisationExtensions;
@@ -11,6 +12,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
+using osuTK;
 
 namespace osu.Game.Screens.Ranking.Expanded.Statistics
 {
@@ -43,6 +45,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
                 RelativeSizeAxes = Axes.X,
                 AutoSizeAxes = Axes.Y,
                 Direction = FillDirection.Vertical,
+                Spacing = new Vector2(0, 1),
                 Children = new[]
                 {
                     new CircularContainer
@@ -57,7 +60,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
                                 RelativeSizeAxes = Axes.Both,
                                 Colour = Color4Extensions.FromHex("#222")
                             },
-                            HeaderText = new OsuSpriteText
+                            HeaderText = new TruncatingSpriteText
                             {
                                 Anchor = Anchor.Centre,
                                 Origin = Anchor.Centre,
@@ -84,6 +87,14 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
                     }
                 }
             };
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+
+            // A wide custom face should not run into the sides of the statistic pill.
+            HeaderText.MaxWidth = Math.Max(1, DrawWidth - 4);
         }
 
         /// <summary>
