@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <!-- Fork-owned runtime assemblies plus osu.Game (filtered to fork paths by summarize-coverage.py). -->
+          <Include>[osu.Game]*,[osu.Game.API]*,[osu.Game.API.UI]*,[osu.Game.Auth]*,[osu-auth-supervisor]*</Include>
+          <Exclude>[osu.Game.Rulesets.*]*,[osu.Game.Testing]*,[osu.Game.Tournament]*</Exclude>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

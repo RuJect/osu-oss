@@ -49,6 +49,9 @@ jobs:
           done <<< $(dotnet codefilesanity)
           exit $exit_code
 
+      - name: Test CI scripts
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - name: InspectCode
         uses: JetBrains/ReSharper-InspectCode@v0.12
         with:
@@ -93,7 +96,7 @@ jobs:
         env:
           TEST_SHARD: ${{ matrix.shard }}
           TEST_RESULT_SUFFIX: ${{ matrix.os.prettyname }}-${{ matrix.threadingMode }}-${{ matrix.shard }}
-        run: python .github/scripts/run-test-shard.py "$TEST_SHARD" --result-suffix "$TEST_RESULT_SUFFIX"
+        run: python .github/scripts/run-test-shard.py "$TEST_SHARD" --result-suffix "$TEST_RESULT_SUFFIX" --collect-coverage
 
       # Attempt to upload results even if test fails.
       # https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#cancelled
@@ -103,6 +106,14 @@ jobs:
         with:
           name: osu-test-results-${{matrix.os.prettyname}}-${{matrix.threadingMode}}-${{matrix.shard}}
           path: ${{github.workspace}}/**/TestResults/TestResults-${{matrix.os.prettyname}}-${{matrix.threadingMode}}-${{matrix.shard}}.trx
+
+      - name: Upload Coverage
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: osu-coverage-${{matrix.os.prettyname}}-${{matrix.threadingMode}}-${{matrix.shard}}
+          path: ${{github.workspace}}/**/TestResults/*/coverage.cobertura.xml
+          if-no-files-found: warn
 
   test-results:
     name: Test results
@@ -131,6 +142,27 @@ jobs:
           list-suites: 'failed'
           list-tests: 'failed'
           use-actions-summary: 'true'
+
+      - name: Download coverage
+        uses: actions/download-artifact@v8
+        with:
+          pattern: osu-coverage-*
+          path: coverage
+
+      - name: Summarize coverage
+        if: ${{ hashFiles('coverage/**/coverage.cobertura.xml') != '' }}
+        run: |
+          python3 .github/scripts/summarize-coverage.py --input coverage --output coverage-summary.md --json coverage-summary.json
+          cat coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage summary
+        if: ${{ hashFiles('coverage/**/coverage.cobertura.xml') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: osu-coverage-summary
+          path: |
+            coverage-summary.md
+            coverage-summary.json
 
   build-only-android:
     name: Build only (Android)
