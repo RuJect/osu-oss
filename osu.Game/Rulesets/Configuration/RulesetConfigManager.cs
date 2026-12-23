@@ -26,7 +26,7 @@ namespace osu.Game.Rulesets.Configuration
 
         private readonly string rulesetName;
 
-        protected RulesetConfigManager(SettingsStore store, RulesetInfo ruleset, int? variant = null)
+        protected RulesetConfigManager(SettingsStore store, RulesetInfo ruleset, int? variant = null, bool initialiseDefaults = true)
         {
             realm = store?.Realm;
 
@@ -36,7 +36,8 @@ namespace osu.Game.Rulesets.Configuration
 
             Load();
 
-            InitialiseDefaults();
+            if (initialiseDefaults)
+                InitialiseDefaults();
         }
 
         protected override void PerformLoad()

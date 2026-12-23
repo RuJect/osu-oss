@@ -27,18 +27,8 @@ namespace osu.Game.Rulesets.Osu.Tests
         [Test]
         public void TestRippleSwitchDefaultMatchesForkDefaults()
         {
-            string? original = Environment.GetEnvironmentVariable(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV);
-
-            try
-            {
-                Environment.SetEnvironmentVariable(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV, "1");
-                using var config = new OsuRulesetConfigManager(null, new OsuRuleset().RulesetInfo);
-                Assert.That(((ICursorEffectsConfig)config).ShowCursorRipples.Value, Is.False);
-            }
-            finally
-            {
-                Environment.SetEnvironmentVariable(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV, original);
-            }
+            using var config = new OsuRulesetConfigManager(null, new OsuRuleset().RulesetInfo, forkDefaultsEnabled: false);
+            Assert.That(((ICursorEffectsConfig)config).ShowCursorRipples.Value, Is.False);
         }
     }
 }

@@ -18,17 +18,12 @@ namespace osu.Game.Configuration
     /// Config manager for osu!oss-specific settings, persisted to <c>osu-oss/config.ini</c>.
     /// The manager should be constructed with a storage scoped to <see cref="SpecialStorage.GetRoot"/>.
     /// </summary>
-    public class SpecialConfigManager : IniConfigManager<SpecialSetting>
+    public class SpecialConfigManager(Storage storage, bool forkDefaultsEnabled = true) : IniConfigManager<SpecialSetting>(storage)
     {
-        /// <summary>
-        /// Environment variable used by tests to restore upstream-compatible defaults for fork features.
-        /// </summary>
-        public const string DISABLE_FORK_DEFAULTS_ENV = "OSU_OSS_DISABLE_FORK_DEFAULTS";
-
         /// <summary>
         /// Whether fork-specific defaults should be applied instead of upstream-compatible ones.
         /// </summary>
-        public static bool ForkDefaultsEnabled => !isTruthy(Environment.GetEnvironmentVariable(DISABLE_FORK_DEFAULTS_ENV));
+        public bool ForkDefaultsEnabled => forkDefaultsEnabled;
 
         // Older Android APKs wrote the desktop defaults even though the runtime was not available.
         // Do not interpret previously saved values as consent to run scripts or allow CLR access.
@@ -37,16 +32,11 @@ namespace osu.Game.Configuration
 
         protected override string Filename => SpecialStorage.CONFIG_FILENAME;
 
-        public SpecialConfigManager(Storage storage)
-            : base(storage)
-        {
-        }
-
         protected override void InitialiseDefaults()
         {
             base.InitialiseDefaults();
 
-            bool forkDefaults = ForkDefaultsEnabled;
+            bool forkDefaults = forkDefaultsEnabled;
 
             SetDefault(SpecialSetting.ShowDevBuildBanner, false);
             SetDefault(SpecialSetting.AllowIncompatibleMods, false);
@@ -211,8 +201,6 @@ namespace osu.Game.Configuration
             }
         }
 
-        private static bool isTruthy(string? value)
-            => value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
     }
 
     public enum SpecialSetting

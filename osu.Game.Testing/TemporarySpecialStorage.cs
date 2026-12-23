@@ -27,7 +27,7 @@ namespace osu.Game.Testing
 
         public string RootPath => GetFullPath(string.Empty);
 
-        public SpecialConfigManager CreateConfigManager() => new SpecialConfigManager(this);
+        public SpecialConfigManager CreateConfigManager(bool forkDefaultsEnabled = true) => new SpecialConfigManager(this, forkDefaultsEnabled);
 
         public Storage GetSpecialRoot() => SpecialStorage.GetRoot(this);
 

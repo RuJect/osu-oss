@@ -1,6 +1,7 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.Threading.Tasks;
 using NUnit.Framework;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Cursor;
@@ -9,7 +10,6 @@ using osu.Game.Testing;
 namespace osu.Game.Tests.Gameplay
 {
     [TestFixture]
-    [NonParallelizable]
     public class CursorEffectsSettingsTest
     {
         [Test]
@@ -38,9 +38,8 @@ namespace osu.Game.Tests.Gameplay
         [Test]
         public void TestUpstreamCompatibleDefaults()
         {
-            using var environment = new EnvironmentScope().Set(SpecialConfigManager.DISABLE_FORK_DEFAULTS_ENV, "1");
             using var storage = new TemporarySpecialStorage("cursor-effects");
-            using var config = storage.CreateConfigManager();
+            using var config = storage.CreateConfigManager(false);
 
             Assert.That(config.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.False);
             Assert.That(config.Get<bool>(SpecialSetting.CameraSpringEnabled), Is.False);
@@ -52,5 +51,28 @@ namespace osu.Game.Tests.Gameplay
             Assert.That(config.Get<CursorRotationMode>(SpecialSetting.CursorRotationMode),
                 Is.EqualTo(CursorRotationMode.Skin));
         }
+        [Test]
+        public void TestDifferentDefaultModesAreIndependent()
+        {
+            using var storage = new TemporarySpecialStorage("cursor-effects-modes");
+            using var fork = new SpecialConfigManager(storage, forkDefaultsEnabled: true);
+            using var upstream = new SpecialConfigManager(storage, forkDefaultsEnabled: false);
+
+            Assert.That(fork.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.True);
+            Assert.That(upstream.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.False);
+        }
+
+        [Test]
+        public void TestDefaultModesAreSafeWhenCreatedConcurrently()
+        {
+            Parallel.For(0, 16, index =>
+            {
+                using var storage = new TemporarySpecialStorage($"cursor-effects-concurrent-{index}");
+                bool fork = index % 2 == 0;
+                using var config = storage.CreateConfigManager(fork);
+                Assert.That(config.Get<bool>(SpecialSetting.CursorDeformationEnabled), Is.EqualTo(fork));
+            });
+        }
+
     }
 }
