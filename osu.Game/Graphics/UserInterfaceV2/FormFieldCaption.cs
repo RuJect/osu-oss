@@ -71,7 +71,13 @@ namespace osu.Game.Graphics.UserInterfaceV2
             {
                 // Use a space to pad the icon drawable, so that it does not have
                 // an awkward left margin if it gets pushed to a new line.
-                textFlow.AddText(" ", t => t.Width = 5);
+                // Keep the spacer single-line: custom fonts can have a space advance wider than its fixed width,
+                // which would otherwise make the text builder wrap and invalidate the text flow layout.
+                textFlow.AddText(" ", t =>
+                {
+                    t.Width = 5;
+                    t.AllowMultiline = false;
+                });
                 textFlow.AddArbitraryDrawable(new SpriteIcon
                 {
                     Anchor = Anchor.BottomLeft,
