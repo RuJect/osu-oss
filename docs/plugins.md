@@ -49,7 +49,17 @@ Set `"enabledByDefault": false` in the manifest to make a plugin opt-in. The def
 
 Use lowercase letters, digits, and underscores in the ID, starting with a letter. IDs are unique across built-in and external plugins, including disabled ones. `system` is reserved for the scripting host.
 
-Both versions use semantic versioning. The loader checks the API major version when `apiVersion` is supplied. This check is an initial compatibility filter. The experimental API requires testing against the intended client version even when the major versions match. The current version is defined in [`PluginApi`](../osu.Game.API/Plugins/PluginApi.cs).
+Both versions use semantic versioning. The loader checks the API major version when `apiVersion` is supplied. This check is an initial compatibility filter. The experimental API requires testing against the intended client version even when the major versions match.
+
+### API versioning
+
+The plugin API contract version is defined by `PluginApi.VERSION` in [`PluginApi`](../osu.Game.API/Plugins/PluginApi.cs). The `osu.Game.API` assembly/package version is kept synchronized with it and is verified by a unit test, so there is a single version number for both the build and the contract.
+
+- **Major** changes indicate an incompatible contract change: removed or changed public interfaces, changed lifecycle or threading guarantees, changed manifest or scripting semantics, or broken binary compatibility for existing plugins. A major change requires updating the compatibility documentation and providing migration notes.
+- **Minor** changes add backwards-compatible capabilities, such as new optional manifest fields, services, or plugin extension points.
+- **Patch** changes fix bugs or documentation without changing the contract or requiring plugin changes.
+
+The loader compares only the major version of manifest `apiVersion` with the current API version. Treat every breaking change as a new major version rather than relying on the experimental status of the API.
 
 ### Manifest permissions
 
