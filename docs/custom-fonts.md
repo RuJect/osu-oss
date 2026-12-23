@@ -14,4 +14,4 @@ The selector includes Monocraft, Pixel Operator, Braille Grid HC, Press Start 2P
 
 The original font files and their licenses are bundled with the client. See the [font manifest](../osu.Game/Resources/Fonts/BuiltIn/manifest.json) for sources, versions and license information. Pixel Operator and Braille Grid HC lack Cyrillic; missing characters fall back to the stock fonts. Braille Grid HC is a visual effect, not an accessible Braille translation.
 
-Custom fonts with a representative capital H are fitted to the optical proportions of Torus without changing the source font or the game's nominal text sizes. Font selector names always use the stock typeface so decorative fonts do not make the selector unreadable.
+Custom fonts with a representative capital H are fitted to the optical proportions of Torus without changing the source font or the game's nominal text sizes. The selector previews each font using its own typeface.

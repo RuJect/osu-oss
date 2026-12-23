@@ -13,7 +13,7 @@ using osu.Game.Graphics.UserInterfaceV2;
 namespace osu.Game.Overlays.Settings.Sections.Special
 {
     /// <summary>
-    /// A font selector with readable names even when a decorative face is selected.
+    /// A font selector which previews each available font using its own typeface.
     /// </summary>
     public partial class SpecialFontDropdown : FormDropdown<string>
     {
@@ -40,7 +40,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             => fontManager?.GetDisplayName(item) ?? item;
 
         protected override FontUsage? GetItemFont(string item)
-            => OsuFont.Default;
+            => fontManager?.GetPreviewFont(item) ?? OsuFont.Default;
 
         protected override void Dispose(bool isDisposing)
         {
