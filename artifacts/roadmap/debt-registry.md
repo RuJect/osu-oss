@@ -91,11 +91,11 @@ Baseline commit: `fb36a790e572197f3a1a53bbf663930eddd91128`
 | DOC-001 | qol | P2 | open | Нет архитектурного обзора/ADR и сверки документации | `docs/` | TASK-12-08 |
 | FOUND-001 | qol | P0 | closed | Падение `TextFlowContainer` при выборе широкого моноширинного шрифта (фиксированный пробел 5px переносился) | `osu.Game/Graphics/UserInterfaceV2/FormFieldCaption.cs`, commit `e75407c14a` | — |
 | FOUND-002 | qol | P1 | closed | Селектор шрифтов перестал показывать шрифты их собственным начертанием | `osu.Game/Overlays/Settings/Sections/Special/SpecialFontDropdown.cs`, commit `fb36a790e5` | — |
-| FOUND-003 | qol | P1 | open | Версия `PluginApi.VERSION` (1.6.0) расходилась с `<Version>` проекта API (1.3.0) | `osu.Game.API/Plugins/PluginApi.cs`, `osu.Game.API/osu.Game.API.csproj` | TASK-01-02 |
-| FOUND-004 | qol | P0 | open | Нет line coverage в CI и сводки по подсистемам | `.github/workflows/ci.yml`, `.github/scripts/run-test-shard.py` | TASK-01-03 |
-| FOUND-005 | qol | P0 | open | Повторяющаяся настройка временных хранилищ/конфигов/плагинов в тестах; env-мутация в тестах | `osu.Game.Tests/`, `osu.Game.Auth.Tests/` | TASK-01-04 |
-| FOUND-006 | qol | P1 | open | Нет architecture guards и allowlist для нового долга | `osu.Game.Architecture.Tests/` | TASK-01-05 |
-| FOUND-007 | qol | P1 | open | Нет maintenance-шаблонов issue/PR и закреплённого DoD | `.forgejo/`, `.github/`, `docs/maintenance.md` | TASK-01-06 |
+| FOUND-003 | qol | P1 | closed | Версия `PluginApi.VERSION` (1.6.0) расходилась с `<Version>` проекта API (1.3.0) | `osu.Game.API/Plugins/PluginApi.cs`, `osu.Game.API/osu.Game.API.csproj`, commit `37e80a0c8a` | — |
+| FOUND-004 | qol | P0 | closed | Нет line coverage в CI и сводки по подсистемам | `.github/coverage.runsettings`, `.github/scripts/summarize-coverage.py`, `.github/workflows/ci.yml`, commit `908a3e9d95` | — |
+| FOUND-005 | qol | P0 | closed | Повторяющаяся настройка временных хранилищ/конфигов/плагинов в тестах; env-мутация в тестах | `osu.Game.Testing/`, `osu.Game.Tests/`, `osu.Game.Auth.Tests/`, commit `039340ab10` | — |
+| FOUND-006 | qol | P1 | closed | Нет architecture guards и allowlist для нового долга | `osu.Game.Architecture.Tests/`, commit `e0db172fd2` | — |
+| FOUND-007 | qol | P1 | closed | Нет maintenance-шаблонов issue/PR и закреплённого DoD | `.forgejo/ISSUE_TEMPLATE/`, `.forgejo/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/maintenance.md`, commit `dac8ded550` | — |
 
 ## Известные флаки
 
