@@ -33,7 +33,12 @@ namespace osu.Game.Rulesets.Mods
 
         public override ModType Type => ModType.System;
 
-        public UnknownMod(string acronym, IReadOnlyDictionary<string, object>? settings = null)
+        public UnknownMod(string acronym)
+            : this(acronym, null)
+        {
+        }
+
+        public UnknownMod(string acronym, IReadOnlyDictionary<string, object>? settings)
         {
             OriginalAcronym = acronym;
             this.settings = settings == null ? new Dictionary<string, object>() : new Dictionary<string, object>(settings);

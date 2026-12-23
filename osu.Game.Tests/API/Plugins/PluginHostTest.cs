@@ -65,6 +65,18 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestExistingPluginApiBinaryValues()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That((int)PluginState.Error, Is.EqualTo(2));
+                Assert.That((int)PluginRuntimeStatus.RestartRequired, Is.EqualTo(3));
+                Assert.That((int)PluginRuntimeStatus.Error, Is.EqualTo(4));
+                Assert.That(typeof(UnknownMod).GetConstructor(new[] { typeof(string) }), Is.Not.Null);
+            });
+        }
+
+        [Test]
         public void TestModRegistrationIsPublishedAfterLoadAndRemovedOnUnload()
         {
             var ruleset = new OsuRuleset();
