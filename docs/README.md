@@ -18,6 +18,8 @@
 
 ## Maintenance
 
+- [Maintenance process](maintenance.md) covers issue/PR templates, the Definition of Done, ADR rules, and data-migration marking.
 - [Test coverage](coverage.md) explains the CI coverage artifacts, subsystem summary, and known exclusions.
+- [Architecture decisions](adr/README.md) lists the ADR process and template.
 
 See the [build guide](building.md) and [contribution guide](../CONTRIBUTING.md) if you want to work on the client itself.

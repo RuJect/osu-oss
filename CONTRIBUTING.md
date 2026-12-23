@@ -18,11 +18,15 @@ Features must support Tier 1. Exceptions for Tier 2 and below are acceptable whe
 
 Prefer built-in plugins for self-contained, specialised subsystems. Keep small features and shared APIs in their existing core subsystems. See the [built-in plugin guidelines](docs/builtin_plugins.md) for placement criteria and examples.
 
+## Maintenance work
+
+Maintenance, debt, and architecture tasks use the issue and pull request templates in [`.forgejo/`](.forgejo/) (the main tracker) and [`.github/`](.github/) (GitHub mirror). The [maintenance guide](docs/maintenance.md) explains the required Area, Priority, Risk, Tests, Upstream diff impact, and Data migration fields, the Definition of Done, the PR checklist for feature gates/tests/documentation, and when an ADR is needed.
+
 ## Pull requests
 
 Use a topic branch and give each pull request a clearly defined scope. Submit substantial features separately. A batch of very small features may share a pull request if the combined diff is easy to review.
 
-Make small, atomic commits that each represent one coherent change and are easy to review on their own. Link the related issue if there is one and say how you verified the change. The [build guide](docs/building.md) covers the development setup, and [AGENTS.md](AGENTS.md) describes the project's expectations for configuration, feature defaults, code, and tests.
+Make small, atomic commits that each represent one coherent change and are easy to review on their own. Link the related issue if there is one and say how you verified the change. The [build guide](docs/building.md) covers the development setup, and [AGENTS.md](AGENTS.md) describes the project's expectations for configuration, feature defaults, code, and tests. Follow the [maintenance guide](docs/maintenance.md) for feature-gate, test, documentation, ADR, and data-migration expectations.
 
 AI-assisted contributions are welcome and must meet the same quality standards as any other contribution. Review and understand the changes you submit, verify their behavior, and provide appropriate test coverage. You are responsible for the correctness and maintainability of the submitted code.
 
