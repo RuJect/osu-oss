@@ -16,4 +16,8 @@
 - [Built-in plugin development](builtin_plugins.md) explains when to move a feature into a plugin and how to register it.
 - [Harmony patches](plugin_harmony.md) covers the patch lifecycle for C# plugins.
 
+## Maintenance
+
+- [Test coverage](coverage.md) explains the CI coverage artifacts, subsystem summary, and known exclusions.
+
 See the [build guide](building.md) and [contribution guide](../CONTRIBUTING.md) if you want to work on the client itself.

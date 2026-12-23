@@ -1,0 +1,29 @@
+{
+  "subsystems": {
+    "osu.Game.API": [
+      "osu.Game.API/"
+    ],
+    "osu.Game.API.UI": [
+      "osu.Game.API.UI/"
+    ],
+    "osu.Game.Auth": [
+      "osu.Game.Auth/",
+      "osu.Game.Auth.Supervisor/"
+    ],
+    "osu.Game (fork)": [
+      "osu.Game/Configuration/SpecialConfigManager.cs",
+      "osu.Game/Graphics/Cursor/",
+      "osu.Game/Graphics/Fonts/",
+      "osu.Game/IO/SpecialStorage.cs",
+      "osu.Game/Online/Server/",
+      "osu.Game/Overlays/OsuOssFirstSetup/",
+      "osu.Game/Overlays/Settings/Sections/Special/",
+      "osu.Game/Overlays/Toolbar/",
+      "osu.Game/Rulesets/Mods/ModSkinTextureResolver.cs",
+      "osu.Game/Rulesets/Mods/PluginMod.cs",
+      "osu.Game/Rulesets/Mods/PluginModRegistry.cs",
+      "osu.Game/Screens/Ranking/ResultsActionRegistry.cs",
+      "osu.Game/Theming/"
+    ]
+  }
+}

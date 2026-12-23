@@ -87,10 +87,9 @@ rg -n "\[FlakyTest\]" osu.Game.Tests osu.Game.Rulesets.*.Tests --glob '*.cs'
 
 - Workflow: `.github/workflows/ci.yml`
   - `inspect-code`: strict сборка (`dotnet build -c Debug -warnaserror osu.Desktop.slnf -p:EnforceCodeStyleInBuild=true`), `dotnet codefilesanity`, InspectCode.
-  - `test`: матрица Windows/Linux × SingleThread/MultiThreaded × 3 шарда; на baseline собираются только TRX-отчёты, покрытие не собирается.
-  - `test-results`: скачивает `osu-test-results-*` и публикует отчёт `dorny/test-reporter`.
-- Покрытие (line/branch coverage): **не собирается**; в артефактах только `osu-test-results-*.trx`.
-- `TASK-01-03` добавляет линейное покрытие в существующие test-шарды и сводку по подсистемам без введения порога.
+  - `test`: матрица Windows/Linux × SingleThread/MultiThreaded × 3 шарда; на baseline собирались только TRX-отчёты, после `TASK-01-03` дополнительно собирается линейное покрытие Coverlet.
+  - `test-results`: скачивает `osu-test-results-*`, публикует отчёт `dorny/test-reporter`, агрегирует `osu-coverage-*` в `osu-coverage-summary`.
+- Покрытие (line coverage): на baseline **не собиралось**; после `TASK-01-03` собирается для каждого test-шарда и публикуется сводка по подсистемам (`osu.Game.API`, `osu.Game.API.UI`, `osu.Game.Auth`, fork-части `osu.Game`). Жёсткий порог не вводится; baseline сохраняется в артефакте `osu-coverage-summary`, сравнение с трендом — через `--baseline`. Подробности и исключения: [docs/coverage.md](../../docs/coverage.md).
 
 Состояние сборки на baseline:
 

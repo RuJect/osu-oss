@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[2]
 SOLUTION = ROOT / "osu.Desktop.slnf"
+COVERAGE_SETTINGS = ROOT / ".github" / "coverage.runsettings"
 GAME_PROJECT = "osu.Game.Tests/osu.Game.Tests.csproj"
 
 # Summed fixture durations from Windows MultiThreaded run #39: about 787 s
@@ -32,6 +33,8 @@ def run_tests(project, args, test_filter=None):
     if test_filter:
         command.extend(["--filter", test_filter])
         settings.append("RunConfiguration.TreatNoTestsAsError=true")
+    if args.collect_coverage and not args.list_tests:
+        command.extend(["--collect", "XPlat Code Coverage", "--settings", str(COVERAGE_SETTINGS)])
     return subprocess.call([*command, "--", *settings], cwd=ROOT)
 
 
@@ -40,6 +43,7 @@ def main():
     parser.add_argument("shard", choices=("game-heavy-visual", "game-remaining", "other-projects"))
     parser.add_argument("--result-suffix", default="local")
     parser.add_argument("--list-tests", action="store_true")
+    parser.add_argument("--collect-coverage", action="store_true", help="Collect Cobertura line coverage alongside TRX results.")
     args = parser.parse_args()
 
     if args.shard != "other-projects":
