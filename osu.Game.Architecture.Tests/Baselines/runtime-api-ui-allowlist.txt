@@ -1,0 +1,33 @@
+# Allowlisted existing UI couplings in the runtime API assembly.
+# Format: <repository-relative source file> # TASK-xx-xx <reason>
+# Remove entries as UI-facing types move to osu.Game.API.UI or built-in plugin assemblies.
+osu.Game.API/BuiltInPlugins/BuiltInPluginRegistry.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelAnalysisPlayer.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelOverlay.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelPlayer.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelPlugin.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelSession.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelSettingsView.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/HighlightReel/HighlightReelSnapshot.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/KeyOverlay/KeyOverlayDrawable.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/KeyOverlay/KeyOverlayPlugin.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/KeyOverlay/KeyOverlaySettings.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/BuiltInPlugins/KeyOverlay/KeyOverlaySettingsView.cs # TASK-03-04 built-in plugin/UI lives in runtime API; extract built-ins and their UI
+osu.Game.API/Commands/CommandBootstrap.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Plugins/IPluginManager.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Plugins/PluginBootstrap.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Plugins/PluginContext.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Plugins/PluginManifest.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Plugins/PluginRuntimeComponent.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Scripting/Api/Providers/UiApiProvider.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Scripting/PluginScriptHost.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Scripting/ScreenEventBridge.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Scripting/ScriptOverlay.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/ApiServices.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/GameServices.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/MusicService.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/NotificationService.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/PluginHudService.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/PluginSettingsService.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/ResultsActionService.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
+osu.Game.API/Services/ToolbarWidgetService.cs # TASK-03-03 UI/game-layer dependency remains in runtime API; remove during UI/runtime split
