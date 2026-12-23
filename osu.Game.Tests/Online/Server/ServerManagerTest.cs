@@ -2,10 +2,10 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using NUnit.Framework;
-using osu.Framework.Testing;
 using osu.Game.API.Server;
 using osu.Game.Configuration;
 using osu.Game.Online.Server;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.Online.Server
 {
@@ -15,8 +15,8 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestSwitchingBetweenNonIntegrityServersIsAllowed()
         {
-            using var storage = new TemporaryNativeStorage("server-manager-switch");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("server-manager-switch");
+            using var config = storage.CreateConfigManager();
 
             var manager = new ServerManager(ServerRegistry.CreateDefault(), config);
 
@@ -29,8 +29,8 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestIntegrityServerCannotBeActivatedAtRuntime()
         {
-            using var storage = new TemporaryNativeStorage("server-manager-runtime-integrity");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("server-manager-runtime-integrity");
+            using var config = storage.CreateConfigManager();
 
             var manager = new ServerManager(ServerRegistry.CreateDefault(), config);
             IServer initialServer = manager.ActiveServer.Value;
@@ -44,8 +44,8 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestRefreshDoesNotActivateIntegrityServerAtRuntime()
         {
-            using var storage = new TemporaryNativeStorage("server-manager-refresh-integrity");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("server-manager-refresh-integrity");
+            using var config = storage.CreateConfigManager();
 
             var manager = new ServerManager(ServerRegistry.CreateDefault(), config);
             IServer initialServer = manager.ActiveServer.Value;
@@ -59,8 +59,8 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestIntegrityServerCanBeActiveAtStartup()
         {
-            using var storage = new TemporaryNativeStorage("server-manager-startup-integrity");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("server-manager-startup-integrity");
+            using var config = storage.CreateConfigManager();
 
             config.SetValue(SpecialSetting.SelectedServerId, "g0v0");
 
@@ -72,8 +72,8 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestIntegrityServerIsNotActiveAtStartupWithoutIntegrityMode()
         {
-            using var storage = new TemporaryNativeStorage("server-manager-startup-no-integrity");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("server-manager-startup-no-integrity");
+            using var config = storage.CreateConfigManager();
 
             config.SetValue(SpecialSetting.SelectedServerId, "g0v0");
 
@@ -86,8 +86,8 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestIntegrityToIntegritySwitchIsBlocked()
         {
-            using var storage = new TemporaryNativeStorage("server-manager-integrity-to-integrity");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("server-manager-integrity-to-integrity");
+            using var config = storage.CreateConfigManager();
 
             config.SetValue(SpecialSetting.SelectedServerId, "g0v0");
 

@@ -4,31 +4,27 @@
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
 using osu.Game.Events;
 using osu.Game.Graphics.Cursor;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Scripting
 {
     [TestFixture]
     public class PluginScriptHostTest
     {
-        private TemporaryNativeStorage scriptRoot = null!;
-        private TemporaryNativeStorage logsStorage = null!;
-        private OutputLog output = null!;
+        private ScriptingTestFixture fixture = null!;
         private OsuEventBus bus = null!;
         private ScriptingSettings settings = null!;
 
         [SetUp]
         public void SetUp()
         {
-            scriptRoot = new TemporaryNativeStorage("plugin-script-host-scripts");
-            logsStorage = new TemporaryNativeStorage("plugin-script-host-logs");
-            output = new OutputLog();
+            fixture = new ScriptingTestFixture();
             bus = new OsuEventBus();
             settings = new ScriptingSettings();
         }
@@ -36,14 +32,13 @@ namespace osu.Game.Tests.API.Scripting
         [TearDown]
         public void TearDown()
         {
-            scriptRoot.Dispose();
-            logsStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]
         public void TestGlobalHostRunsLaunchScript()
         {
-            var storage = new ScriptStorage(scriptRoot);
+            var storage = fixture.CreateScriptStorage();
             storage.Write(ScriptStorage.LAUNCH_SCRIPT, "osu.log('global launch');");
 
             var context = createContext(createManifest(PluginManifest.SYSTEM_ID, true));
@@ -60,7 +55,7 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestExternalHostRunsEntryPoint()
         {
-            var storage = new ScriptStorage(scriptRoot);
+            var storage = fixture.CreateScriptStorage();
             storage.Write("test.js", "osu.log('plugin js');");
 
             var context = createContext(createManifest("test", true));
@@ -79,7 +74,7 @@ namespace osu.Game.Tests.API.Scripting
         {
             settings.Update(false, true);
 
-            var storage = new ScriptStorage(scriptRoot);
+            var storage = fixture.CreateScriptStorage();
             storage.Write("test.js", "osu.log('plugin js');");
 
             var context = createContext(createManifest("test", true));
@@ -97,16 +92,16 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestAndroidSettingsDoNotInheritDesktopOptIn()
         {
-            using var storage = new TemporaryNativeStorage("android-scripting-config");
+            using var storage = new TemporarySpecialStorage("android-scripting-config");
 
-            using (var config = new SpecialConfigManager(storage))
+            using (var config = storage.CreateConfigManager())
             {
                 config.SetValue(SpecialSetting.ScriptingEnabled, true);
                 config.SetValue(SpecialSetting.AllowClrAccess, true);
                 config.Save();
             }
 
-            using var reloaded = new SpecialConfigManager(storage);
+            using var reloaded = storage.CreateConfigManager();
             Assert.That(reloaded.Get<bool>(SpecialSetting.AndroidScriptingEnabled), Is.False);
             Assert.That(reloaded.Get<bool>(SpecialSetting.AndroidAllowClrAccess), Is.False);
         }
@@ -116,7 +111,7 @@ namespace osu.Game.Tests.API.Scripting
         {
             settings.Update(false, false);
 
-            var storage = new ScriptStorage(scriptRoot);
+            var storage = fixture.CreateScriptStorage();
             storage.Write(ScriptStorage.LAUNCH_SCRIPT, "osu.log('started'); osu.every(100, () => osu.log('tick'));");
             storage.Write(ScriptStorage.EXIT_SCRIPT, "osu.log('exited');");
 
@@ -147,7 +142,7 @@ namespace osu.Game.Tests.API.Scripting
         public void TestClrAccessRequiresJsPermission()
         {
             var context = createContext(createManifest("test", false));
-            using var host = new PluginScriptHost(context, new ScriptStorage(scriptRoot), null, false, null, settings);
+            using var host = new PluginScriptHost(context, fixture.CreateScriptStorage(), null, false, null, settings);
 
             ClassicAssert.IsFalse(host.Manager.AllowClrAccess);
         }
@@ -155,14 +150,14 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestExternalPluginOutputIsScoped()
         {
-            var services = new GameServices(new OsuGame(), null!, output, scriptRoot, scriptRoot,
+            var services = new GameServices(new OsuGame(), null!, fixture.Output, fixture.ScriptsRoot, fixture.ScriptsRoot,
                 null!, null!, null!, null!, new InputManagerProvider(), new CursorTrailEffectRegistry());
 
             ApiServices system = services.CreatePluginServices(createManifest(PluginManifest.SYSTEM_ID, true));
             ApiServices external = services.CreatePluginServices(createManifest("test", false));
 
-            ClassicAssert.AreSame(output, system.Output);
-            ClassicAssert.AreNotSame(output, external.Output);
+            ClassicAssert.AreSame(fixture.Output, system.Output);
+            ClassicAssert.AreNotSame(fixture.Output, external.Output);
         }
 
         private static PluginManifest createManifest(string id, bool trusted) => new PluginManifest
@@ -174,12 +169,12 @@ namespace osu.Game.Tests.API.Scripting
 
         private PluginContext createContext(PluginManifest manifest)
         {
-            var logger = new PluginLogger(manifest.Id, logsStorage);
-            var services = new ApiServices(new OsuGame(), null!, output);
+            var logger = fixture.CreateLogger(manifest.Id);
+            var services = new ApiServices(new OsuGame(), null!, fixture.Output);
 
             return new PluginContext(services, new PluginEventService(bus, manifest, logger), new SchedulerService(), logger, manifest);
         }
 
-        private bool logged(string text) => output.History.Any(o => o.Text == text);
+        private bool logged(string text) => fixture.Output.History.Any(o => o.Text == text);
     }
 }

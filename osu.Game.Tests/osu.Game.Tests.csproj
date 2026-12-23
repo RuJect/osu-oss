@@ -16,6 +16,7 @@
     <GlobalAnalyzerConfigFiles Include="CodeAnalysis.tests.globalconfig"/>
   </ItemGroup>
   <ItemGroup Label="Project References">
+    <ProjectReference Include="..\osu.Game.Testing\osu.Game.Testing.csproj"/>
     <ProjectReference Include="..\osu.Game.API\osu.Game.API.csproj"/>
     <ProjectReference Include="..\osu.Game.API.UI\osu.Game.API.UI.csproj"/>
     <ProjectReference Include="..\osu.Game.Rulesets.Osu\osu.Game.Rulesets.Osu.csproj"/>

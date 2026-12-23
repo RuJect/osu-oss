@@ -7,9 +7,9 @@ using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
-using osu.Framework.Testing;
 using osu.Game.Graphics;
 using osu.Game.Theming;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual.Theming
 {
@@ -17,12 +17,12 @@ namespace osu.Game.Tests.NonVisual.Theming
     [NonParallelizable]
     public class ThemeManagerTest
     {
-        private TemporaryNativeStorage storage = null!;
+        private TemporarySpecialStorage storage = null!;
 
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("osu-oss-theme-manager-test");
+            storage = new TemporarySpecialStorage("osu-oss-theme-manager-test");
         }
 
         [TearDown]

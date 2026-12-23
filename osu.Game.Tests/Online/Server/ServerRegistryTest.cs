@@ -3,10 +3,10 @@
 
 using System;
 using NUnit.Framework;
-using osu.Framework.Testing;
 using osu.Game.API.Server;
 using osu.Game.IO;
 using osu.Game.Online.Server;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.Online.Server
 {
@@ -26,7 +26,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestProfilesAreLoaded()
         {
-            using var storage = new TemporaryNativeStorage("server-registry-profiles");
+            using var storage = new TemporarySpecialStorage("server-registry-profiles");
 
             var profileStore = new JsonServerProfileStore(SpecialStorage.GetServers(storage));
             profileStore.Save(new[]
@@ -50,7 +50,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestBuiltInIdCannotBeOverridden()
         {
-            using var storage = new TemporaryNativeStorage("server-registry-reserved");
+            using var storage = new TemporarySpecialStorage("server-registry-reserved");
 
             var profileStore = new JsonServerProfileStore(SpecialStorage.GetServers(storage));
             profileStore.Save(new[]
@@ -73,7 +73,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestInvalidProfileIsSkipped()
         {
-            using var storage = new TemporaryNativeStorage("server-registry-invalid");
+            using var storage = new TemporarySpecialStorage("server-registry-invalid");
 
             var profileStore = new JsonServerProfileStore(SpecialStorage.GetServers(storage));
             profileStore.Save(new[]
@@ -147,7 +147,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestProfileOnBuiltInEndpointIsSkipped()
         {
-            using var storage = new TemporaryNativeStorage("server-registry-reserved-endpoint");
+            using var storage = new TemporarySpecialStorage("server-registry-reserved-endpoint");
 
             var profileStore = new JsonServerProfileStore(SpecialStorage.GetServers(storage));
             profileStore.Save(new[]

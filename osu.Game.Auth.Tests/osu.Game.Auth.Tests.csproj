@@ -12,5 +12,6 @@
 
   <ItemGroup Label="Project References">
     <ProjectReference Include="..\osu.Game.Auth\osu.Game.Auth.csproj"/>
+    <ProjectReference Include="..\osu.Game.Testing\osu.Game.Testing.csproj"/>
   </ItemGroup>
 </Project>

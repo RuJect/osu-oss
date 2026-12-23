@@ -11,7 +11,6 @@ using NUnit.Framework.Legacy;
 using osu.Framework.Bindables;
 using osu.Framework.Input;
 using osu.Framework.Input.Handlers;
-using osu.Framework.Testing;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
@@ -22,6 +21,7 @@ using osu.Game.Overlays;
 using osu.Game.Overlays.Notifications;
 using osuTK;
 using osuTK.Input;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Scripting
 {
@@ -29,8 +29,7 @@ namespace osu.Game.Tests.API.Scripting
     public partial class ScriptingRuntimeTest
     {
         private ScriptManager manager = null!;
-        private TemporaryNativeStorage scriptStorage = null!;
-        private TemporaryNativeStorage dataStorage = null!;
+        private ScriptingTestFixture fixture = null!;
         private TestInputManager inputManager = null!;
         private InputManagerProvider inputProvider = null!;
         private OsuEventBus eventBus = null!;
@@ -38,23 +37,21 @@ namespace osu.Game.Tests.API.Scripting
         [SetUp]
         public void SetUp()
         {
-            scriptStorage = new TemporaryNativeStorage("scripts");
-            dataStorage = new TemporaryNativeStorage("data");
+            fixture = new ScriptingTestFixture();
 
             eventBus = new OsuEventBus();
             inputManager = new TestInputManager();
             inputProvider = new InputManagerProvider { Value = inputManager };
 
-            manager = new ScriptManager(createSystemContext(eventBus, new StorageService(new FileStore(dataStorage)), inputProvider));
-            manager.AttachStorage(new ScriptStorage(scriptStorage));
+            manager = new ScriptManager(createSystemContext(eventBus, new StorageService(new FileStore(fixture.DataRoot)), inputProvider));
+            manager.AttachStorage(new ScriptStorage(fixture.ScriptsRoot));
         }
 
         [TearDown]
         public void TearDown()
         {
             manager.Runner.StopAll();
-            scriptStorage.Dispose();
-            dataStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]
@@ -62,9 +59,9 @@ namespace osu.Game.Tests.API.Scripting
         {
             using var toolbar = new osu.Game.Overlays.Toolbar.Toolbar();
             using var widgets = new ToolbarWidgetService(toolbar, PluginManifest.SYSTEM_ID);
-            using var context = createSystemContext(eventBus, new StorageService(new FileStore(dataStorage)), inputProvider, toolbar: widgets);
+            using var context = createSystemContext(eventBus, new StorageService(new FileStore(fixture.DataRoot)), inputProvider, toolbar: widgets);
             var scriptManager = new ScriptManager(context);
-            scriptManager.AttachStorage(new ScriptStorage(scriptStorage));
+            scriptManager.AttachStorage(new ScriptStorage(fixture.ScriptsRoot));
 
             var instance = scriptManager.Runner.Run(new ScriptDefinition("toolbar", "toolbar.js",
                 "const button = osu.ui.toolbarButton('status', 'Status', () => {}, { group: 'Start', index: 0 }); "
@@ -156,7 +153,7 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestStorageTraversalIsRejected()
         {
-            string outsideFile = Path.Combine(dataStorage.GetFullPath(string.Empty), "..", $"outside-{Guid.NewGuid():N}.txt");
+            string outsideFile = Path.Combine(fixture.DataRoot.GetFullPath(string.Empty), "..", $"outside-{Guid.NewGuid():N}.txt");
             string name = Path.GetFileName(outsideFile);
             File.WriteAllText(outsideFile, "secret");
 
@@ -275,7 +272,7 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestConfigGetAndSet()
         {
-            useServices(config: new ConfigService(new OsuConfigManager(new TemporaryNativeStorage("config"))));
+            useServices(config: new ConfigService(new OsuConfigManager(new TemporarySpecialStorage("config"))));
 
             run("osu.config.set('Username', 'player'); osu.log('name=' + osu.config.get('Username')); osu.config.set('ShowConvertedBeatmaps', false); osu.log('conv=' + osu.config.get('ShowConvertedBeatmaps'));");
 
@@ -614,9 +611,9 @@ namespace osu.Game.Tests.API.Scripting
         {
             manager.Runner.StopAll();
 
-            var storage = new StorageService(new FileStore(dataStorage));
+            var storage = new StorageService(new FileStore(fixture.DataRoot));
             manager = new ScriptManager(createSystemContext(eventBus, storage, inputProvider, config, notifications));
-            manager.AttachStorage(new ScriptStorage(scriptStorage));
+            manager.AttachStorage(new ScriptStorage(fixture.ScriptsRoot));
         }
 
         private partial class TestInputManager : InputManager

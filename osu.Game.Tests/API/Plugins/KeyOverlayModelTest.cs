@@ -3,7 +3,6 @@
 
 using System.Linq;
 using NUnit.Framework;
-using osu.Framework.Testing;
 using osu.Framework.Graphics;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
@@ -11,6 +10,7 @@ using osu.Game.API.Plugins;
 using osu.Game.API.BuiltInPlugins.KeyOverlay;
 using osu.Game.API.Services;
 using osuTK.Input;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
@@ -82,7 +82,7 @@ namespace osu.Game.Tests.API.Plugins
         [Test]
         public void TestSettingsPersist()
         {
-            using var storage = new TemporaryNativeStorage("key-overlay-settings");
+            using var storage = new TemporarySpecialStorage("key-overlay-settings");
             var logger = new PluginLogger("key_overlay");
 
             using (var config = new PluginConfigManager<KeyOverlaySetting>(storage, logger, KeyOverlaySettings.SetDefaults))

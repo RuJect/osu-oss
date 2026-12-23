@@ -14,7 +14,6 @@ using osu.Framework.Graphics.Rendering.Dummy;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.IO.Stores;
 using osu.Framework.Platform;
-using osu.Framework.Testing;
 using osu.Framework.Text;
 using osu.Framework.Threading;
 using osu.Game.Configuration;
@@ -23,6 +22,7 @@ using osu.Game.Tests.Resources;
 using SharpFNT;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual
 {
@@ -40,7 +40,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestTextFntWithDetachedPageIsRegistered()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
 
@@ -76,7 +76,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestFontWithoutTexturePageIsSkipped()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
 
@@ -91,8 +91,8 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestImporterCopiesFilesAndRefreshes()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
-            using var source = new TemporaryNativeStorage($"osu-font-source-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var source = new TemporarySpecialStorage($"osu-font-source-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
 
@@ -115,8 +115,8 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestReimportUpdatesDetachedPageAndKeepsSelection()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
-            using var source = new TemporaryNativeStorage($"osu-font-source-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var source = new TemporarySpecialStorage($"osu-font-source-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
             var manager = new SpecialFontManager(storage, fontStore, renderer);
@@ -148,7 +148,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestRemovedFontDisappearsAfterRefresh()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
 
@@ -169,7 +169,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestConfigurationResolvesFontRoles()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
 
@@ -218,7 +218,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestAtlasLineHeightNormalisesGlyphMetrics()
         {
-            using var storage = new TemporaryNativeStorage($"osu-font-scale-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-font-scale-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
             EnableTextureCache(fontStore, storage);
@@ -267,7 +267,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestTallCustomCapitalsFitTheInterfaceLine()
         {
-            using var storage = new TemporaryNativeStorage($"osu-font-optical-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-font-optical-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
             EnableTextureCache(fontStore, storage);
@@ -300,7 +300,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestBuiltInFontsLoadOnDemandWithStableIds()
         {
-            using var storage = new TemporaryNativeStorage($"osu-font-bundled-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-font-bundled-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
             EnableTextureCache(fontStore, storage);
@@ -367,7 +367,7 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestConcurrentFontLoadIsThreadSafe()
         {
-            using var storage = new TemporaryNativeStorage($"osu-fonts-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-fonts-{Guid.NewGuid():N}");
 
             writeBinaryDefinition(storage, "Test Font.fnt");
             writePage(storage, "Test Font_0.png");

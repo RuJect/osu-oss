@@ -2,9 +2,9 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using NUnit.Framework;
-using osu.Framework.Testing;
 using osu.Game.Configuration;
 using osu.Game.Overlays.OsuOssFirstSetup;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual
 {
@@ -14,8 +14,8 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestAuthenticationIsDisabledByDefault()
         {
-            using var storage = new TemporaryNativeStorage("osu-oss-first-setup-defaults");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage("osu-oss-first-setup-defaults");
+            using var config = storage.CreateConfigManager();
 
             Assert.That(config.Get<AuthMode>(SpecialSetting.AuthMode), Is.EqualTo(AuthMode.Off));
             Assert.That(config.Get<bool>(SpecialSetting.OsuOssFirstSetupCompleted), Is.False);
@@ -24,15 +24,15 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestCompletionIsPersisted()
         {
-            using var storage = new TemporaryNativeStorage("osu-oss-first-setup-persist");
+            using var storage = new TemporarySpecialStorage("osu-oss-first-setup-persist");
 
-            using (var config = new SpecialConfigManager(storage))
+            using (var config = storage.CreateConfigManager())
             {
                 config.SetValue(SpecialSetting.AuthMode, AuthMode.Android);
                 config.SetValue(SpecialSetting.OsuOssFirstSetupCompleted, true);
             }
 
-            using var reloaded = new SpecialConfigManager(storage);
+            using var reloaded = storage.CreateConfigManager();
 
             Assert.That(reloaded.Get<AuthMode>(SpecialSetting.AuthMode), Is.EqualTo(AuthMode.Android));
             Assert.That(reloaded.Get<bool>(SpecialSetting.OsuOssFirstSetupCompleted), Is.True);

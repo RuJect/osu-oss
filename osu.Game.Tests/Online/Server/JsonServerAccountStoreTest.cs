@@ -4,8 +4,8 @@
 using System;
 using System.IO;
 using NUnit.Framework;
-using osu.Framework.Testing;
 using osu.Game.Online.Server;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.Online.Server
 {
@@ -15,7 +15,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestRoundTrip()
         {
-            using var storage = new TemporaryNativeStorage("server-accounts-round-trip");
+            using var storage = new TemporarySpecialStorage("server-accounts-round-trip");
 
             var store = new JsonServerAccountStore(storage);
             store.Save(new ServerAccount
@@ -41,7 +41,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestLookupIsCaseInsensitive()
         {
-            using var storage = new TemporaryNativeStorage("server-accounts-case");
+            using var storage = new TemporarySpecialStorage("server-accounts-case");
 
             var store = new JsonServerAccountStore(storage);
             store.Save(new ServerAccount { ServerId = "G0V0", Username = "player" });
@@ -52,7 +52,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestRemove()
         {
-            using var storage = new TemporaryNativeStorage("server-accounts-remove");
+            using var storage = new TemporarySpecialStorage("server-accounts-remove");
 
             var store = new JsonServerAccountStore(storage);
             store.Save(new ServerAccount { ServerId = "g0v0", Username = "player" });
@@ -65,7 +65,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestMissingServerIdThrows()
         {
-            using var storage = new TemporaryNativeStorage("server-accounts-invalid");
+            using var storage = new TemporarySpecialStorage("server-accounts-invalid");
 
             var store = new JsonServerAccountStore(storage);
 
@@ -75,7 +75,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestAccountsAreKeyedPerServer()
         {
-            using var storage = new TemporaryNativeStorage("server-accounts-multiple");
+            using var storage = new TemporarySpecialStorage("server-accounts-multiple");
 
             var store = new JsonServerAccountStore(storage);
             store.Save(new ServerAccount { ServerId = "bancho", Username = "bancho-user" });
@@ -94,7 +94,7 @@ namespace osu.Game.Tests.Online.Server
                 return;
             }
 
-            using var storage = new TemporaryNativeStorage("server-accounts-permissions");
+            using var storage = new TemporarySpecialStorage("server-accounts-permissions");
 
             var store = new JsonServerAccountStore(storage);
             store.Save(new ServerAccount { ServerId = "g0v0", Username = "player", Password = "secret" });

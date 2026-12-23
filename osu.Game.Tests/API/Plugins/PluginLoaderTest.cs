@@ -6,17 +6,16 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.Services;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
     public class PluginLoaderTest
     {
-        private TemporaryNativeStorage storage = null!;
-        private TemporaryNativeStorage logsStorage = null!;
+        private PluginTestFixture fixture = null!;
         private OutputLog output = null!;
         private PluginLoader loader = null!;
         private string root = null!;
@@ -24,18 +23,16 @@ namespace osu.Game.Tests.API.Plugins
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("plugin-loader");
-            logsStorage = new TemporaryNativeStorage("plugin-loader-logs");
+            fixture = new PluginTestFixture();
             output = new OutputLog();
-            loader = new PluginLoader(output, manifest => new PluginLogger(manifest.Id, logsStorage));
-            root = storage.GetFullPath(string.Empty);
+            loader = new PluginLoader(output, manifest => fixture.CreateLogger(manifest.Id));
+            root = fixture.RootPath;
         }
 
         [TearDown]
         public void TearDown()
         {
-            storage.Dispose();
-            logsStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]
@@ -111,7 +108,7 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsEmpty(results);
             ClassicAssert.AreEqual(missing, manifest.CSharpEntryPoint);
             ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("failed to load assembly")));
-            ClassicAssert.IsTrue(File.ReadAllText(logsStorage.GetFullPath("plugin.log")).Contains("failed to load assembly"));
+            ClassicAssert.IsTrue(File.ReadAllText(fixture.LogsStorage.GetFullPath("plugin.log")).Contains("failed to load assembly"));
         }
 
         [TestCase("0Harmony.dll")]

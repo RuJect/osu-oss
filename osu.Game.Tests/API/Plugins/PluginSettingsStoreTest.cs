@@ -4,37 +4,34 @@
 using System.IO;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
     public class PluginSettingsStoreTest
     {
-        private TemporaryNativeStorage storage = null!;
-        private TemporaryNativeStorage logsStorage = null!;
+        private PluginTestFixture fixture = null!;
         private PluginLogger logger = null!;
 
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("plugin-settings");
-            logsStorage = new TemporaryNativeStorage("plugin-settings-logs");
-            logger = new PluginLogger("plugins", logsStorage);
+            fixture = new PluginTestFixture();
+            logger = fixture.CreateLogger("plugins");
         }
 
         [TearDown]
         public void TearDown()
         {
-            storage.Dispose();
-            logsStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]
         public void TestMissingEntryDefaultsToEnabled()
         {
-            var store = new PluginSettingsStore(storage, logger);
+            var store = new PluginSettingsStore(fixture.Storage, logger);
 
             ClassicAssert.IsTrue(store.IsEnabled(new PluginManifest { Id = "missing" }));
         }
@@ -44,7 +41,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TestMissingEntryUsesManifestDefault(bool enabledByDefault)
         {
             var manifest = new PluginManifest { Id = "test", EnabledByDefault = enabledByDefault };
-            var store = new PluginSettingsStore(storage, logger);
+            var store = new PluginSettingsStore(fixture.Storage, logger);
 
             ClassicAssert.AreEqual(enabledByDefault, store.IsEnabled(manifest));
         }
@@ -54,10 +51,10 @@ namespace osu.Game.Tests.API.Plugins
         public void TestSavedStateOverridesManifestDefault(bool enabledByDefault)
         {
             var manifest = new PluginManifest { Id = "test", EnabledByDefault = enabledByDefault };
-            var store = new PluginSettingsStore(storage, logger);
+            var store = new PluginSettingsStore(fixture.Storage, logger);
             store.SetEnabled(manifest.Id, !enabledByDefault);
 
-            var reloaded = new PluginSettingsStore(storage, logger);
+            var reloaded = new PluginSettingsStore(fixture.Storage, logger);
 
             ClassicAssert.AreEqual(!enabledByDefault, reloaded.IsEnabled(manifest));
         }
@@ -65,10 +62,10 @@ namespace osu.Game.Tests.API.Plugins
         [Test]
         public void TestDisabledStatePersists()
         {
-            var store = new PluginSettingsStore(storage, logger);
+            var store = new PluginSettingsStore(fixture.Storage, logger);
             store.SetEnabled("test", false);
 
-            var reloaded = new PluginSettingsStore(storage, logger);
+            var reloaded = new PluginSettingsStore(fixture.Storage, logger);
 
             ClassicAssert.IsFalse(reloaded.IsEnabled(new PluginManifest { Id = "test" }));
         }
@@ -76,19 +73,19 @@ namespace osu.Game.Tests.API.Plugins
         [Test]
         public void TestIdsAreCaseInsensitive()
         {
-            var store = new PluginSettingsStore(storage, logger);
+            var store = new PluginSettingsStore(fixture.Storage, logger);
             store.SetEnabled("Test", false);
 
             ClassicAssert.IsFalse(store.IsEnabled(new PluginManifest { Id = "test" }));
-            ClassicAssert.IsFalse(new PluginSettingsStore(storage, logger).IsEnabled(new PluginManifest { Id = "TEST" }));
+            ClassicAssert.IsFalse(new PluginSettingsStore(fixture.Storage, logger).IsEnabled(new PluginManifest { Id = "TEST" }));
         }
 
         [Test]
         public void TestCorruptSettingsFallBackToDefaults()
         {
-            File.WriteAllText(storage.GetFullPath("plugins.json"), "{ not valid json");
+            File.WriteAllText(fixture.Storage.GetFullPath("plugins.json"), "{ not valid json");
 
-            var store = new PluginSettingsStore(storage, logger);
+            var store = new PluginSettingsStore(fixture.Storage, logger);
 
             ClassicAssert.IsTrue(store.IsEnabled(new PluginManifest { Id = "test" }));
         }

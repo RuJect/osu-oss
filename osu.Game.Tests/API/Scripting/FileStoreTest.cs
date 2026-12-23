@@ -6,15 +6,15 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Services;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Scripting
 {
     [TestFixture]
     public class FileStoreTest
     {
-        private TemporaryNativeStorage storage = null!;
+        private TemporarySpecialStorage storage = null!;
         private FileStore store = null!;
         private string outsideFile = null!;
         private string outsideDirectory = null!;
@@ -22,7 +22,7 @@ namespace osu.Game.Tests.API.Scripting
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("script-file-store");
+            storage = new TemporarySpecialStorage("script-file-store");
             store = new FileStore(storage);
 
             string parent = Path.Combine(storage.GetFullPath(string.Empty), "..");

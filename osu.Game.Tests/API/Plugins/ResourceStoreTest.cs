@@ -5,22 +5,22 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Services;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
     public class ResourceStoreTest
     {
-        private TemporaryNativeStorage storage = null!;
+        private TemporarySpecialStorage storage = null!;
         private FileStore fileStore = null!;
         private ResourceStore resources = null!;
 
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("plugin-resources");
+            storage = new TemporarySpecialStorage("plugin-resources");
             fileStore = new FileStore(storage);
             resources = new ResourceStore(fileStore);
 

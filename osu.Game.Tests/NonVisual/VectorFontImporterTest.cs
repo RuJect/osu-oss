@@ -9,7 +9,6 @@ using NUnit.Framework;
 using osu.Framework.Graphics.Rendering.Dummy;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.IO.Stores;
-using osu.Framework.Testing;
 using osu.Framework.Text;
 using osu.Framework.Threading;
 using osu.Game.Graphics.Fonts;
@@ -17,6 +16,7 @@ using osu.Game.Tests.Resources;
 using SharpFNT;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual
 {
@@ -29,8 +29,8 @@ namespace osu.Game.Tests.NonVisual
         [TestCase("otf", true)]
         public async Task TestImportBmpGlyphsFromVectorFace(string extension, bool copyToFontFolder)
         {
-            using var storage = new TemporaryNativeStorage($"osu-vector-fonts-{Guid.NewGuid():N}");
-            using var source = new TemporaryNativeStorage($"osu-vector-source-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-vector-fonts-{Guid.NewGuid():N}");
+            using var source = new TemporarySpecialStorage($"osu-vector-source-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
             SpecialFontTest.EnableTextureCache(fontStore, storage);
@@ -104,8 +104,8 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public async Task TestCorruptVectorFileDoesNotPublishAnAtlas()
         {
-            using var storage = new TemporaryNativeStorage($"osu-invalid-vector-{Guid.NewGuid():N}");
-            using var source = new TemporaryNativeStorage($"osu-invalid-source-{Guid.NewGuid():N}");
+            using var storage = new TemporarySpecialStorage($"osu-invalid-vector-{Guid.NewGuid():N}");
+            using var source = new TemporarySpecialStorage($"osu-invalid-source-{Guid.NewGuid():N}");
             var renderer = new DummyRenderer();
             using var fontStore = new FontStore(renderer, null, 100);
 

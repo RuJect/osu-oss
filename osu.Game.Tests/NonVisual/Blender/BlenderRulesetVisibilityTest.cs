@@ -5,11 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using osu.Framework.Testing;
 using osu.Game.Configuration;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Blender;
 using osu.Game.Rulesets.Osu;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual.Blender
 {
@@ -19,14 +19,14 @@ namespace osu.Game.Tests.NonVisual.Blender
         [Test]
         public void TestEnabledByDefaultAndCanBeDisabled()
         {
-            using var storage = new TemporaryNativeStorage(nameof(BlenderRulesetVisibilityTest));
-            using (var config = new SpecialConfigManager(storage))
+            using var storage = new TemporarySpecialStorage(nameof(BlenderRulesetVisibilityTest));
+            using (var config = storage.CreateConfigManager())
             {
                 Assert.That(config.Get<bool>(SpecialSetting.EnableBlender), Is.True);
                 config.SetValue(SpecialSetting.EnableBlender, false);
             }
 
-            using var reloaded = new SpecialConfigManager(storage);
+            using var reloaded = storage.CreateConfigManager();
             Assert.That(reloaded.Get<bool>(SpecialSetting.EnableBlender), Is.False);
         }
 
@@ -34,8 +34,8 @@ namespace osu.Game.Tests.NonVisual.Blender
         public void TestDisabledBlenderIsFilteredFromAvailableRulesets()
         {
             using var store = new TestRulesetStore(new OsuRuleset().RulesetInfo, new BlenderRuleset().RulesetInfo);
-            using var storage = new TemporaryNativeStorage($"{nameof(BlenderRulesetVisibilityTest)}-filter");
-            using var config = new SpecialConfigManager(storage);
+            using var storage = new TemporarySpecialStorage($"{nameof(BlenderRulesetVisibilityTest)}-filter");
+            using var config = storage.CreateConfigManager();
 
             store.RulesetFilter = ruleset => config.Get<bool>(SpecialSetting.EnableBlender)
                                               || !ruleset.ShortName.Equals(BlenderRuleset.SHORT_NAME, StringComparison.OrdinalIgnoreCase);

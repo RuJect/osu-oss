@@ -10,10 +10,12 @@ using osu.Framework.IO.Network;
 using osu.Game.Auth.Android;
 using osu.Game.Online;
 using osu.Game.Online.API;
+using osu.Game.Testing;
 
 namespace osu.Game.Auth.Tests.Android
 {
     [TestFixture]
+    [NonParallelizable]
     public class AndroidSignerTest
     {
         private const string game_version = "2026.1203.0";
@@ -26,14 +28,14 @@ namespace osu.Game.Auth.Tests.Android
 
         private Action<WebRequest> previousApiSign = null!;
         private Action<HttpConnectionOptions> previousHubSign = null!;
-        private string? previousVersionHash;
+        private EnvironmentScope environment = null!;
 
         [SetUp]
         public void SetUp()
         {
             previousApiSign = APIRequest.Sign;
             previousHubSign = HubClientConnector.Sign;
-            previousVersionHash = Environment.GetEnvironmentVariable("OSU_AUTH_VERSION_HASH");
+            environment = new EnvironmentScope().Track("OSU_AUTH_VERSION_HASH");
         }
 
         [TearDown]
@@ -41,7 +43,7 @@ namespace osu.Game.Auth.Tests.Android
         {
             APIRequest.Sign = previousApiSign;
             HubClientConnector.Sign = previousHubSign;
-            Environment.SetEnvironmentVariable("OSU_AUTH_VERSION_HASH", previousVersionHash);
+            environment.Dispose();
         }
 
         [Test]
