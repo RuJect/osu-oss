@@ -7,8 +7,8 @@ using System.IO;
 using HarmonyLib;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
+using osu.Game.Testing;
 
 #pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
@@ -18,14 +18,14 @@ namespace osu.Game.Tests.API.Plugins
     [NonParallelizable]
     public class PluginHarmonyTest
     {
-        private TemporaryNativeStorage logsStorage = null!;
+        private TemporarySpecialStorage logsStorage = null!;
         private string logsRoot = null!;
         private PluginLogger logger = null!;
 
         [SetUp]
         public void SetUp()
         {
-            logsStorage = new TemporaryNativeStorage("plugin-harmony-logs");
+            logsStorage = new TemporarySpecialStorage("plugin-harmony-logs");
             logsRoot = logsStorage.GetFullPath(string.Empty);
             logger = new PluginLogger("test", logsStorage);
         }

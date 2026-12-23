@@ -5,13 +5,14 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
+using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.Services;
 using osu.Game.Events;
 using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
@@ -19,13 +20,13 @@ namespace osu.Game.Tests.API.Plugins
     [NonParallelizable]
     public class HighlightReelPluginTest
     {
-        private TemporaryNativeStorage storage = null!;
+        private TemporarySpecialStorage storage = null!;
         private OsuGame game = null!;
 
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("highlight-reel-plugin");
+            storage = new TemporarySpecialStorage("highlight-reel-plugin");
             game = new OsuGame();
         }
 

@@ -4,9 +4,9 @@
 using System.IO;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.Plugins;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
@@ -16,7 +16,7 @@ namespace osu.Game.Tests.API.Plugins
         [Test]
         public void TestBuiltInFactoryCreatesFreshInstancesWithoutExternalEntryPoints()
         {
-            using var storage = new TemporaryNativeStorage("builtin-registration");
+            using var storage = new TemporarySpecialStorage("builtin-registration");
             var manifest = new PluginManifest
             {
                 Id = "builtin",

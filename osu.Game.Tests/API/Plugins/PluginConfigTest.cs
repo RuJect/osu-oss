@@ -5,31 +5,28 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
     public class PluginConfigTest
     {
-        private TemporaryNativeStorage storage = null!;
-        private TemporaryNativeStorage logsStorage = null!;
+        private PluginTestFixture fixture = null!;
         private PluginLogger logger = null!;
 
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("plugin-config");
-            logsStorage = new TemporaryNativeStorage("plugin-config-logs");
-            logger = new PluginLogger("test", logsStorage);
+            fixture = new PluginTestFixture();
+            logger = fixture.CreateLogger("test");
         }
 
         [TearDown]
         public void TearDown()
         {
-            storage.Dispose();
-            logsStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]
@@ -65,7 +62,7 @@ namespace osu.Game.Tests.API.Plugins
             manager.Save();
             manager.Dispose();
 
-            string contents = File.ReadAllText(storage.GetFullPath("config.ini"));
+            string contents = File.ReadAllText(fixture.Storage.GetFullPath("config.ini"));
             StringAssert.Contains("[Audio]", contents);
             StringAssert.Contains("Volume = 0.75", contents);
 
@@ -109,7 +106,7 @@ namespace osu.Game.Tests.API.Plugins
         [Test]
         public void TestInvalidLinesAreIgnored()
         {
-            File.WriteAllText(storage.GetFullPath("config.ini"), string.Join("\n", new[]
+            File.WriteAllText(fixture.Storage.GetFullPath("config.ini"), string.Join("\n", new[]
             {
                 "[General]",
                 "Enabled = false",
@@ -131,7 +128,7 @@ namespace osu.Game.Tests.API.Plugins
 
         private PluginConfigManager<TestSetting> createManager()
         {
-            return new PluginConfigManager<TestSetting>(storage, logger, manager =>
+            return new PluginConfigManager<TestSetting>(fixture.Storage, logger, manager =>
             {
                 manager.SetDefault(TestSetting.Volume, 0.5f);
                 manager.SetDefault(TestSetting.Muted, false);

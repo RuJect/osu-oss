@@ -4,20 +4,19 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.BuiltInPlugins.GameplayMods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.API.Services;
 using osu.Game.Events;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
     [TestFixture]
     public class PluginToggleControllerTest
     {
-        private TemporaryNativeStorage storage = null!;
-        private TemporaryNativeStorage logsStorage = null!;
+        private PluginTestFixture fixture = null!;
         private PluginSettingsStore settings = null!;
         private PluginHost host = null!;
         private List<PluginManifest> requestedLoads = null!;
@@ -26,10 +25,9 @@ namespace osu.Game.Tests.API.Plugins
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("plugin-toggle");
-            logsStorage = new TemporaryNativeStorage("plugin-toggle-logs");
+            fixture = new PluginTestFixture();
 
-            settings = new PluginSettingsStore(storage, new PluginLogger("plugins", logsStorage));
+            settings = new PluginSettingsStore(fixture.Storage, fixture.CreateLogger("plugins"));
             host = new PluginHost(new OsuEventBus(), _ => new ApiServices(new OsuGame(), null!, new OutputLog()),
                 manifest => new PluginLogger(manifest.Id));
             requestedLoads = new List<PluginManifest>();
@@ -41,8 +39,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TearDown()
         {
             host.Shutdown();
-            storage.Dispose();
-            logsStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]

@@ -4,10 +4,10 @@
 using System;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.Configuration;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual
 {
@@ -36,6 +36,6 @@ namespace osu.Game.Tests.NonVisual
         }
 
         private static SpecialConfigManager createConfig()
-            => new SpecialConfigManager(new TemporaryNativeStorage($"supporter-access-test-{Guid.NewGuid():N}"));
+            => new SpecialConfigManager(new TemporarySpecialStorage($"supporter-access-test-{Guid.NewGuid():N}"));
     }
 }

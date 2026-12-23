@@ -4,8 +4,8 @@
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Scripting;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Scripting
 {
@@ -15,7 +15,7 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestEnsureInitialisedWritesMagicScripts()
         {
-            using var storage = new TemporaryNativeStorage("scripts");
+            using var storage = new TemporarySpecialStorage("scripts");
             var scriptStorage = new ScriptStorage(storage);
 
             scriptStorage.EnsureInitialised();
@@ -29,7 +29,7 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestEnumerateScriptsIsRecursive()
         {
-            using var storage = new TemporaryNativeStorage("scripts");
+            using var storage = new TemporarySpecialStorage("scripts");
             var scriptStorage = new ScriptStorage(storage);
 
             scriptStorage.Write("root.js", "// root");
@@ -44,7 +44,7 @@ namespace osu.Game.Tests.API.Scripting
         [Test]
         public void TestEnsureInitialisedDoesNotOverwrite()
         {
-            using var storage = new TemporaryNativeStorage("scripts");
+            using var storage = new TemporarySpecialStorage("scripts");
             var scriptStorage = new ScriptStorage(storage);
 
             scriptStorage.Write("on_launch.js", "// custom");

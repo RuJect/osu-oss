@@ -3,23 +3,23 @@
 
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Scripting;
 using osu.Game.API.Services;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Scripting
 {
     [TestFixture]
     public class ScriptLocatorTest
     {
-        private TemporaryNativeStorage storage = null!;
+        private TemporarySpecialStorage storage = null!;
         private ScriptRepository repository = null!;
         private ScriptLocator locator = null!;
 
         [SetUp]
         public void SetUp()
         {
-            storage = new TemporaryNativeStorage("script-locator");
+            storage = new TemporarySpecialStorage("script-locator");
             repository = new ScriptRepository(new OutputLog());
             locator = new ScriptLocator(repository);
         }

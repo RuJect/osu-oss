@@ -5,23 +5,23 @@ using Jint;
 using Jint.Native;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
 using osu.Game.API.Scripting.Api;
 using osu.Game.API.Scripting.Api.Providers;
 using osu.Game.API.Services;
 using osu.Game.Events;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Scripting
 {
     [TestFixture]
     public class PluginSubsystemApiTest
     {
-        private TemporaryNativeStorage scriptRoot = null!;
-        private TemporaryNativeStorage dataRoot = null!;
-        private TemporaryNativeStorage resourceRoot = null!;
-        private TemporaryNativeStorage configRoot = null!;
+        private TemporarySpecialStorage scriptRoot = null!;
+        private TemporarySpecialStorage dataRoot = null!;
+        private TemporarySpecialStorage resourceRoot = null!;
+        private TemporarySpecialStorage configRoot = null!;
         private PluginContext plugin = null!;
         private ScriptManager manager = null!;
         private Engine engine = null!;
@@ -30,10 +30,10 @@ namespace osu.Game.Tests.API.Scripting
         [SetUp]
         public void SetUp()
         {
-            scriptRoot = new TemporaryNativeStorage("plugin-subsystem-scripts");
-            dataRoot = new TemporaryNativeStorage("plugin-subsystem-data");
-            resourceRoot = new TemporaryNativeStorage("plugin-subsystem-resources");
-            configRoot = new TemporaryNativeStorage("plugin-subsystem-config");
+            scriptRoot = new TemporarySpecialStorage("plugin-subsystem-scripts");
+            dataRoot = new TemporarySpecialStorage("plugin-subsystem-data");
+            resourceRoot = new TemporarySpecialStorage("plugin-subsystem-resources");
+            configRoot = new TemporarySpecialStorage("plugin-subsystem-config");
 
             var resourceFiles = new FileStore(resourceRoot);
             resourceFiles.Write("file.txt", "hello resources");

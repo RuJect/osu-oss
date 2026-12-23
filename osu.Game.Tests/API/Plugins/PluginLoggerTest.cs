@@ -4,8 +4,8 @@
 using System.IO;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
-using osu.Framework.Testing;
 using osu.Game.API.Plugins;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.API.Plugins
 {
@@ -15,7 +15,7 @@ namespace osu.Game.Tests.API.Plugins
         [Test]
         public void TestWritesLinesToFile()
         {
-            using var storage = new TemporaryNativeStorage("plugin-logger");
+            using var storage = new TemporarySpecialStorage("plugin-logger");
             var logger = new PluginLogger("test", storage);
 
             logger.Info("info message");

@@ -10,7 +10,6 @@ using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
-using osu.Framework.Testing;
 using osu.Game.API.Events;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
@@ -25,6 +24,7 @@ using osu.Game.Online.API;
 using osu.Framework.Localisation;
 using osu.Game.Scoring;
 using osu.Game.Utils;
+using osu.Game.Testing;
 
 #pragma warning disable IDE1006 // Harmony patch methods must be named Prefix/Postfix/Transpiler/Finalizer.
 
@@ -37,7 +37,7 @@ namespace osu.Game.Tests.API.Plugins
         private OutputLog output = null!;
         private OsuEventBus bus = null!;
         private PluginHost host = null!;
-        private TemporaryNativeStorage logsStorage = null!;
+        private PluginTestFixture fixture = null!;
         private string logsRoot = null!;
         private CursorTrailEffectRegistry cursorTrails = null!;
         private ResultsActionRegistry resultsActions = null!;
@@ -47,21 +47,21 @@ namespace osu.Game.Tests.API.Plugins
         {
             output = new OutputLog();
             bus = new OsuEventBus();
-            logsStorage = new TemporaryNativeStorage("plugin-host-logs");
-            logsRoot = logsStorage.GetFullPath(string.Empty);
+            fixture = new PluginTestFixture();
+            logsRoot = fixture.LogsStorage.GetFullPath(string.Empty);
 
             var game = new OsuGame();
             resultsActions = game.ResultsActions;
             cursorTrails = new CursorTrailEffectRegistry();
             host = new PluginHost(bus, _ => new ApiServices(game, null!, output, cursorTrails: new CursorTrailService(cursorTrails)),
-                manifest => new PluginLogger(manifest.Id, logsStorage));
+                manifest => fixture.CreateLogger(manifest.Id));
         }
 
         [TearDown]
         public void TearDown()
         {
             host.Shutdown();
-            logsStorage.Dispose();
+            fixture.Dispose();
         }
 
         [Test]
@@ -519,13 +519,13 @@ namespace osu.Game.Tests.API.Plugins
         [TestCase(true)]
         public void TestTickFailureStopsScriptsAndPreventsRestart(bool scriptingEnabled)
         {
-            var storage = new ScriptStorage(logsStorage);
+            var storage = new ScriptStorage(fixture.LogsStorage);
             storage.Write("test.js", "osu.every(100, () => osu.log('tick'));");
             var settings = new ScriptingSettings();
             settings.Update(scriptingEnabled, false);
             var game = new OsuGame();
             host = new PluginHost(bus, _ => new ApiServices(game, null!, output),
-                manifest => new PluginLogger(manifest.Id, logsStorage),
+                manifest => fixture.CreateLogger(manifest.Id),
                 (_, _, context) => new PluginScriptHost(context, storage, null, false, "test.js", settings));
             var plugin = new RecordingPlugin
             {

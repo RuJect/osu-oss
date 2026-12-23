@@ -4,10 +4,10 @@
 using System.IO;
 using NUnit.Framework;
 using osu.Framework.Platform;
-using osu.Framework.Testing;
 using osu.Game.API.Server;
 using osu.Game.IO;
 using osu.Game.Online.Server;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.Online.Server
 {
@@ -17,7 +17,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestBanchoRequiresOfficialAuth()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-bancho");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-bancho");
             writeSelectedServer(storage, "bancho");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.True);
@@ -26,7 +26,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestDevDoesNotRequireOfficialAuth()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-dev");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-dev");
             writeSelectedServer(storage, "dev");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.False);
@@ -35,7 +35,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestG0v0DoesNotRequireOfficialAuth()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-g0v0");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-g0v0");
             writeSelectedServer(storage, "g0v0");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.False);
@@ -44,7 +44,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestProfileCanRequireOfficialAuth()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-profile-auth");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-profile-auth");
 
             var profileStore = new JsonServerProfileStore(storage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
             profileStore.Save(new[]
@@ -65,7 +65,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestProfileIsLoadedFromServersFolder()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-profile-loaded");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-profile-loaded");
 
             var profileStore = new JsonServerProfileStore(storage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
             profileStore.Save(new[]
@@ -86,7 +86,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestDoesNotCreateNestedStorageDirectory()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-no-nested");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-no-nested");
 
             ServerBootstrap.RequiresOfficialAuth(storage);
 
@@ -97,7 +97,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestUnknownSelectionFallsBackToBancho()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-unknown");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-unknown");
             writeSelectedServer(storage, "does-not-exist");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.True);
@@ -106,7 +106,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestDefaultSelectionRequiresOfficialAuth()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-default");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-default");
 
             Assert.That(ServerBootstrap.RequiresOfficialAuth(storage), Is.True);
         }
@@ -114,7 +114,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestIntegrityModeDefaultsOff()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-default");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-integrity-default");
             writeSelectedServer(storage, "bancho");
 
             Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.False);
@@ -123,7 +123,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestDevDoesNotRequireIntegrityMode()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-dev");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-integrity-dev");
             writeSelectedServer(storage, "dev");
 
             Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.False);
@@ -132,7 +132,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestG0v0RequiresIntegrityMode()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-g0v0");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-integrity-g0v0");
             writeSelectedServer(storage, "g0v0");
 
             Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);
@@ -141,7 +141,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestProfileCanRequireIntegrityMode()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-profile-integrity");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-profile-integrity");
 
             var profileStore = new JsonServerProfileStore(storage.GetStorageForDirectory(SpecialStorage.SERVERS_FOLDER));
             profileStore.Save(new[]
@@ -162,7 +162,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestUserSettingEnablesIntegrityMode()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-setting");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-integrity-setting");
             writeSelectedServer(storage, "dev", integrityMode: true);
 
             Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);
@@ -171,7 +171,7 @@ namespace osu.Game.Tests.Online.Server
         [Test]
         public void TestServerRequirementOverridesUserSetting()
         {
-            using var storage = new TemporaryNativeStorage("server-bootstrap-integrity-override");
+            using var storage = new TemporarySpecialStorage("server-bootstrap-integrity-override");
             writeSelectedServer(storage, "g0v0", integrityMode: false);
 
             Assert.That(ServerBootstrap.RequiresIntegrityMode(storage), Is.True);

@@ -5,8 +5,8 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using osu.Framework.Platform;
-using osu.Framework.Testing;
 using osu.Game.IO;
+using osu.Game.Testing;
 
 namespace osu.Game.Tests.NonVisual
 {
@@ -25,9 +25,9 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestOsuStorageUsesConfiguredSpecialRoot()
         {
-            using var storageA = new TemporaryNativeStorage($"osu-storage-a-{Guid.NewGuid():N}");
-            using var storageB = new TemporaryNativeStorage($"osu-storage-b-{Guid.NewGuid():N}");
-            using var specialRoot = new TemporaryNativeStorage($"osu-special-{Guid.NewGuid():N}");
+            using var storageA = new TemporarySpecialStorage($"osu-storage-a-{Guid.NewGuid():N}");
+            using var storageB = new TemporarySpecialStorage($"osu-storage-b-{Guid.NewGuid():N}");
+            using var specialRoot = new TemporarySpecialStorage($"osu-special-{Guid.NewGuid():N}");
 
             var osuStorageA = new OsuStorage(null!, storageA, specialStorageRoot: specialRoot);
             var osuStorageB = new OsuStorage(null!, storageB, specialStorageRoot: specialRoot);
@@ -45,8 +45,8 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestLegacyStorageIsMigrated()
         {
-            using var specialRoot = new TemporaryNativeStorage($"osu-special-{Guid.NewGuid():N}");
-            using var legacyRoot = new TemporaryNativeStorage($"osu-legacy-{Guid.NewGuid():N}");
+            using var specialRoot = new TemporarySpecialStorage($"osu-special-{Guid.NewGuid():N}");
+            using var legacyRoot = new TemporarySpecialStorage($"osu-legacy-{Guid.NewGuid():N}");
 
             writeFile(legacyRoot, "config.ini", "legacy config");
             writeFile(legacyRoot, "auth-blobs/blob.bin", "auth blob");
@@ -61,8 +61,8 @@ namespace osu.Game.Tests.NonVisual
         [Test]
         public void TestExistingCentralFilesAreNotOverwritten()
         {
-            using var specialRoot = new TemporaryNativeStorage($"osu-special-{Guid.NewGuid():N}");
-            using var legacyRoot = new TemporaryNativeStorage($"osu-legacy-{Guid.NewGuid():N}");
+            using var specialRoot = new TemporarySpecialStorage($"osu-special-{Guid.NewGuid():N}");
+            using var legacyRoot = new TemporarySpecialStorage($"osu-legacy-{Guid.NewGuid():N}");
 
             writeFile(specialRoot, "config.ini", "central config");
             writeFile(legacyRoot, "config.ini", "legacy config");
