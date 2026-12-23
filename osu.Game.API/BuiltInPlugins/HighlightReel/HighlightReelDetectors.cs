@@ -72,8 +72,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
     internal sealed class PpSurgeDetector : IHighlightMomentDetector
     {
-        private const double SAMPLE_INTERVAL_MS = 1000;
-        private const double SURGE_WINDOW_MS = 5000;
+        private const double sample_interval_ms = 1000;
+        private const double surge_window_ms = 5000;
 
         public HighlightMomentType Type => HighlightMomentType.PPSurge;
 
@@ -133,7 +133,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 if (result.AffectsAccuracy())
                     baseScore += scoreProcessor.GetBaseScoreForResult(result);
 
-                if (samples.Count > 0 && hitEvent.Time - samples[^1].Time < SAMPLE_INTERVAL_MS && i != snapshot.HitEvents.Count - 1)
+                if (samples.Count > 0 && hitEvent.Time - samples[^1].Time < sample_interval_ms && i != snapshot.HitEvents.Count - 1)
                     continue;
 
                 double accuracy = maximumBaseScore > 0 ? Math.Clamp(baseScore / maximumBaseScore, 0, 1) : 1;
@@ -170,7 +170,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 {
                     double window = samples[j].Time - samples[i].Time;
 
-                    if (window > SURGE_WINDOW_MS)
+                    if (window > surge_window_ms)
                         break;
 
                     double gain = samples[j].Pp - samples[i].Pp;
@@ -208,8 +208,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
     internal sealed class CpsPeakDetector : IHighlightMomentDetector
     {
-        private const double WINDOW_MS = 1000;
-        private const int MINIMUM_PEAK = 4;
+        private const double window_ms = 1000;
+        private const int minimum_peak = 4;
 
         public HighlightMomentType Type => HighlightMomentType.CpsPeak;
 
@@ -227,7 +227,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 ? successfulPresses(snapshot, cancellationToken)
                 : snapshot.PressTimes;
 
-            if (presses.Count < MINIMUM_PEAK)
+            if (presses.Count < minimum_peak)
                 return Array.Empty<HighlightMomentCandidate>();
 
             int bestCount = 0;
@@ -240,7 +240,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 cancellationToken.ThrowIfCancellationRequested();
                 j = Math.Max(i, j);
 
-                while (j + 1 < presses.Count && presses[j + 1] - presses[i] <= WINDOW_MS)
+                while (j + 1 < presses.Count && presses[j + 1] - presses[i] <= window_ms)
                     j++;
 
                 int count = j - i + 1;
@@ -253,7 +253,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 }
             }
 
-            if (bestCount < MINIMUM_PEAK)
+            if (bestCount < minimum_peak)
                 return Array.Empty<HighlightMomentCandidate>();
 
             double startTime = presses[bestStart];
@@ -293,7 +293,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
     internal sealed class PerfectChainDetector : IHighlightMomentDetector
     {
-        private const int MINIMUM_CHAIN = 5;
+        private const int minimum_chain = 5;
 
         public HighlightMomentType Type => HighlightMomentType.PerfectChain;
 
@@ -327,7 +327,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 run.Enqueue(hit);
                 while ((hit.Time - run.Peek().Time) / rate > window_ms)
                     run.Dequeue();
-                if (run.Count < MINIMUM_CHAIN)
+                if (run.Count < minimum_chain)
                     continue;
 
                 double duration = (hit.Time - run.Peek().Time) / rate;
@@ -346,8 +346,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
     internal sealed class ClutchRecoveryDetector : IHighlightMomentDetector
     {
-        private const double LOW_HEALTH_THRESHOLD = 0.35;
-        private const double MINIMUM_RECOVERY = 0.2;
+        private const double low_health_threshold = 0.35;
+        private const double minimum_recovery = 0.2;
 
         public HighlightMomentType Type => HighlightMomentType.ClutchRecovery;
 
@@ -376,15 +376,15 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                     minimumTime = point.Time;
                 }
 
-                if (minimumHealth > LOW_HEALTH_THRESHOLD)
+                if (minimumHealth > low_health_threshold)
                     continue;
 
                 double recovery = point.Health - minimumHealth;
 
-                if (recovery < MINIMUM_RECOVERY)
+                if (recovery < minimum_recovery)
                     continue;
 
-                double rank = Math.Clamp(recovery * (0.4 + (LOW_HEALTH_THRESHOLD - minimumHealth)), 0, 1);
+                double rank = Math.Clamp(recovery * (0.4 + (low_health_threshold - minimumHealth)), 0, 1);
 
                 if (rank > bestRank)
                 {
@@ -398,7 +398,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
                 minimumTime = point.Time;
             }
 
-            if (bestRank <= 0 || bestMinimumHealth > LOW_HEALTH_THRESHOLD)
+            if (bestRank <= 0 || bestMinimumHealth > low_health_threshold)
                 return Array.Empty<HighlightMomentCandidate>();
 
             return new[]

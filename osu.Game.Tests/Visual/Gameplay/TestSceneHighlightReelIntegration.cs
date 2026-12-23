@@ -8,7 +8,6 @@ using NUnit.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Extensions;
 using osu.Framework.Platform;
-using osu.Framework.Screens;
 using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
@@ -25,7 +24,6 @@ using osu.Game.Scoring.Legacy;
 using osu.Game.Screens.Play;
 using osu.Game.Screens;
 using osu.Game.Screens.Ranking;
-using osu.Game.Screens.RankingV2;
 using osu.Game.Skinning;
 using osu.Game.Tests.Resources;
 

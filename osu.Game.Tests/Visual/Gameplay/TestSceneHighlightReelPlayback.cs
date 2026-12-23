@@ -11,7 +11,6 @@ using osu.Game.Graphics.Backgrounds;
 using osu.Game.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
-using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Mods;
@@ -229,9 +228,8 @@ namespace osu.Game.Tests.Visual.Gameplay
             });
             AddUntilStep("first clip playing", () => player.IsCurrentScreen() && !player.IsTransitioning);
             AddStep("skip to distant clip", () => player.SkipClip());
-            AddWaitStep("allow seek frames", 5);
-            AddAssert("second clip playing", () => player.CurrentClipIndex == 1 && !player.IsTransitioning);
-            AddAssert("seeked directly to distant clip", () => player.PlaybackTime >= 50000 && player.PlaybackTime < 60000);
+            AddUntilStep("second clip playing", () => player.IsCurrentScreen() && player.CurrentClipIndex == 1 && !player.IsTransitioning);
+            AddAssert("seeked directly to distant clip", () => player.PlaybackTime >= 50000 && player.PlaybackTime < 52000);
         }
 
         private Score createReplay(params Mod[] mods)

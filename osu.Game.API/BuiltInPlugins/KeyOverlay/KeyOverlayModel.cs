@@ -96,7 +96,7 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
         private static string keyLabel(Key key)
         {
             if (key >= Key.Number0 && key <= Key.Number9)
-                return ((int)(key - Key.Number0)).ToString();
+                return (key - Key.Number0).ToString();
 
             return key switch
             {

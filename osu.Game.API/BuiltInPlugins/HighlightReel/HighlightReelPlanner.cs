@@ -21,9 +21,9 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
 
     internal static class HighlightClipPlanner
     {
-        private const double OVERLAP_GAP_MS = 250;
-        private const double MINIMUM_REPEAT_RANK = 0.75;
-        private const double REPEAT_RELATIVE_RANK = 0.9;
+        private const double overlap_gap_ms = 250;
+        private const double minimum_repeat_rank = 0.75;
+        private const double repeat_relative_rank = 0.9;
 
         public static List<HighlightClip> BuildClips(
             HighlightReelSnapshot snapshot,
@@ -95,7 +95,7 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             {
                 if (selected.Count >= maxClips)
                     break;
-                if (clip.Rank < Math.Max(MINIMUM_REPEAT_RANK, bestRanks[clip.Type] * REPEAT_RELATIVE_RANK)
+                if (clip.Rank < Math.Max(minimum_repeat_rank, bestRanks[clip.Type] * repeat_relative_rank)
                     || selected.Count(existing => existing.Type == clip.Type) >= 2 || overlapsSelected(clip))
                     continue;
 
@@ -103,8 +103,8 @@ namespace osu.Game.API.BuiltInPlugins.HighlightReel
             }
 
             bool overlapsSelected(HighlightClip clip) => selected.Any(existing =>
-                clip.StartTime < existing.EndTime + OVERLAP_GAP_MS &&
-                clip.EndTime + OVERLAP_GAP_MS > existing.StartTime);
+                clip.StartTime < existing.EndTime + overlap_gap_ms &&
+                clip.EndTime + overlap_gap_ms > existing.StartTime);
 
             selected.Sort((a, b) => a.StartTime.CompareTo(b.StartTime));
             result.AddRange(selected);
