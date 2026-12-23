@@ -130,7 +130,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
                 }
                 catch (Exception e)
                 {
-                    Logger.Log($"Failed to validate official auth files: {e}", LoggingTarget.Network);
+                    Logger.Log($"Failed to validate official auth files: {AuthLog.FormatException(e)}", LoggingTarget.Network);
                     return false;
                 }
             }
@@ -154,7 +154,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
             }
             catch (Exception e)
             {
-                Logger.Log($"Failed to remove cached official auth files ({e.Message}); scheduling removal for next launch.", LoggingTarget.Network);
+                Logger.Log($"Failed to remove cached official auth files ({AuthLog.FormatException(e)}); scheduling removal for next launch.", LoggingTarget.Network);
 
                 using var marker = new StreamWriter(directory.GetStream(redownload_marker_file_name, FileAccess.Write, FileMode.Create));
                 marker.Write(ReleaseTag);
@@ -321,7 +321,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
 
         private async Task downloadArchiveAsync(string destination, string url, IProgress<double>? progress, double scale, CancellationToken token)
         {
-            Logger.Log($"Downloading official auth files ({url})...", LoggingTarget.Network);
+            Logger.Log($"Downloading official auth files ({AuthLog.Sanitize(url)})...", LoggingTarget.Network);
 
             var request = new FileWebRequest(destination, url);
 

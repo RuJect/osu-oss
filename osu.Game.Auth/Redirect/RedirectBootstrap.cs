@@ -46,7 +46,7 @@ namespace osu.Game.Auth.Redirect
 
             if (!File.Exists(shim))
             {
-                Logger.Log($"Auth redirect shim not found at {shim}; signing disabled.", LoggingTarget.Runtime, LogLevel.Verbose);
+                Logger.Log($"Auth redirect shim not found at {AuthLog.DescribePath(shim)}; signing disabled.", LoggingTarget.Runtime, LogLevel.Verbose);
                 return;
             }
 
@@ -89,7 +89,7 @@ namespace osu.Game.Auth.Redirect
                 return;
             }
 
-            Logger.Log($"Re-executing with auth redirect shim {shim} preloaded.", LoggingTarget.Runtime, LogLevel.Verbose);
+            Logger.Log($"Re-executing with auth redirect shim {AuthLog.DescribePath(shim)} preloaded.", LoggingTarget.Runtime, LogLevel.Verbose);
 
             int error = exec(processPath, getArgv(), env.Select(kv => $"{kv.Key}={kv.Value}").ToArray());
 

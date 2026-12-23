@@ -87,19 +87,19 @@ namespace osu.Game.Auth.Redirect
 
             if (!File.Exists(path))
             {
-                logger.Add($"Auth redirect shim not found at {path}; signing will not be redirected.");
+                logger.Add($"Auth redirect shim not found at {AuthLog.DescribePath(path)}; signing will not be redirected.");
                 return false;
             }
 
             try
             {
                 NativeLibrary.Load(path);
-                logger.Add($"Loaded auth redirect shim from {path}.");
+                logger.Add($"Loaded auth redirect shim from {AuthLog.DescribePath(path)}.");
                 return true;
             }
             catch (Exception e)
             {
-                logger.Add($"Failed to load auth redirect shim ({e.Message}).");
+                logger.Add($"Failed to load auth redirect shim ({AuthLog.FormatException(e)}).");
                 return false;
             }
         }

@@ -130,7 +130,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
             }
             catch (Exception e)
             {
-                logger.Add($"Could not retrieve notification overlay: {e.Message}");
+                logger.Add($"Could not retrieve notification overlay: {AuthLog.FormatException(e)}");
             }
 
             ProgressNotification? notification = null;
@@ -202,7 +202,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
                 }
                 catch (Exception e)
                 {
-                    logger.Add($"Failed to download official auth files: {e}");
+                    logger.Add($"Failed to download official auth files: {AuthLog.FormatException(e)}");
 
                     host.UpdateThread.Scheduler.Add(() =>
                     {

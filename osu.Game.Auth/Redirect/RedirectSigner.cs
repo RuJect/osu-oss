@@ -33,7 +33,7 @@ namespace osu.Game.Auth.Redirect
             }
             catch (Exception e)
             {
-                logger.Add($"Could not resolve auth storage ({e.Message}); signing disabled.");
+                logger.Add($"Could not resolve auth storage ({AuthLog.FormatException(e)}); signing disabled.");
                 return;
             }
 
@@ -61,7 +61,7 @@ namespace osu.Game.Auth.Redirect
             }
             catch (Exception e)
             {
-                logger.Add($"Managed auth transplant failed ({e.Message}); signing disabled.");
+                logger.Add($"Managed auth transplant failed ({AuthLog.FormatException(e)}); signing disabled.");
             }
         }
 

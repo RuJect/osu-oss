@@ -53,7 +53,7 @@ namespace osu.Game.Auth.Redirect.Isolation
 
             if (!File.Exists(supervisorPath))
             {
-                logger.Add($"Auth blob isolation: supervisor not found at {supervisorPath}; disabled.");
+                logger.Add($"Auth blob isolation: supervisor not found at {AuthLog.DescribePath(supervisorPath)}; disabled.");
                 return;
             }
 

@@ -57,7 +57,7 @@ namespace osu.Game.Auth.Redirect
                 Type? loaderType = assembly.GetType("osu.Game.Auth.Loader", throwOnError: true);
 
                 loader = (IDisposable)Activator.CreateInstance(loaderType!, host, game)!;
-                logger.Add($"Transplanted managed auth module from {path}.");
+                logger.Add($"Transplanted managed auth module from {AuthLog.DescribePath(path)}.");
             }
             catch
             {

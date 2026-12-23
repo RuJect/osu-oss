@@ -39,7 +39,7 @@ namespace osu.Game.Auth.Redirect.Isolation
             }
             catch (Exception e)
             {
-                logger.Add($"Auth blob isolation setup failed ({e.Message}); continuing without it.");
+                logger.Add($"Auth blob isolation setup failed ({AuthLog.FormatException(e)}).");
                 backend.Dispose();
                 return null;
             }
