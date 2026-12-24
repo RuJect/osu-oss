@@ -13,6 +13,48 @@ using osu.Game.Overlays.Notifications;
 
 namespace osu.Game.Auth.Redirect.Provisioning
 {
+    internal enum AuthProvisioningState
+    {
+        Idle,
+        Downloading,
+        Completed,
+        Cancelled,
+        Failed,
+        CacheInUse,
+        Disposed,
+    }
+
+    internal interface IAuthProvisioningEnvironment
+    {
+        bool IsLoaded { get; }
+
+        void OnLoadComplete(Action callback);
+
+        void RegisterProvisioner(IAuthBlobProvisioner provisioner);
+
+        void Schedule(Action action);
+    }
+
+    internal interface IAuthProvisioningNotification
+    {
+        void ReportProgress(double value);
+
+        void Complete();
+
+        void CompleteSilently();
+
+        void Cancel();
+    }
+
+    internal interface IAuthProvisioningNotifier
+    {
+        IAuthProvisioningNotification? StartProgress(Func<bool> cancelRequested);
+
+        void PostWarning(string message);
+
+        void PostError(string message);
+    }
+
     /// <summary>
     /// Fetches the official (measured) assemblies needed by the Redirect signer. Signing stays
     /// disabled while the cache is incomplete; a redownload can also be requested from settings.
@@ -20,42 +62,71 @@ namespace osu.Game.Auth.Redirect.Provisioning
     internal sealed class AuthBlobProvisioner : IAuthBlobProvisioner, IDisposable
     {
         private readonly Logger logger = Logger.GetLogger("auth");
-
-        private readonly GameHost host;
-        private readonly OsuGameBase game;
-        private readonly OfficialFileCache files;
+        private readonly IAuthProvisioningEnvironment environment;
+        private readonly IAuthProvisioningNotifier notifier;
+        private readonly IAuthBlobCache files;
         private readonly object stateLock = new object();
 
-        private CancellationTokenSource? downloadCancellation;
+        private DownloadOperation? activeOperation;
+        private AuthProvisioningState state = AuthProvisioningState.Idle;
         private bool loaded;
-        private bool downloadRunning;
         private bool autoDownloadRequested;
         private bool redownloadRequested;
+        private bool pendingRestart;
         private bool disposed;
 
         public AuthBlobProvisioner(GameHost host, OsuGameBase game, OfficialFileCache files)
+            : this(new GameEnvironment(host, game), new GameNotifier(game), files)
         {
-            this.host = host;
-            this.game = game;
+        }
+
+        internal AuthBlobProvisioner(IAuthProvisioningEnvironment environment, IAuthProvisioningNotifier notifier, IAuthBlobCache files)
+        {
+            this.environment = environment;
+            this.notifier = notifier;
             this.files = files;
 
-            loaded = game.IsLoaded;
+            loaded = environment.IsLoaded;
 
             if (loaded)
                 register();
             else
-                game.OnLoadComplete += _ => onLoadComplete();
+                environment.OnLoadComplete(onLoadComplete);
+        }
+
+        internal AuthProvisioningState State
+        {
+            get
+            {
+                lock (stateLock)
+                    return state;
+            }
+        }
+
+        internal bool IsIdle
+        {
+            get
+            {
+                lock (stateLock)
+                    return activeOperation == null && !pendingRestart && !autoDownloadRequested && !redownloadRequested;
+            }
         }
 
         public void StartAutomaticDownload()
         {
             lock (stateLock)
             {
+                if (disposed)
+                    return;
+
                 if (!loaded)
                 {
                     autoDownloadRequested = true;
                     return;
                 }
+
+                if (activeOperation != null)
+                    return;
             }
 
             startDownload(clearFirst: false);
@@ -65,9 +136,20 @@ namespace osu.Game.Auth.Redirect.Provisioning
         {
             lock (stateLock)
             {
+                if (disposed)
+                    return;
+
                 if (!loaded)
                 {
                     redownloadRequested = true;
+                    autoDownloadRequested = false;
+                    return;
+                }
+
+                if (activeOperation != null)
+                {
+                    pendingRestart = true;
+                    activeOperation.Cancellation.Cancel();
                     return;
                 }
             }
@@ -77,14 +159,14 @@ namespace osu.Game.Auth.Redirect.Provisioning
 
         private void onLoadComplete()
         {
-            if (disposed)
-                return;
-
             bool automatic;
             bool redownload;
 
             lock (stateLock)
             {
+                if (disposed)
+                    return;
+
                 loaded = true;
                 automatic = autoDownloadRequested;
                 redownload = redownloadRequested;
@@ -102,127 +184,152 @@ namespace osu.Game.Auth.Redirect.Provisioning
 
         private void register()
         {
-            if (disposed)
-                return;
+            lock (stateLock)
+            {
+                if (disposed)
+                    return;
+            }
 
-            game.RegisterDependency<IAuthBlobProvisioner>(this);
+            environment.RegisterProvisioner(this);
         }
 
         private void startDownload(bool clearFirst)
         {
-            CancellationToken token;
+            DownloadOperation operation;
 
             lock (stateLock)
             {
-                if (disposed || downloadRunning)
+                if (disposed || activeOperation != null)
                     return;
 
-                downloadRunning = true;
-                downloadCancellation = new CancellationTokenSource();
-                token = downloadCancellation.Token;
+                operation = new DownloadOperation(clearFirst);
+                activeOperation = operation;
+                state = AuthProvisioningState.Downloading;
             }
 
-            INotificationOverlay? notifications = null;
+            scheduleUi(() => operation.Notification = notifier.StartProgress(() => requestCancel(operation)));
+
+            Task.Run(() => runOperationAsync(operation));
+        }
+
+        private async Task runOperationAsync(DownloadOperation operation)
+        {
+            CancellationToken token = operation.Cancellation.Token;
 
             try
             {
-                notifications = game.Dependencies.Get<INotificationOverlay>();
+                token.ThrowIfCancellationRequested();
+
+                if (operation.ClearFirst && !files.Clear())
+                {
+                    logger.Add("Cached official auth files are still in use; they will be removed on next launch.");
+                    finishOperation(operation, AuthProvisioningState.CacheInUse, () =>
+                    {
+                        operation.Notification?.CompleteSilently();
+                        notifier.PostWarning("Cached authentication files are in use and will be cleared on next launch.");
+                    });
+                    return;
+                }
+
+                token.ThrowIfCancellationRequested();
+
+                var progress = new ProgressAdapter(value => reportProgress(operation, value));
+
+                await files.DownloadAsync(progress, token).ConfigureAwait(false);
+
+                logger.Add("Official auth files downloaded; signing will be enabled on next launch.");
+                finishOperation(operation, AuthProvisioningState.Completed, () => operation.Notification?.Complete());
+            }
+            catch (OperationCanceledException) when (operation.Cancellation.IsCancellationRequested)
+            {
+                logger.Add("Official auth file download cancelled.");
+                finishOperation(operation, AuthProvisioningState.Cancelled, () => operation.Notification?.Cancel());
             }
             catch (Exception e)
             {
-                logger.Add($"Could not retrieve notification overlay: {AuthLog.FormatException(e)}");
-            }
-
-            ProgressNotification? notification = null;
-
-            if (notifications != null)
-            {
-                notification = new ProgressNotification
+                logger.Add($"Failed to download official auth files: {AuthLog.FormatException(e)}");
+                finishOperation(operation, AuthProvisioningState.Failed, () =>
                 {
-                    Text = "Downloading official authentication files…",
-                    State = ProgressNotificationState.Active,
-                    CompletionText = "Official authentication files downloaded. Restart the game to enable signing.",
-                    CancelRequested = () =>
-                    {
-                        lock (stateLock)
-                            downloadCancellation?.Cancel();
-
-                        return true;
-                    },
-                };
-
-                notifications.Post(notification);
+                    operation.Notification?.CompleteSilently();
+                    notifier.PostError("Failed to download official authentication files. Signing will remain disabled.");
+                });
             }
-
-            var progress = new Progress<double>(value => host.UpdateThread.Scheduler.Add(() =>
+            finally
             {
-                if (notification != null)
-                    notification.Progress = (float)value;
-            }));
+                bool restart = false;
 
-            Task.Run(async () =>
-            {
-                try
+                lock (stateLock)
                 {
-                    if (clearFirst && !files.Clear())
+                    if (activeOperation == operation)
                     {
-                        logger.Add("Cached official auth files are still in use; they will be removed on next launch.");
-
-                        host.UpdateThread.Scheduler.Add(() =>
-                        {
-                            notification?.CompleteSilently();
-                            notifications?.Post(new SimpleNotification
-                            {
-                                Text = "Cached authentication files are in use and will be cleared on next launch.",
-                            });
-                        });
-
-                        return;
+                        activeOperation = null;
+                        restart = pendingRestart && !disposed;
+                        pendingRestart = false;
                     }
-
-                    await files.DownloadAsync(progress, token).ConfigureAwait(false);
-
-                    logger.Add("Official auth files downloaded; signing will be enabled on next launch.");
-
-                    host.UpdateThread.Scheduler.Add(() =>
-                    {
-                        if (notification != null)
-                            notification.State = ProgressNotificationState.Completed;
-                    });
                 }
-                catch (OperationCanceledException)
-                {
-                    logger.Add("Official auth file download cancelled.");
 
-                    host.UpdateThread.Scheduler.Add(() =>
-                    {
-                        if (notification != null)
-                            notification.State = ProgressNotificationState.Cancelled;
-                    });
-                }
-                catch (Exception e)
-                {
-                    logger.Add($"Failed to download official auth files: {AuthLog.FormatException(e)}");
+                operation.Cancellation.Dispose();
 
-                    host.UpdateThread.Scheduler.Add(() =>
-                    {
-                        notification?.CompleteSilently();
-                        notifications?.Post(new SimpleNotification
-                        {
-                            Text = "Failed to download official authentication files. Signing will remain disabled.",
-                        });
-                    });
-                }
-                finally
+                if (restart)
+                    startDownload(clearFirst: true);
+            }
+        }
+
+        private void finishOperation(DownloadOperation operation, AuthProvisioningState finalState, Action uiAction)
+        {
+            lock (stateLock)
+            {
+                if (activeOperation == operation)
+                    state = disposed ? AuthProvisioningState.Disposed : finalState;
+            }
+
+            scheduleUi(uiAction);
+        }
+
+        private void reportProgress(DownloadOperation operation, double value)
+        {
+            double clamped = Math.Clamp(value, 0, 1);
+
+            lock (stateLock)
+            {
+                if (disposed || activeOperation != operation)
+                    return;
+            }
+
+            scheduleUi(() => operation.Notification?.ReportProgress(clamped));
+        }
+
+        private bool requestCancel(DownloadOperation operation)
+        {
+            lock (stateLock)
+            {
+                if (activeOperation != operation || disposed)
+                    return false;
+
+                operation.Cancellation.Cancel();
+                return true;
+            }
+        }
+
+        private void scheduleUi(Action action)
+        {
+            try
+            {
+                environment.Schedule(() =>
                 {
                     lock (stateLock)
                     {
-                        downloadRunning = false;
-                        downloadCancellation?.Dispose();
-                        downloadCancellation = null;
+                        if (disposed)
+                            return;
                     }
-                }
-            }, token);
+
+                    action();
+                });
+            }
+            catch (Exception e)
+            {
+                logger.Add($"Could not schedule auth provisioning update: {AuthLog.FormatException(e)}");
+            }
         }
 
         public void Dispose()
@@ -233,7 +340,120 @@ namespace osu.Game.Auth.Redirect.Provisioning
                     return;
 
                 disposed = true;
-                downloadCancellation?.Cancel();
+                state = AuthProvisioningState.Disposed;
+                pendingRestart = false;
+                autoDownloadRequested = false;
+                redownloadRequested = false;
+                activeOperation?.Cancellation.Cancel();
+            }
+        }
+
+        private sealed class DownloadOperation
+        {
+            public readonly CancellationTokenSource Cancellation = new CancellationTokenSource();
+            public readonly bool ClearFirst;
+            public IAuthProvisioningNotification? Notification;
+
+            public DownloadOperation(bool clearFirst)
+            {
+                ClearFirst = clearFirst;
+            }
+        }
+
+        private sealed class ProgressAdapter : IProgress<double>
+        {
+            private readonly Action<double> report;
+
+            public ProgressAdapter(Action<double> report)
+            {
+                this.report = report;
+            }
+
+            public void Report(double value) => report(value);
+        }
+
+        private sealed class GameEnvironment : IAuthProvisioningEnvironment
+        {
+            private readonly GameHost host;
+            private readonly OsuGameBase game;
+
+            public GameEnvironment(GameHost host, OsuGameBase game)
+            {
+                this.host = host;
+                this.game = game;
+            }
+
+            public bool IsLoaded => game.IsLoaded;
+
+            public void OnLoadComplete(Action callback) => game.OnLoadComplete += _ => callback();
+
+            public void RegisterProvisioner(IAuthBlobProvisioner provisioner) => game.RegisterDependency(provisioner);
+
+            public void Schedule(Action action) => host.UpdateThread.Scheduler.Add(action);
+        }
+
+        private sealed class GameNotifier : IAuthProvisioningNotifier
+        {
+            private readonly OsuGameBase game;
+            private readonly Logger logger = Logger.GetLogger("auth");
+
+            public GameNotifier(OsuGameBase game)
+            {
+                this.game = game;
+            }
+
+            public IAuthProvisioningNotification? StartProgress(Func<bool> cancelRequested)
+            {
+                INotificationOverlay? notifications = getNotifications();
+
+                if (notifications == null)
+                    return null;
+
+                var notification = new ProgressNotification
+                {
+                    Text = "Downloading official authentication files…",
+                    State = ProgressNotificationState.Active,
+                    CompletionText = "Official authentication files downloaded. Restart the game to enable signing.",
+                    CancelRequested = cancelRequested,
+                };
+
+                notifications.Post(notification);
+                return new NotificationAdapter(notification);
+            }
+
+            public void PostWarning(string message) => getNotifications()?.Post(new SimpleNotification { Text = message });
+
+            public void PostError(string message) => getNotifications()?.Post(new SimpleNotification { Text = message });
+
+            private INotificationOverlay? getNotifications()
+            {
+                try
+                {
+                    return game.Dependencies.Get<INotificationOverlay>();
+                }
+                catch (Exception e)
+                {
+                    logger.Add($"Could not retrieve notification overlay: {AuthLog.FormatException(e)}");
+                    return null;
+                }
+            }
+
+            private sealed class NotificationAdapter : IAuthProvisioningNotification
+            {
+                private readonly ProgressNotification notification;
+
+                public NotificationAdapter(ProgressNotification notification)
+                {
+                    this.notification = notification;
+                }
+
+                public void ReportProgress(double value) => notification.Progress = (float)value;
+
+                public void Complete() => notification.State = ProgressNotificationState.Completed;
+
+                public void CompleteSilently() => notification.CompleteSilently();
+
+                public void Cancel() => notification.State = ProgressNotificationState.Cancelled;
             }
         }
     }
