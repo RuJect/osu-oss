@@ -15,4 +15,12 @@ namespace osu.Game.Auth.Redirect.Provisioning
 
         Task DownloadAsync(IProgress<double>? progress, CancellationToken token);
     }
+
+    /// <summary>Cache metadata needed by the redirect signer before enabling signing.</summary>
+    internal interface IOfficialAuthCache : IAuthBlobCache
+    {
+        string Directory { get; }
+
+        string ReleaseTag { get; }
+    }
 }

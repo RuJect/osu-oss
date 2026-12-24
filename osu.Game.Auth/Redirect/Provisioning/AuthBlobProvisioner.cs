@@ -55,11 +55,16 @@ namespace osu.Game.Auth.Redirect.Provisioning
         void PostError(string message);
     }
 
+    internal interface IAuthProvisioningHandle : IAuthBlobProvisioner, IDisposable
+    {
+        void StartAutomaticDownload();
+    }
+
     /// <summary>
     /// Fetches the official (measured) assemblies needed by the Redirect signer. Signing stays
     /// disabled while the cache is incomplete; a redownload can also be requested from settings.
     /// </summary>
-    internal sealed class AuthBlobProvisioner : IAuthBlobProvisioner, IDisposable
+    internal sealed class AuthBlobProvisioner : IAuthProvisioningHandle
     {
         private readonly Logger logger = Logger.GetLogger("auth");
         private readonly IAuthProvisioningEnvironment environment;

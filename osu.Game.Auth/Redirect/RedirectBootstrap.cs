@@ -2,12 +2,8 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
 using osu.Framework.Logging;
 
 namespace osu.Game.Auth.Redirect
@@ -35,43 +31,43 @@ namespace osu.Game.Auth.Redirect
         /// returning only if no re-exec is necessary (or if it failed).
         /// </summary>
         public static void EnsurePreloaded()
+            => EnsurePreloaded(new DefaultRedirectPlatform(), message => Logger.Log(message, LoggingTarget.Runtime, LogLevel.Verbose));
+
+        internal static void EnsurePreloaded(IRedirectPlatform platform, Action<string> log)
         {
-            if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            if (!platform.IsLinux && !platform.IsMacOS)
                 return;
 
-            if (Environment.GetEnvironmentVariable(RedirectShim.ACTIVE_ENV) == "1")
+            if (platform.GetEnvironmentVariable(RedirectShim.ACTIVE_ENV) == "1")
                 return;
 
-            string shim = RedirectShim.ResolvePath();
+            string shim = RedirectShim.ResolvePath(platform);
 
-            if (!File.Exists(shim))
+            if (!platform.FileExists(shim))
             {
-                Logger.Log($"Auth redirect shim not found at {AuthLog.DescribePath(shim)}; signing disabled.", LoggingTarget.Runtime, LogLevel.Verbose);
+                log($"Auth redirect shim not found at {AuthLog.DescribePath(shim)}; signing disabled.");
                 return;
             }
 
-            if (Environment.GetEnvironmentVariable(disable_env) == "1")
+            if (platform.GetEnvironmentVariable(disable_env) == "1")
             {
-                Logger.Log($"{disable_env} is set; not re-executing with the auth redirect shim.", LoggingTarget.Runtime, LogLevel.Verbose);
+                log($"{disable_env} is set; not re-executing with the auth redirect shim.");
                 return;
             }
 
-            reexec(shim);
+            reexec(platform, shim, log);
         }
 
-        private static void reexec(string shim)
+        private static void reexec(IRedirectPlatform platform, string shim, Action<string> log)
         {
-            bool macos = OperatingSystem.IsMacOS();
+            bool macos = platform.IsMacOS;
             string loaderVar = macos ? "DYLD_INSERT_LIBRARIES" : "LD_PRELOAD";
             string separator = macos ? ":" : " ";
 
             var env = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
-            {
-                if (entry.Key is string key && entry.Value is string value)
-                    env[key] = value;
-            }
+            foreach (KeyValuePair<string, string> entry in platform.GetEnvironmentVariables())
+                env[entry.Key] = entry.Value;
 
             env.TryGetValue(loaderVar, out string? existing);
 
@@ -81,83 +77,20 @@ namespace osu.Game.Auth.Redirect
             env[loaderVar] = string.IsNullOrEmpty(existing) ? shim : shim + separator + existing;
             env[RedirectShim.ACTIVE_ENV] = "1";
 
-            string? processPath = Environment.ProcessPath;
+            string? processPath = platform.ProcessPath;
 
             if (string.IsNullOrEmpty(processPath))
             {
-                Logger.Log("Could not resolve the process path; not re-executing with the auth redirect shim.", LoggingTarget.Runtime, LogLevel.Verbose);
+                log("Could not resolve the process path; not re-executing with the auth redirect shim.");
                 return;
             }
 
-            Logger.Log($"Re-executing with auth redirect shim {AuthLog.DescribePath(shim)} preloaded.", LoggingTarget.Runtime, LogLevel.Verbose);
+            log($"Re-executing with auth redirect shim {AuthLog.DescribePath(shim)} preloaded.");
 
-            int error = exec(processPath, getArgv(), env.Select(kv => $"{kv.Key}={kv.Value}").ToArray());
+            int error = platform.Exec(processPath, platform.GetCommandLineArgs(), env.Select(kv => $"{kv.Key}={kv.Value}").ToArray());
 
             // execve only returns on failure.
-            Logger.Log($"Failed to re-execute with the auth redirect shim (errno {error}); continuing without it.", LoggingTarget.Runtime, LogLevel.Verbose);
+            log($"Failed to re-execute with the auth redirect shim (errno {error}); continuing without it.");
         }
-
-        /// <summary>Returns the process' own argv, preserving the original <c>argv[0]</c>.</summary>
-        private static string[] getArgv()
-        {
-            if (OperatingSystem.IsLinux())
-            {
-                try
-                {
-                    string raw = Encoding.UTF8.GetString(File.ReadAllBytes("/proc/self/cmdline"));
-
-                    if (raw.EndsWith('\0'))
-                        raw = raw[..^1];
-
-                    if (raw.Length > 0)
-                        return raw.Split('\0');
-                }
-                catch
-                {
-                    // fall through to the managed command line.
-                }
-            }
-
-            return Environment.GetCommandLineArgs();
-        }
-
-        private static int exec(string path, string[] argv, string[] envp)
-        {
-            IntPtr[] argvPtr = toNative(argv);
-            IntPtr[] envpPtr = toNative(envp);
-
-            try
-            {
-                execve(path, argvPtr, envpPtr);
-                return Marshal.GetLastPInvokeError();
-            }
-            finally
-            {
-                free(argvPtr);
-                free(envpPtr);
-            }
-        }
-
-        private static IntPtr[] toNative(string[] values)
-        {
-            nint[] result = new IntPtr[values.Length + 1];
-
-            for (int i = 0; i < values.Length; i++)
-                result[i] = Marshal.StringToCoTaskMemUTF8(values[i]);
-
-            return result;
-        }
-
-        private static void free(IntPtr[] values)
-        {
-            foreach (IntPtr value in values)
-            {
-                if (value != IntPtr.Zero)
-                    Marshal.FreeCoTaskMem(value);
-            }
-        }
-
-        [DllImport("libc", SetLastError = true)]
-        private static extern int execve(string path, IntPtr[] argv, IntPtr[] envp);
     }
 }

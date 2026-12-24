@@ -3,11 +3,15 @@
 
 using System;
 using System.IO;
-using System.Runtime.InteropServices;
 using osu.Framework.Logging;
 
 namespace osu.Game.Auth.Redirect
 {
+    internal interface IRedirectShim
+    {
+        bool EnsureActive();
+    }
+
     /// <summary>
     /// Locates and (on Windows) loads the measurement redirect shim (<c>authredirect</c>)
     /// for the current platform.
@@ -20,7 +24,7 @@ namespace osu.Game.Auth.Redirect
     /// mechanism, so the shim is loaded here; its <c>DllMain</c> registers a DLL-load
     /// notification that redirects the native module's own imports when it is loaded later.
     /// </remarks>
-    internal sealed class RedirectShim
+    internal sealed class RedirectShim : IRedirectShim
     {
         /// <summary>Environment variable overriding the shim path.</summary>
         private const string path_env = "OSU_AUTHREDIRECT";
@@ -34,20 +38,34 @@ namespace osu.Game.Auth.Redirect
         /// <summary>Common file name stem of the shim on every platform.</summary>
         internal const string SHIM_NAME = "authredirect";
 
-        private readonly Logger logger = Logger.GetLogger("auth");
+        private readonly IRedirectPlatform platform;
+        private readonly Action<string> log;
 
         private bool? active;
+
+        public RedirectShim()
+            : this(new DefaultRedirectPlatform())
+        {
+        }
+
+        internal RedirectShim(IRedirectPlatform platform, Action<string>? log = null)
+        {
+            this.platform = platform;
+            this.log = log ?? (message => Logger.GetLogger("auth").Add(message));
+        }
 
         /// <summary>
         /// Resolves the shim path for the current platform, honouring <c>OSU_AUTHREDIRECT</c>.
         /// </summary>
-        public static string ResolvePath()
+        public static string ResolvePath() => ResolvePath(new DefaultRedirectPlatform());
+
+        internal static string ResolvePath(IRedirectPlatform platform)
         {
-            string fileName = OperatingSystem.IsWindows() ? "authredirect.dll"
-                : OperatingSystem.IsMacOS() ? "authredirect.dylib"
+            string fileName = platform.IsWindows ? "authredirect.dll"
+                : platform.IsMacOS ? "authredirect.dylib"
                 : "authredirect.so";
 
-            string? overridePath = Environment.GetEnvironmentVariable(path_env);
+            string? overridePath = platform.GetEnvironmentVariable(path_env);
 
             return !string.IsNullOrEmpty(overridePath)
                 ? Path.GetFullPath(overridePath)
@@ -64,44 +82,41 @@ namespace osu.Game.Auth.Redirect
             if (active.HasValue)
                 return active.Value;
 
-            active = OperatingSystem.IsWindows() ? loadWindowsShim() : isPosixActive();
+            active = platform.IsWindows ? loadWindowsShim() : isPosixActive();
 
             return active.Value;
         }
 
-        private static bool isPosixActive()
+        private bool isPosixActive()
         {
-            if (Environment.GetEnvironmentVariable(ACTIVE_ENV) == "1")
+            if (platform.GetEnvironmentVariable(ACTIVE_ENV) == "1")
                 return true;
 
             // The shim may also have been preloaded by hand (documented escape hatch).
-            string loaderVar = OperatingSystem.IsMacOS() ? "DYLD_INSERT_LIBRARIES" : "LD_PRELOAD";
-            string? loader = Environment.GetEnvironmentVariable(loaderVar);
+            string loaderVar = platform.IsMacOS ? "DYLD_INSERT_LIBRARIES" : "LD_PRELOAD";
+            string? loader = platform.GetEnvironmentVariable(loaderVar);
 
             return loader != null && loader.Contains(SHIM_NAME, StringComparison.Ordinal);
         }
 
         private bool loadWindowsShim()
         {
-            string path = ResolvePath();
+            string path = ResolvePath(platform);
 
-            if (!File.Exists(path))
+            if (!platform.FileExists(path))
             {
-                logger.Add($"Auth redirect shim not found at {AuthLog.DescribePath(path)}; signing will not be redirected.");
+                log($"Auth redirect shim not found at {AuthLog.DescribePath(path)}; signing will not be redirected.");
                 return false;
             }
 
-            try
+            if (platform.TryLoadNativeLibrary(path, out Exception? error))
             {
-                NativeLibrary.Load(path);
-                logger.Add($"Loaded auth redirect shim from {AuthLog.DescribePath(path)}.");
+                log($"Loaded auth redirect shim from {AuthLog.DescribePath(path)}.");
                 return true;
             }
-            catch (Exception e)
-            {
-                logger.Add($"Failed to load auth redirect shim ({AuthLog.FormatException(e)}).");
-                return false;
-            }
+
+            log($"Failed to load auth redirect shim ({AuthLog.FormatException(error!)}).");
+            return false;
         }
     }
 }

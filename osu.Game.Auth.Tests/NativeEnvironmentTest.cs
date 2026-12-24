@@ -50,6 +50,26 @@ namespace osu.Game.Auth.Tests
             }
         }
 
+        [Test]
+        public void TestDefaultWriterMatchesPlatform()
+        {
+            if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+                Assert.That(NativeEnvironment.Default, Is.InstanceOf<UnixNativeEnvironmentWriter>());
+            else
+                Assert.That(NativeEnvironment.Default, Is.InstanceOf<ManagedNativeEnvironmentWriter>());
+        }
+
+        [Test]
+        public void TestManagedWriterSetsEnvironmentVariable()
+        {
+            string name = "OSU_AUTH_MANAGED_ENV_TEST_" + Guid.NewGuid().ToString("N");
+
+            using var scope = new EnvironmentScope().Track(name);
+
+            new ManagedNativeEnvironmentWriter().Set(name, "managed-value");
+            Assert.That(Environment.GetEnvironmentVariable(name), Is.EqualTo("managed-value"));
+        }
+
         private static string? readNative(string name)
         {
             IntPtr value = getenv(name);

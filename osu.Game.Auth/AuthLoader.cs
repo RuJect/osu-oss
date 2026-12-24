@@ -19,10 +19,24 @@ namespace osu.Game.Auth
         private readonly IAuthSigner? signer;
 
         public AuthLoader(AuthMode mode, GameHost host, OsuGameBase game)
+            : this(mode, m => createSigner(m, host, game))
+        {
+        }
+
+        internal AuthLoader(AuthMode mode, Func<AuthMode, IAuthSigner?> signerFactory)
         {
             signer = mode switch
             {
                 AuthMode.Off => null,
+                AuthMode.Android or AuthMode.Redirect => signerFactory(mode),
+                _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
+            };
+        }
+
+        private static IAuthSigner createSigner(AuthMode mode, GameHost host, OsuGameBase game)
+        {
+            return mode switch
+            {
                 AuthMode.Android => new AndroidSigner(game.Version),
                 AuthMode.Redirect => new RedirectSigner(host, game),
                 _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),

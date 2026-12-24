@@ -26,12 +26,17 @@ namespace osu.Game.Auth.Redirect.Isolation
         void Start();
     }
 
+    internal interface IIsolationController
+    {
+        IDisposable? Start(IsolationOptions options);
+    }
+
     /// <summary>
     /// Starts the platform isolation backend. In enforce mode a failure is fatal to the redirect
     /// signing startup rather than silently continuing without protection; <c>AUTHISOLATE=0</c>
     /// and audit mode are explicit opt-outs.
     /// </summary>
-    internal sealed class IsolationController
+    internal sealed class IsolationController : IIsolationController
     {
         private readonly Logger logger = Logger.GetLogger("auth");
         private readonly Func<IsolationOptions, IIsolationBackend> backendFactory;

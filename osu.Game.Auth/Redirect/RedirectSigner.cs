@@ -17,58 +17,91 @@ namespace osu.Game.Auth.Redirect
     /// </summary>
     internal sealed class RedirectSigner : AuthSigner
     {
-        private readonly Logger logger = Logger.GetLogger("auth");
+        private readonly Action<string> log;
 
-        private readonly AuthBlobProvisioner? provisioner;
-        private readonly TransplantSigner? transplant;
+        private readonly IAuthProvisioningHandle? provisioner;
+        private readonly IDisposable? transplant;
 
         public RedirectSigner(GameHost host, OsuGameBase game)
+            : this(
+                host,
+                game,
+                () => createCache(host, game),
+                cache => new AuthBlobProvisioner(host, game, (OfficialFileCache)cache),
+                NativeEnvironment.Default,
+                () => new RedirectShim(),
+                (h, g, directory) => new TransplantSigner(h, g, directory))
         {
-            OfficialFileCache files;
+        }
+
+        internal RedirectSigner(
+            GameHost host,
+            OsuGameBase game,
+            Func<IOfficialAuthCache> cacheFactory,
+            Func<IOfficialAuthCache, IAuthProvisioningHandle> provisionerFactory,
+            INativeEnvironmentWriter environmentWriter,
+            Func<IRedirectShim> shimFactory,
+            Func<GameHost, OsuGameBase, string, IDisposable?> transplantFactory,
+            Action<string>? log = null)
+        {
+            this.log = log ?? (message => Logger.GetLogger("auth").Add(message));
+
+            IOfficialAuthCache files;
 
             try
             {
-                Storage storage = game.SpecialStorageRoot ?? host.GetStorage(SpecialStorage.GetDefaultRootPath());
-                files = new OfficialFileCache(storage, game.Version, game.Version.Contains("tachyon", StringComparison.Ordinal));
+                files = cacheFactory();
             }
             catch (Exception e)
             {
-                logger.Add($"Could not resolve auth storage ({AuthLog.FormatException(e)}); signing disabled.");
+                this.log($"Could not resolve auth storage ({AuthLog.FormatException(e)}); signing disabled.");
                 return;
             }
 
-            provisioner = new AuthBlobProvisioner(host, game, files);
+            provisioner = provisionerFactory(files);
 
             if (!files.IsReady)
             {
-                logger.Add($"Official auth files for {files.ReleaseTag} are missing; signing is disabled until they are downloaded. Fetching in the background...");
+                this.log($"Official auth files for {files.ReleaseTag} are missing; signing is disabled until they are downloaded. Fetching in the background...");
                 provisioner.StartAutomaticDownload();
                 return;
             }
 
             try
             {
-                NativeEnvironment.Set(OfficialFileCache.DIR_ENV, files.Directory);
+                environmentWriter.Set(OfficialFileCache.DIR_ENV, files.Directory);
 
-                if (!new RedirectShim().EnsureActive())
+                if (!shimFactory().EnsureActive())
                 {
-                    logger.Add("Auth measurement redirect shim is not active; signing disabled.");
+                    this.log("Auth measurement redirect shim is not active; signing disabled.");
                     return;
                 }
 
-                transplant = new TransplantSigner(host, game, files.Directory);
-                logger.Add("Using transplanted (proprietary) auth signing.");
+                transplant = transplantFactory(host, game, files.Directory);
+                this.log("Using transplanted (proprietary) auth signing.");
             }
             catch (Exception e)
             {
-                logger.Add($"Managed auth transplant failed ({AuthLog.FormatException(e)}); signing disabled.");
+                this.log($"Managed auth transplant failed ({AuthLog.FormatException(e)}); signing disabled.");
             }
+        }
+
+        private static IOfficialAuthCache createCache(GameHost host, OsuGameBase game)
+        {
+            Storage storage = game.SpecialStorageRoot ?? host.GetStorage(SpecialStorage.GetDefaultRootPath());
+            return new OfficialFileCache(storage, game.Version, game.Version.Contains("tachyon", StringComparison.Ordinal));
         }
 
         protected override void DisposeCore()
         {
-            transplant?.Dispose();
-            provisioner?.Dispose();
+            try
+            {
+                transplant?.Dispose();
+            }
+            finally
+            {
+                provisioner?.Dispose();
+            }
         }
     }
 }

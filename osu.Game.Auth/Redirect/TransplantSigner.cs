@@ -27,23 +27,48 @@ namespace osu.Game.Auth.Redirect
     /// </remarks>
     internal sealed class TransplantSigner : IDisposable
     {
-        private readonly Logger logger = Logger.GetLogger("auth");
-
         /// <summary>Environment variable overriding the proprietary assembly path.</summary>
         private const string path_env = "OSU_AUTH_TRANSPLANT";
 
         private readonly string authFilesDirectory;
+        private readonly IIsolationController isolationController;
+        private readonly Func<string, string?> getEnvironmentVariable;
+        private readonly Func<string, bool> fileExists;
+        private readonly Action<string> log;
 
         private readonly AssemblyLoadContext context;
         private readonly IDisposable loader;
         private readonly IDisposable? isolation;
 
         public TransplantSigner(GameHost host, OsuGameBase game, string authFilesDirectory)
+            : this(
+                host,
+                game,
+                authFilesDirectory,
+                new IsolationController(),
+                name => Environment.GetEnvironmentVariable(name),
+                File.Exists,
+                message => Logger.GetLogger("auth").Add(message))
+        {
+        }
+
+        internal TransplantSigner(
+            GameHost host,
+            OsuGameBase game,
+            string authFilesDirectory,
+            IIsolationController isolationController,
+            Func<string, string?> getEnvironmentVariable,
+            Func<string, bool> fileExists,
+            Action<string>? log = null)
         {
             this.authFilesDirectory = authFilesDirectory;
+            this.isolationController = isolationController;
+            this.getEnvironmentVariable = getEnvironmentVariable;
+            this.fileExists = fileExists;
+            this.log = log ?? (message => Logger.GetLogger("auth").Add(message));
 
             // Establish the syscall isolation before the proprietary module can execute anything.
-            IDisposable? startedIsolation = new IsolationController().Start(IsolationOptions.FromEnvironment());
+            IDisposable? startedIsolation = this.isolationController.Start(IsolationOptions.FromEnvironment());
 
             try
             {
@@ -57,7 +82,7 @@ namespace osu.Game.Auth.Redirect
                 Type? loaderType = assembly.GetType("osu.Game.Auth.Loader", throwOnError: true);
 
                 loader = (IDisposable)Activator.CreateInstance(loaderType!, host, game)!;
-                logger.Add($"Transplanted managed auth module from {AuthLog.DescribePath(path)}.");
+                this.log($"Transplanted managed auth module from {AuthLog.DescribePath(path)}.");
             }
             catch
             {
@@ -70,14 +95,14 @@ namespace osu.Game.Auth.Redirect
 
         private string resolvePath()
         {
-            string? overridePath = Environment.GetEnvironmentVariable(path_env);
+            string? overridePath = getEnvironmentVariable(path_env);
 
             if (!string.IsNullOrEmpty(overridePath))
                 return Path.GetFullPath(overridePath);
 
             string path = Path.Combine(authFilesDirectory, OfficialFileCache.AUTH_MODULE_CACHE_NAME);
 
-            if (!File.Exists(path))
+            if (!fileExists(path))
                 throw new FileNotFoundException($"Transplant auth module not found at {path}.", path);
 
             return path;
@@ -85,8 +110,14 @@ namespace osu.Game.Auth.Redirect
 
         public void Dispose()
         {
-            loader.Dispose();
-            isolation?.Dispose();
+            try
+            {
+                loader.Dispose();
+            }
+            finally
+            {
+                isolation?.Dispose();
+            }
         }
 
         /// <summary>

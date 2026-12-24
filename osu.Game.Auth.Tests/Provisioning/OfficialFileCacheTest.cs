@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -30,8 +31,10 @@ namespace osu.Game.Auth.Tests.Provisioning
             storage.Dispose();
         }
 
-        private OfficialFileCache createCache(Func<string, string, IProgress<double>?, CancellationToken, Task> prepare)
-            => new OfficialFileCache(storage, "2026.1203.0", false, prepare);
+        private OfficialFileCache createCache(
+            Func<string, string, IProgress<double>?, CancellationToken, Task> prepare,
+            IAuthProcessRunner? processRunner = null)
+            => new OfficialFileCache(storage, "2026.1203.0", false, prepare, processRunner);
 
         private static void writeAll(string payloadDirectory, string contentPrefix)
         {
@@ -339,6 +342,107 @@ namespace osu.Game.Auth.Tests.Provisioning
 
             foreach (string name in OfficialFileCache.CachedFileNames)
                 Assert.That(File.Exists(cachedPath(cache, name)), Is.False);
+        }
+
+        private sealed class FakeProcessHandle : IAuthProcessHandle
+        {
+            public bool HasExited { get; set; }
+            public int ExitCode { get; set; }
+            public bool WaitIndefinitely;
+            public bool Killed;
+            public bool KillTree;
+            public bool Disposed;
+
+            public Task WaitForExitAsync(CancellationToken token)
+            {
+                if (WaitIndefinitely)
+                    return Task.Delay(Timeout.Infinite, token);
+
+                HasExited = true;
+                return Task.CompletedTask;
+            }
+
+            public void Kill(bool entireProcessTree)
+            {
+                Killed = true;
+                KillTree = entireProcessTree;
+                HasExited = true;
+            }
+
+            public void Dispose() => Disposed = true;
+        }
+
+        private sealed class FakeProcessRunner : IAuthProcessRunner
+        {
+            public FakeProcessHandle? NextProcess = new FakeProcessHandle();
+            public ProcessStartInfo? LastStartInfo;
+
+            public IAuthProcessHandle? Start(ProcessStartInfo startInfo)
+            {
+                LastStartInfo = startInfo;
+                return NextProcess;
+            }
+        }
+
+        [Test]
+        public async Task TestExtractAppImageRunsProcessWithExpectedArguments()
+        {
+            var runner = new FakeProcessRunner();
+            var cache = createCache((_, _, _, _) => Task.CompletedTask, runner);
+
+            await cache.ExtractAppImageAsync("/cache/osu.AppImage", "/work/extract", "osu.Game.dll", CancellationToken.None).ConfigureAwait(false);
+
+            Assert.That(runner.LastStartInfo, Is.Not.Null);
+            Assert.That(runner.LastStartInfo!.FileName, Is.EqualTo("/cache/osu.AppImage"));
+            Assert.That(runner.LastStartInfo.WorkingDirectory, Is.EqualTo("/work/extract"));
+            Assert.That(runner.LastStartInfo.ArgumentList, Is.EqualTo(new[] { "--appimage-extract", "usr/bin/osu.Game.dll" }));
+            Assert.That(runner.NextProcess!.Disposed, Is.True);
+        }
+
+        [Test]
+        public void TestExtractAppImageNonZeroExitFailsWithoutLeakingPath()
+        {
+            var runner = new FakeProcessRunner
+            {
+                NextProcess = new FakeProcessHandle { ExitCode = 7 },
+            };
+            var cache = createCache((_, _, _, _) => Task.CompletedTask, runner);
+
+            InvalidOperationException? exception = Assert.ThrowsAsync<InvalidOperationException>(() =>
+                cache.ExtractAppImageAsync("/cache/osu.AppImage", "/work/extract", "osu.Game.dll", CancellationToken.None));
+
+            Assert.That(exception!.Message, Does.Contain("exit code 7"));
+            Assert.That(exception.Message, Does.Contain("osu.Game.dll"));
+            Assert.That(runner.NextProcess!.Disposed, Is.True);
+        }
+
+        [Test]
+        public void TestExtractAppImageMissingProcessFails()
+        {
+            var runner = new FakeProcessRunner { NextProcess = null };
+            var cache = createCache((_, _, _, _) => Task.CompletedTask, runner);
+
+            Assert.ThrowsAsync<InvalidOperationException>(() =>
+                cache.ExtractAppImageAsync("/cache/osu.AppImage", "/work/extract", "osu.Game.dll", CancellationToken.None));
+        }
+
+        [Test]
+        public void TestExtractAppImageCancellationKillsProcess()
+        {
+            var runner = new FakeProcessRunner
+            {
+                NextProcess = new FakeProcessHandle { WaitIndefinitely = true },
+            };
+            var cache = createCache((_, _, _, _) => Task.CompletedTask, runner);
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            Assert.CatchAsync<OperationCanceledException>(() =>
+                cache.ExtractAppImageAsync("/cache/osu.AppImage", "/work/extract", "osu.Game.dll", cancellation.Token));
+
+            Assert.That(runner.NextProcess!.Killed, Is.True);
+            Assert.That(runner.NextProcess.KillTree, Is.True);
+            Assert.That(runner.NextProcess.Disposed, Is.True);
         }
 
         private sealed class RecordingProgress : IProgress<double>

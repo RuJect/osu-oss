@@ -29,7 +29,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
     /// macOS from the architecture-matching <c>osu.app.*.zip</c> app bundle, and on
     /// Windows from the Squirrel full package.
     /// </summary>
-    internal sealed class OfficialFileCache : IAuthBlobCache
+    internal sealed class OfficialFileCache : IOfficialAuthCache
     {
         /// <summary>Environment variable consumed by the measurement redirect shim.</summary>
         public const string DIR_ENV = "AUTH_OFFICIAL_DIR";
@@ -91,9 +91,10 @@ namespace osu.Game.Auth.Redirect.Provisioning
         private readonly Storage directory;
         private readonly SemaphoreSlim download_lock = new SemaphoreSlim(1, 1);
         private readonly Func<string, string, IProgress<double>?, CancellationToken, Task>? prepareOverride;
+        private readonly IAuthProcessRunner processRunner;
 
         public OfficialFileCache(Storage specialStorageRoot, string gameVersion, bool isTachyon)
-            : this(specialStorageRoot, gameVersion, isTachyon, null)
+            : this(specialStorageRoot, gameVersion, isTachyon, null, null)
         {
         }
 
@@ -101,9 +102,11 @@ namespace osu.Game.Auth.Redirect.Provisioning
             Storage specialStorageRoot,
             string gameVersion,
             bool isTachyon,
-            Func<string, string, IProgress<double>?, CancellationToken, Task>? prepareOverride)
+            Func<string, string, IProgress<double>?, CancellationToken, Task>? prepareOverride,
+            IAuthProcessRunner? processRunner = null)
         {
             this.prepareOverride = prepareOverride;
+            this.processRunner = processRunner ?? new DefaultAuthProcessRunner();
             directory = specialStorageRoot.GetStorageForDirectory(SpecialStorage.AUTH_BLOBS_FOLDER);
             Directory = specialStorageRoot.GetFullPath(SpecialStorage.AUTH_BLOBS_FOLDER, true);
             ReleaseTag = $"{normalizeVersion(gameVersion)}-{(isTachyon ? "tachyon" : "lazer")}";
@@ -325,7 +328,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
                 token.ThrowIfCancellationRequested();
 
                 string sourceName = sourceFileName(cached_file_names[i]);
-                await extractAppImageAsync(appImage, extractRoot, sourceName, token).ConfigureAwait(false);
+                await ExtractAppImageAsync(appImage, extractRoot, sourceName, token).ConfigureAwait(false);
 
                 string extractedPath = Path.Combine(extractRoot, appimage_output_dir, sourceName);
 
@@ -413,7 +416,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
             token.ThrowIfCancellationRequested();
         }
 
-        private static async Task extractAppImageAsync(string appImage, string workingDirectory, string fileName, CancellationToken token)
+        internal async Task ExtractAppImageAsync(string appImage, string workingDirectory, string fileName, CancellationToken token)
         {
             var startInfo = new ProcessStartInfo
             {
@@ -427,7 +430,7 @@ namespace osu.Game.Auth.Redirect.Provisioning
             startInfo.ArgumentList.Add("--appimage-extract");
             startInfo.ArgumentList.Add($"{appimage_source_dir}/{fileName}");
 
-            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start the AppImage extractor.");
+            using IAuthProcessHandle process = processRunner.Start(startInfo) ?? throw new InvalidOperationException("Failed to start the AppImage extractor.");
 
             try
             {
