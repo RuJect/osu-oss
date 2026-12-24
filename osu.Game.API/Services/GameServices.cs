@@ -66,7 +66,9 @@ namespace osu.Game.API.Services
             if (!manifest.IsValidId)
                 throw new ArgumentException("Plugin id must match ^[a-z][a-z0-9_]*$.", nameof(manifest));
 
-            StorageService? storage = manifest.Permissions.CanUseData
+            PluginManifest.PluginPermissions permissions = manifest.Permissions ??= new PluginManifest.PluginPermissions();
+
+            StorageService? storage = permissions.CanUseData
                 ? new StorageService(new FileStore(SpecialStorage.GetPluginData(Storage, manifest.Id)))
                 : null;
 
@@ -74,9 +76,14 @@ namespace osu.Game.API.Services
 
             OutputLog output = manifest.Id == PluginManifest.SYSTEM_ID ? Output : new OutputLog();
 
-            return new ApiServices(Game, Host, output, storage,
-                new MusicService(Music, Host), new ConfigService(Config), new NotificationService(Notifications),
-                InputManager, Servers, resources, new CursorTrailService(CursorTrailEffects));
+            return new ApiServices(permissions, Game, Host, output, storage,
+                permissions.CanUseMusic ? new MusicService(Music, Host) : null,
+                permissions.CanUseConfig ? new ConfigService(Config) : null,
+                permissions.CanUseNotifications ? new NotificationService(Notifications) : null,
+                InputManager,
+                permissions.CanUseServers ? Servers : null,
+                resources,
+                permissions.CanUseCursorTrails ? new CursorTrailService(CursorTrailEffects) : null);
         }
 
         /// <summary>Creates a logger writing to the logs directory scoped to <paramref name="manifest"/>.</summary>

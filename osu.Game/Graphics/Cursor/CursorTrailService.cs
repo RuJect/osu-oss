@@ -14,6 +14,7 @@ namespace osu.Game.Graphics.Cursor
     public class CursorTrailService : IDisposable
     {
         private readonly CursorTrailEffectRegistry registry;
+        private readonly bool enabled;
         private readonly List<IDisposable> registrations = new List<IDisposable>();
         private bool disposed;
 
@@ -22,17 +23,21 @@ namespace osu.Game.Graphics.Cursor
         /// </summary>
         public IReadOnlyList<CursorTrailEffect> All => registry.All;
 
-        public CursorTrailService(CursorTrailEffectRegistry registry)
+        public CursorTrailService(CursorTrailEffectRegistry registry, bool enabled = true)
         {
             this.registry = registry;
+            this.enabled = enabled;
         }
 
         /// <summary>
-        /// Registers a custom trail effect.
+        /// Registers a custom trail effect. When registration is disabled this returns a detached handle.
         /// </summary>
         public IDisposable Register(CursorTrailEffect effect)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
+
+            if (!enabled)
+                return new DetachedRegistration();
 
             IDisposable registration = registry.Register(effect);
             registrations.Add(registration);
@@ -69,6 +74,13 @@ namespace osu.Game.Graphics.Cursor
 
             if (errors.Count > 0)
                 throw new AggregateException(errors);
+        }
+
+        private sealed class DetachedRegistration : IDisposable
+        {
+            public void Dispose()
+            {
+            }
         }
     }
 }

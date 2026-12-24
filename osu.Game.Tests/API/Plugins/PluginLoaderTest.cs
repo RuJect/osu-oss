@@ -36,6 +36,25 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestRegistrationClearsTrustedPermission()
+        {
+            var manifest = new PluginManifest
+            {
+                Id = "spoofed_csharp",
+                Version = "1.0.0",
+                Permissions = new PluginManifest.PluginPermissions { Trusted = true },
+            };
+
+            PluginRegistration registration = loader.Register(manifest);
+
+            ClassicAssert.IsFalse(registration.Manifest.Permissions.Trusted);
+            ClassicAssert.IsFalse(registration.Manifest.Permissions.CanUseBus);
+            ClassicAssert.IsFalse(registration.Manifest.Permissions.CanUseData);
+            ClassicAssert.IsFalse(registration.Manifest.Permissions.CanUseHarmony);
+            ClassicAssert.AreEqual(PluginOrigin.External, registration.Origin);
+        }
+
+        [Test]
         public void TestRegistrationResolvesEntryPointWhenActivated()
         {
             const string id = "script_only";

@@ -50,7 +50,7 @@ namespace osu.Game.API.BuiltInPlugins.KeyOverlay
 
         private static bool shouldSuppress(PluginContext context)
         {
-            if (!context.Services.Host.IsActive.Value)
+            if (context.Services.Host?.IsActive.Value != true)
                 return true;
 
             return IsPasswordField(context.Services.InputManager?.FocusedDrawable);

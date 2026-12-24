@@ -17,7 +17,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TestRemovedRegistrationCannotInvokeStaleCallbacks()
         {
             var registry = new ResultsActionRegistry();
-            using var service = new ResultsActionService(registry, "test", new PluginLogger("test"));
+            using var service = new ResultsActionService(registry, "test", new PluginLogger("test"), new PluginManifest.PluginPermissions { ResultsActions = true });
             int invocations = 0;
             using var handle = service.Register(new ResultsActionDefinition(
                 "action", "Action", FontAwesome.Solid.Play, _ => true, _ => invocations++));
@@ -33,7 +33,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TestRegistrationRollsBackWhenObserverFails()
         {
             var registry = new ResultsActionRegistry();
-            using var service = new ResultsActionService(registry, "test", new PluginLogger("test"));
+            using var service = new ResultsActionService(registry, "test", new PluginLogger("test"), new PluginManifest.PluginPermissions { ResultsActions = true });
             registry.Changed += () => throw new InvalidOperationException("observer failed");
             Assert.Throws<InvalidOperationException>(() => service.Register(new ResultsActionDefinition(
                 "action", "Action", FontAwesome.Solid.Play, _ => true, _ => { })));
@@ -44,8 +44,8 @@ namespace osu.Game.Tests.API.Plugins
         public void TestScopeAndIndividualRegistrationDisposal()
         {
             var registry = new ResultsActionRegistry();
-            using var first = new ResultsActionService(registry, "first", new PluginLogger("first"));
-            using var second = new ResultsActionService(registry, "second", new PluginLogger("second"));
+            using var first = new ResultsActionService(registry, "first", new PluginLogger("first"), new PluginManifest.PluginPermissions { ResultsActions = true });
+            using var second = new ResultsActionService(registry, "second", new PluginLogger("second"), new PluginManifest.PluginPermissions { ResultsActions = true });
             int changes = 0;
             registry.Changed += () => changes++;
 

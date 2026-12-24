@@ -24,6 +24,8 @@ namespace osu.Game.API.Scripting
         private bool started;
         private bool shutDown;
 
+        private bool canUseJs => context.Permissions.CanUseJs;
+
         /// <summary>The scripting manager owned by this plugin.</summary>
         public ScriptManager Manager { get; }
 
@@ -54,6 +56,12 @@ namespace osu.Game.API.Scripting
             settings = newSettings;
             applySettings(settings);
 
+            if (!canUseJs)
+            {
+                Manager.Runner.StopAll();
+                return;
+            }
+
             if (!settings.Enabled)
                 Manager.Runner.StopAll();
             else if (!started)
@@ -63,7 +71,7 @@ namespace osu.Game.API.Scripting
         /// <summary>Starts the plugin's script, if scripting is enabled. Subsequent calls are no-ops.</summary>
         public void Start()
         {
-            if (started || shutDown)
+            if (started || shutDown || !canUseJs)
                 return;
 
             if (global)
@@ -97,7 +105,7 @@ namespace osu.Game.API.Scripting
 
             try
             {
-                if (settings.Enabled && storage.Exists(ScriptStorage.EXIT_SCRIPT))
+                if (canUseJs && settings.Enabled && storage.Exists(ScriptStorage.EXIT_SCRIPT))
                     runFile(ScriptStorage.EXIT_SCRIPT);
             }
             finally
@@ -121,8 +129,9 @@ namespace osu.Game.API.Scripting
 
         private void applySettings(ScriptingSettings current)
         {
-            Manager.Runner.Enabled = current.Enabled;
-            Manager.AllowClrAccess = current.AllowClrAccess && context.Manifest.Permissions.CanUseJs;
+            bool enabled = canUseJs && current.Enabled;
+            Manager.Runner.Enabled = enabled;
+            Manager.AllowClrAccess = enabled && current.AllowClrAccess;
         }
 
         private void runFile(string fileName)

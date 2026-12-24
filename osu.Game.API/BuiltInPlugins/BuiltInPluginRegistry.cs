@@ -24,6 +24,7 @@ namespace osu.Game.API.BuiltInPlugins
                 ApiVersion = PluginApi.VERSION,
                 EnabledByDefault = true,
                 CanUnloadAtRuntime = true,
+                Permissions = new PluginManifest.PluginPermissions { Mods = true },
             }),
             Register<HighlightReelPlugin>(new PluginManifest
             {
@@ -35,7 +36,13 @@ namespace osu.Game.API.BuiltInPlugins
                 ApiVersion = PluginApi.VERSION,
                 EnabledByDefault = true,
                 CanUnloadAtRuntime = true,
-                Permissions = new PluginManifest.PluginPermissions { Bus = true },
+                Permissions = new PluginManifest.PluginPermissions
+                {
+                    Bus = true,
+                    ResultsActions = true,
+                    Config = true,
+                    Services = true,
+                },
             }),
             Register<KeyOverlayPlugin>(new PluginManifest
             {
@@ -47,6 +54,13 @@ namespace osu.Game.API.BuiltInPlugins
                 ApiVersion = PluginApi.VERSION,
                 EnabledByDefault = true,
                 CanUnloadAtRuntime = true,
+                Permissions = new PluginManifest.PluginPermissions
+                {
+                    Hud = true,
+                    Input = true,
+                    Config = true,
+                    Services = true,
+                },
             }),
         };
 

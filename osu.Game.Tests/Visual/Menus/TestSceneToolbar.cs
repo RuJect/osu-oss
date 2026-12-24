@@ -19,6 +19,7 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Framework.Utils;
+using osu.Game.API.Plugins;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
 using osu.Game.Graphics.Containers;
@@ -153,7 +154,7 @@ namespace osu.Game.Tests.Visual.Menus
             var widget = new Box { Size = new Vector2(32) };
             AddStep("register widget", () =>
             {
-                service = new ToolbarWidgetService(toolbar, "shutdown");
+                service = new ToolbarWidgetService(toolbar, "shutdown", new PluginManifest.PluginPermissions { Toolbar = true });
                 service.RegisterWidget(new ToolbarWidgetDefinition("widget", "Widget", ToolbarGroup.Start, _ => widget));
             });
             AddAssert("widget is attached", () => widget.Parent != null);
@@ -171,8 +172,8 @@ namespace osu.Game.Tests.Visual.Menus
             ToolbarWidgetService second = null;
             AddStep("register two scoped widgets", () =>
             {
-                first = new ToolbarWidgetService(toolbar, "first");
-                second = new ToolbarWidgetService(toolbar, "second");
+                first = new ToolbarWidgetService(toolbar, "first", new PluginManifest.PluginPermissions { Toolbar = true });
+                second = new ToolbarWidgetService(toolbar, "second", new PluginManifest.PluginPermissions { Toolbar = true });
                 var definition = new ToolbarWidgetDefinition("status", "Status", ToolbarGroup.End, _ => new Box { Size = new Vector2(32) });
                 first.RegisterWidget(definition);
                 second.RegisterWidget(definition);

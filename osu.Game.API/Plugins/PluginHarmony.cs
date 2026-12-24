@@ -27,6 +27,7 @@ namespace osu.Game.API.Plugins
         private static readonly string[] patch_type_names = { "Prefix", "Postfix", "Transpiler", "Finalizer", "ReversePatch", "ILManipulator" };
 
         private readonly PluginManifest manifest;
+        private readonly PluginManifest.PluginPermissions permissions;
         private readonly PluginLogger logger;
         private readonly OutputLog? output;
         private readonly object sync = new object();
@@ -35,8 +36,14 @@ namespace osu.Game.API.Plugins
         private Harmony? harmony;
 
         public PluginHarmony(PluginManifest manifest, PluginLogger logger, OutputLog? output = null)
+            : this(manifest, logger, output, manifest.Permissions)
+        {
+        }
+
+        internal PluginHarmony(PluginManifest manifest, PluginLogger logger, OutputLog? output, PluginManifest.PluginPermissions permissions)
         {
             this.manifest = manifest;
+            this.permissions = permissions?.Clone() ?? new PluginManifest.PluginPermissions();
             this.logger = logger;
             this.output = output;
         }
@@ -68,7 +75,7 @@ namespace osu.Game.API.Plugins
             if (types.Length == 0)
                 return;
 
-            if (!manifest.Permissions.CanUseHarmony)
+            if (!permissions.CanUseHarmony)
                 throw new PluginHarmonyException($"plugin '{manifest.Id}' declares Harmony patches but does not have the 'harmony' permission");
 
             if (!IsRuntimeSupported)

@@ -31,7 +31,7 @@ namespace osu.Game.Tests.API.Scripting
                 Permissions = new PluginManifest.PluginPermissions { Trusted = true },
             };
 
-            var apiServices = new ApiServices(new OsuGame(), null!, output);
+            var apiServices = new ApiServices(manifest.Permissions, new OsuGame(), null!, output);
             var plugin = new PluginContext(
                 apiServices,
                 new PluginEventService(new OsuEventBus(), manifest),

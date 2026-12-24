@@ -18,10 +18,14 @@ namespace osu.Game.API.Plugins
     {
         private readonly OsuEventBus bus;
         private readonly PluginManifest manifest;
+        private readonly PluginManifest.PluginPermissions permissions;
         private readonly PluginLogger logger;
         private readonly Action<Exception>? onHandlerError;
         private readonly List<IDisposable> subscriptions = new List<IDisposable>();
         private bool disposed;
+
+        /// <summary>Whether this service may subscribe to and publish bus events.</summary>
+        internal bool IsEnabled => permissions.CanUseBus;
 
         public PluginEventService(OsuEventBus bus, PluginManifest manifest)
             : this(bus, manifest, new PluginLogger(manifest.Id))
@@ -32,6 +36,7 @@ namespace osu.Game.API.Plugins
         {
             this.bus = bus;
             this.manifest = manifest;
+            permissions = manifest.Permissions?.Clone() ?? new PluginManifest.PluginPermissions();
             this.logger = logger;
             this.onHandlerError = onHandlerError;
         }
@@ -42,7 +47,7 @@ namespace osu.Game.API.Plugins
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            if (!manifest.Permissions.CanUseBus)
+            if (!permissions.CanUseBus)
                 return new DetachedSubscription();
 
             IDisposable token = bus.Subscribe<TEvent>(@event => invoke(handler, @event));
@@ -55,7 +60,7 @@ namespace osu.Game.API.Plugins
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            if (!manifest.Permissions.CanUseBus)
+            if (!permissions.CanUseBus)
                 return new DetachedSubscription();
 
             IDisposable token = bus.SubscribeAll(@event => invoke(handler, @event));
@@ -69,7 +74,7 @@ namespace osu.Game.API.Plugins
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            if (!manifest.Permissions.CanUseBus)
+            if (!permissions.CanUseBus)
                 return;
 
             bus.Publish(@event);

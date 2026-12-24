@@ -47,6 +47,7 @@ namespace osu.Game.Tests.API.Scripting
             };
 
             var services = new ApiServices(
+                manifest.Permissions,
                 new OsuGame(),
                 null!,
                 output,

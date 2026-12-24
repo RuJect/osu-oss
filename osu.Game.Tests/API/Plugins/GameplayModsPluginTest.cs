@@ -48,7 +48,7 @@ namespace osu.Game.Tests.API.Plugins
         public void SetUp()
         {
             registration = BuiltInPluginRegistry.Create().Single(r => r.Manifest.Id == "gameplay_mods");
-            host = new PluginHost(new OsuEventBus(), _ => new ApiServices(new OsuGame(), null!, new OutputLog()));
+            host = new PluginHost(new OsuEventBus(), manifest => new ApiServices(manifest.Permissions, new OsuGame(), null!, new OutputLog()));
             entry = host.Load(registration.CreateLoadResult()!)!;
         }
 

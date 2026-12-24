@@ -58,7 +58,7 @@ namespace osu.Game.Tests.API.Scripting
         public void TestToolbarButtonKeepsScriptRunningAndUnregistersOnStop()
         {
             using var toolbar = new osu.Game.Overlays.Toolbar.Toolbar();
-            using var widgets = new ToolbarWidgetService(toolbar, PluginManifest.SYSTEM_ID);
+            using var widgets = new ToolbarWidgetService(toolbar, PluginManifest.SYSTEM_ID, new PluginManifest.PluginPermissions { Toolbar = true });
             using var context = createSystemContext(eventBus, new StorageService(new FileStore(fixture.DataRoot)), inputProvider, toolbar: widgets);
             var scriptManager = new ScriptManager(context);
             scriptManager.AttachStorage(new ScriptStorage(fixture.ScriptsRoot));
@@ -646,7 +646,7 @@ namespace osu.Game.Tests.API.Scripting
                 Permissions = new PluginManifest.PluginPermissions { Trusted = true },
             };
 
-            var services = new ApiServices(new OsuGame(), null!, new OutputLog(), storage, null, config, notifications,
+            var services = new ApiServices(manifest.Permissions, new OsuGame(), null!, new OutputLog(), storage, null, config, notifications,
                 input);
 
             return new PluginContext(

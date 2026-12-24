@@ -22,9 +22,10 @@ namespace osu.Game.API.Scripting
         private readonly Func<IReadOnlyList<IScriptApiProvider>> providerFactory;
 
         /// <summary>
-        /// Whether created engines may access arbitrary .NET types via the CLR bridge.
+        /// Whether created engines may access arbitrary .NET types via the CLR bridge. Disabled by default;
+        /// <see cref="PluginScriptHost"/> applies the explicit scripting preference to each host.
         /// </summary>
-        public bool AllowClr { get; set; } = true;
+        public bool AllowClr { get; set; }
 
         public ScriptEngineFactory(PluginContext plugin, ScriptManager manager,
                                    Func<IReadOnlyList<IScriptApiProvider>> providerFactory)
@@ -41,7 +42,7 @@ namespace osu.Game.API.Scripting
                               .EnableModules(new InlineModuleLoader())
                               .CancellationToken(instance.Cancellation.Token);
 
-            if (AllowClr)
+            if (AllowClr && plugin.Permissions.CanUseJs)
             {
                 options.AllowClr(AppDomain.CurrentDomain.GetAssemblies());
                 options.AllowClrWrite();

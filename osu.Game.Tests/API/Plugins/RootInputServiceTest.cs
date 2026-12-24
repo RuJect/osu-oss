@@ -46,7 +46,7 @@ namespace osu.Game.Tests.API.Plugins
             using var root = new OsuUserInputManager();
             using var nested = new PassThroughInputManager();
             var provider = new InputManagerProvider { Value = root };
-            using var service = new RootInputService(provider, new PluginLogger("input-test"));
+            using var service = new RootInputService(provider, new PluginLogger("input-test"), new PluginManifest.PluginPermissions { Input = true });
             var events = new List<RootInputEvent>();
             using var subscription = service.Subscribe(events.Add);
 

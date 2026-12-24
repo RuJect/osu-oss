@@ -61,7 +61,7 @@ namespace osu.Game.Tests.API.Plugins
             var bus = new OsuEventBus();
             var output = new OutputLog();
             var host = new PluginHost(bus,
-                _ => new ApiServices(game, null!, output),
+                manifest => new ApiServices(manifest.Permissions, game, null!, output),
                 manifest => new PluginLogger(manifest.Id),
                 configStorageFactory: _ => storage);
 
@@ -131,7 +131,7 @@ namespace osu.Game.Tests.API.Plugins
             var bus = new OsuEventBus();
             var output = new OutputLog();
             var host = new PluginHost(bus,
-                _ => new ApiServices(game, null!, output),
+                manifest => new ApiServices(manifest.Permissions, game, null!, output),
                 manifest => new PluginLogger(manifest.Id),
                 configStorageFactory: _ => storage);
 

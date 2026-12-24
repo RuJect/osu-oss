@@ -63,17 +63,37 @@ The loader compares only the major version of manifest `apiVersion` with the cur
 
 ### Manifest permissions
 
-Declare the required capabilities in the manifest's `permissions` object.
+Declare the required capabilities in the manifest's `permissions` object. Permission names are case-insensitive in JSON.
 
 | Permission | Capability |
 | --- | --- |
-| `bus` | Subscribe to and publish events through the plugin event service. |
-| `data` | Access the plugin's persistent data directory. |
+| `bus` | Subscribe to and publish events through the plugin event service and the JavaScript event API. |
+| `data` | Access the plugin's persistent data directory through `context.Data`, `Services.Storage`, or `osu.storage`. |
 | `js` | Run the plugin's JavaScript entry point, subject to global scripting settings. |
-| `harmony` | Register Harmony patches. |
-| `trusted` | Grants all of the above. Intended for trusted built-in infrastructure. |
+| `harmony` | Register Harmony patches. Requires a runtime with dynamic code support. |
+| `mods` | Register local gameplay mods through `context.Mods`. |
+| `toolbar` | Register and arrange toolbar widgets through `context.Toolbar` and `osu.ui.toolbarButton`. |
+| `hud` | Register game-wide HUD drawables through `context.Hud` and script overlays through `osu.ui.overlay`. |
+| `resultsActions` | Register results screen actions through `context.ResultsActions`. |
+| `input` | Observe and synthesize root keyboard and mouse input through `context.Input` and the JavaScript input APIs. |
+| `cursorTrails` | Register custom cursor trail effects through `context.CursorTrails`. |
+| `music` | Read and control global music playback through `Services.Music` and `osu.music`. |
+| `config` | Read and write global osu! settings through `Services.Config` and `osu.config`, and create the plugin's own configuration through `context.CreateConfig`. |
+| `notifications` | Post notifications through `Services.Notifications` and `osu.notify`. |
+| `servers` | Access the runtime server registry through `Services.Servers`. |
+| `services` | Access the raw game and host references through `Services.Game` and `Services.Host`, including the advanced JavaScript `internal` object. |
+| `trusted` | Grants every capability. Reserved for built-in infrastructure and ignored in external manifests. |
 
-Permissions default to false. They control host-provided capabilities. C# code still runs with the privileges of the client process.
+Permissions default to false, and each permission grants only its listed capability. `trusted` is assigned by the host from the registration origin: an external `manifest.json` cannot request it, and editing a manifest after activation does not change the capabilities of an existing context or services bundle. Built-in plugins declare only the permissions they use.
+
+Denied capabilities never partially register resources. Depending on the entry point, denial is reported as follows:
+
+- Unavailable services and registrations are exposed as `null` (`Services.Game`, `Services.Host`, `Services.Storage`, `Services.Music`, `Services.Config`, `Services.Notifications`, `Services.Servers`, `context.CursorTrails`, `context.Toolbar`, and `Services.InputManager`) or as `undefined` in JavaScript.
+- Registration and subscription operations return detached handles and do nothing: events, HUD elements, results actions, toolbar widgets, cursor trails, input subscriptions, mods, and the corresponding JavaScript calls.
+- `context.CreateConfig<TSetting>()` throws `InvalidOperationException` without the `config` permission. `PluginHarmony.Apply` throws `PluginHarmonyException` without the `harmony` permission.
+- A plugin without `js` does not start its script or exit script, ignores scripting setting changes, and cannot enable CLR access. `osu.type` and CLR interop also require both the `js` permission and the scripting CLR preference.
+
+Permissions control host-provided API surfaces; they are not a process sandbox. C# plugin code still runs with the privileges of the client process, and scripts with CLR access enabled can use .NET types available to the client.
 
 ## A minimal C# plugin
 
@@ -93,7 +113,7 @@ Build with `dotnet build -c Release`, then copy `hello_world.dll` into the plugi
 
 ## JavaScript plugins
 
-For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](scripting.md), with services and storage scoped to its plugin. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
+For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](scripting.md), with services and storage scoped to its plugin. The script can use capabilities the manifest grants, such as `data`, `hud`, `input`, `music`, `config`, and `notifications`; each ungranted capability is unavailable through its JavaScript API as described above. CLR access additionally requires the global scripting setting and is never enabled without the `js` permission. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
 
 ## Lifecycle and enabled state
 
@@ -112,16 +132,16 @@ For a script-only package, set `permissions.js` to `true` and place the entry sc
 | `context.Manifest`, `context.Logger` | Plugin metadata and per-plugin diagnostic logging. |
 | `context.Events` | Typed event subscriptions and publication, with the `bus` permission. |
 | `context.Scheduler` | Frame callbacks and timers. Timer intervals and elapsed time are measured in milliseconds. |
-| `context.CreateConfig<TSetting>()` | Persistent configuration with one typed enum contract per plugin. |
+| `context.CreateConfig<TSetting>()` | Persistent configuration with one typed enum contract per plugin, requiring the `config` permission. |
 | `context.Data`, `context.Resources` | Persistent data with the `data` permission, and read-only packaged resources. |
-| `context.Input` | Root keyboard and mouse button transitions, including input reset events. |
-| `context.Hud` | Passive, game-wide drawables that pass input through to the underlying interface. |
-| `context.Toolbar` | Toolbar widget registration, positioning, and visibility. |
-| `context.CursorTrails` | Registration of custom cursor trail effects. |
-| `context.ResultsActions` | Scoped actions on score results screens. |
-| `context.Mods` | Registration of local gameplay mods during C# plugin loading. |
+| `context.Input` | Root keyboard and mouse button transitions, including input reset events, with the `input` permission. |
+| `context.Hud` | Passive, game-wide drawables that pass input through to the underlying interface, with the `hud` permission. |
+| `context.Toolbar` | Toolbar widget registration, positioning, and visibility, with the `toolbar` permission. |
+| `context.CursorTrails` | Registration of custom cursor trail effects, with the `cursorTrails` permission. |
+| `context.ResultsActions` | Scoped actions on score results screens, with the `resultsActions` permission. |
+| `context.Mods` | Registration of local gameplay mods during C# plugin loading, with the `mods` permission. |
 | `context.Settings` | A factory for the plugin's settings view in the Plugin Manager. |
-| `context.Services` | Game and host references, music control, notifications, upstream settings, input state, server registry, and output logging. |
+| `context.Services` | Permission-gated game and host references, music control, notifications, upstream settings, input state, server registry, and output logging. |
 
 The [`Services`](../osu.Game.API/Services/) and [`Plugins`](../osu.Game.API/Plugins/) namespaces contain the current implementation and method signatures. JavaScript has its own [scripting API](scripting.md). Access to game internals and Harmony patches is particularly sensitive to upstream changes.
 

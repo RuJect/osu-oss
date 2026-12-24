@@ -79,6 +79,18 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestPermissionSnapshotIsNotAffectedByManifestMutation()
+        {
+            var permissions = new PluginManifest.PluginPermissions();
+            using var harmony = new PluginHarmony(createManifest(permissions), logger);
+
+            permissions.Harmony = true;
+
+            Assert.Throws<PluginHarmonyException>(() => harmony.Apply(new[] { typeof(EchoPostfixPatch) }));
+            ClassicAssert.AreEqual("original", HarmonyTestTarget.Echo("original"));
+        }
+
+        [Test]
         public void TestPatchWithoutWrapSafeIsRejected()
         {
             using var harmony = createHarmony();

@@ -120,8 +120,12 @@ namespace osu.Game.API.Plugins
 
         public sealed class PluginPermissions
         {
-            /// <summary>Grants everything; only meant for built-in (system) plugins.</summary>
-            public bool Trusted { get; set; }
+            /// <summary>
+            /// Grants every capability. Only built-in infrastructure may set this; external manifests are
+            /// never allowed to opt into this flag.
+            /// </summary>
+            [JsonIgnore]
+            public bool Trusted { get; internal set; }
 
             /// <summary>Access to the event bus.</summary>
             public bool Bus { get; set; }
@@ -138,6 +142,42 @@ namespace osu.Game.API.Plugins
             /// </summary>
             public bool Harmony { get; set; }
 
+            /// <summary>Registration of local gameplay mods through <see cref="PluginContext.Mods"/>.</summary>
+            public bool Mods { get; set; }
+
+            /// <summary>Registration of toolbar widgets through <see cref="PluginContext.Toolbar"/>.</summary>
+            public bool Toolbar { get; set; }
+
+            /// <summary>Registration of game-wide HUD drawables and script overlays.</summary>
+            public bool Hud { get; set; }
+
+            /// <summary>Registration of results screen actions through <see cref="PluginContext.ResultsActions"/>.</summary>
+            public bool ResultsActions { get; set; }
+
+            /// <summary>Observation and synthesis of root keyboard and mouse input.</summary>
+            public bool Input { get; set; }
+
+            /// <summary>Registration of custom cursor trail effects.</summary>
+            public bool CursorTrails { get; set; }
+
+            /// <summary>Control of the global music playback.</summary>
+            public bool Music { get; set; }
+
+            /// <summary>Read and write access to the global osu! settings.</summary>
+            public bool Config { get; set; }
+
+            /// <summary>Posting of notifications to the notification overlay.</summary>
+            public bool Notifications { get; set; }
+
+            /// <summary>Access to the runtime server registry.</summary>
+            public bool Servers { get; set; }
+
+            /// <summary>
+            /// Access to the raw game and host references on <see cref="PluginContext.Services"/>. This is a
+            /// privileged capability which also exposes the underlying APIs those references provide.
+            /// </summary>
+            public bool Services { get; set; }
+
             public bool CanUseBus => Trusted || Bus;
 
             public bool CanUseData => Trusted || Data;
@@ -145,6 +185,52 @@ namespace osu.Game.API.Plugins
             public bool CanUseJs => Trusted || Js;
 
             public bool CanUseHarmony => Trusted || Harmony;
+
+            public bool CanUseMods => Trusted || Mods;
+
+            public bool CanUseToolbar => Trusted || Toolbar;
+
+            public bool CanUseHud => Trusted || Hud;
+
+            public bool CanUseResultsActions => Trusted || ResultsActions;
+
+            public bool CanUseInput => Trusted || Input;
+
+            public bool CanUseCursorTrails => Trusted || CursorTrails;
+
+            public bool CanUseMusic => Trusted || Music;
+
+            public bool CanUseConfig => Trusted || Config;
+
+            public bool CanUseNotifications => Trusted || Notifications;
+
+            public bool CanUseServers => Trusted || Servers;
+
+            public bool CanUseServices => Trusted || Services;
+
+            /// <summary>
+            /// Returns a copy of these permissions. Hosts snapshot permissions before invoking plugin code so later
+            /// mutations of the manifest cannot change capability checks.
+            /// </summary>
+            internal PluginPermissions Clone() => new PluginPermissions
+            {
+                Trusted = Trusted,
+                Bus = Bus,
+                Data = Data,
+                Js = Js,
+                Harmony = Harmony,
+                Mods = Mods,
+                Toolbar = Toolbar,
+                Hud = Hud,
+                ResultsActions = ResultsActions,
+                Input = Input,
+                CursorTrails = CursorTrails,
+                Music = Music,
+                Config = Config,
+                Notifications = Notifications,
+                Servers = Servers,
+                Services = Services,
+            };
         }
     }
 }

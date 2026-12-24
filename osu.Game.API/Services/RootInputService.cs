@@ -21,20 +21,28 @@ namespace osu.Game.API.Services
     {
         private readonly InputManagerProvider provider;
         private readonly PluginLogger logger;
+        private readonly PluginManifest.PluginPermissions permissions;
         private OsuUserInputManager? manager;
         private event Action<RootInputEvent>? received;
         private bool disposed;
 
-        internal RootInputService(InputManagerProvider provider, PluginLogger logger)
+        internal RootInputService(InputManagerProvider provider, PluginLogger logger, PluginManifest.PluginPermissions permissions)
         {
             this.provider = provider;
             this.logger = logger;
+            this.permissions = permissions;
         }
 
-        /// <summary>Subscribes on the update thread. The subscription ends with the plugin context.</summary>
+        /// <summary>
+        /// Subscribes on the update thread. The subscription ends with the plugin context.
+        /// Without the "input" permission the returned subscription is detached.
+        /// </summary>
         public IDisposable Subscribe(Action<RootInputEvent> handler)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
+
+            if (!permissions.CanUseInput)
+                return new InvokeOnDisposal(() => { });
 
             bool first = received == null;
             received += handler;

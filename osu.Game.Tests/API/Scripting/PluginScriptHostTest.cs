@@ -148,6 +148,54 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestHostWithoutJsPermissionDoesNotStartOrEnableScripts()
+        {
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.log('denied js');");
+
+            using var context = createContext(createManifest("test", new PluginManifest.PluginPermissions()));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+
+            host.Start();
+            Assert.That(logged("denied js"), Is.False);
+            Assert.That(host.Manager.Runner.Enabled, Is.False);
+            Assert.That(host.Manager.AllowClrAccess, Is.False);
+
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+
+            Assert.That(logged("denied js"), Is.False);
+            Assert.That(host.Manager.Runner.Enabled, Is.False);
+            Assert.That(host.Manager.AllowClrAccess, Is.False);
+            Assert.That(host.Manager.RunFile("test.js")?.State, Is.EqualTo(ScriptExecutionState.Stopped));
+
+            host.Shutdown();
+            Assert.That(logged("denied js"), Is.False);
+        }
+
+        [Test]
+        public void TestClrAccessFollowsSettingsForJsPlugin()
+        {
+            settings.Update(true, false);
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, fixture.CreateScriptStorage(), null, false, "test.js", settings);
+
+            Assert.That(host.Manager.Runner.Enabled, Is.True);
+            Assert.That(host.Manager.AllowClrAccess, Is.False);
+
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+
+            Assert.That(host.Manager.AllowClrAccess, Is.True);
+
+            settings.Update(false, true);
+            host.ApplySettings(settings);
+
+            Assert.That(host.Manager.Runner.Enabled, Is.False);
+            Assert.That(host.Manager.AllowClrAccess, Is.False);
+        }
+
+        [Test]
         public void TestExternalPluginOutputIsScoped()
         {
             var services = new GameServices(new OsuGame(), null!, fixture.Output, fixture.ScriptsRoot, fixture.ScriptsRoot,
@@ -160,17 +208,20 @@ namespace osu.Game.Tests.API.Scripting
             ClassicAssert.AreNotSame(fixture.Output, external.Output);
         }
 
-        private static PluginManifest createManifest(string id, bool trusted) => new PluginManifest
+        private static PluginManifest createManifest(string id, bool trusted)
+            => createManifest(id, new PluginManifest.PluginPermissions { Trusted = trusted });
+
+        private static PluginManifest createManifest(string id, PluginManifest.PluginPermissions permissions) => new PluginManifest
         {
             Id = id,
             Version = "1.0.0",
-            Permissions = new PluginManifest.PluginPermissions { Trusted = trusted },
+            Permissions = permissions,
         };
 
         private PluginContext createContext(PluginManifest manifest)
         {
             var logger = fixture.CreateLogger(manifest.Id);
-            var services = new ApiServices(new OsuGame(), null!, fixture.Output);
+            var services = new ApiServices(manifest.Permissions, new OsuGame(), null!, fixture.Output);
 
             return new PluginContext(services, new PluginEventService(bus, manifest, logger), new SchedulerService(), logger, manifest);
         }

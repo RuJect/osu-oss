@@ -33,7 +33,13 @@ namespace osu.Game.API.Plugins
         }
 
         internal PluginRegistration Register(PluginManifest manifest)
-            => new PluginRegistration(manifest, PluginOrigin.External, () => LoadFromManifest(manifest).FirstOrDefault());
+        {
+            manifest.Permissions ??= new PluginManifest.PluginPermissions();
+
+            // Trust is granted by registration origin, never by an external manifest document.
+            manifest.Permissions.Trusted = false;
+            return new PluginRegistration(manifest, PluginOrigin.External, () => LoadFromManifest(manifest).FirstOrDefault());
+        }
 
         /// <summary>Loads every plugin from the given repository.</summary>
         public IEnumerable<PluginLoadResult> LoadFrom(PluginRepository repository)

@@ -216,7 +216,7 @@ namespace osu.Game.API.Plugins
             if (!global && string.IsNullOrEmpty(jsEntryPoint))
                 return null;
 
-            if (!manifest.Permissions.CanUseJs)
+            if (!context.Permissions.CanUseJs)
             {
                 context.Logger.Warn("javascript entry ignored: missing js permission");
                 return null;

@@ -27,6 +27,10 @@ namespace osu.Game.API.Plugins
                 return null;
 
             manifest.DirectoryPath = directoryPath;
+            manifest.Permissions ??= new PluginManifest.PluginPermissions();
+
+            // Trust is granted by registration origin, never by an external manifest document.
+            manifest.Permissions.Trusted = false;
             return manifest;
         }
     }

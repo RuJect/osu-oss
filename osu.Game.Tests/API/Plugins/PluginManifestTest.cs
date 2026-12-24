@@ -41,10 +41,129 @@ namespace osu.Game.Tests.API.Plugins
         {
             var permissions = new PluginManifest.PluginPermissions();
 
-            ClassicAssert.IsFalse(permissions.CanUseBus);
-            ClassicAssert.IsFalse(permissions.CanUseData);
-            ClassicAssert.IsFalse(permissions.CanUseJs);
-            ClassicAssert.IsFalse(permissions.CanUseHarmony);
+            assertDenied(permissions);
+        }
+
+        [Test]
+        public void TestTrustedGrantsEverything()
+        {
+            var permissions = new PluginManifest.PluginPermissions { Trusted = true };
+
+            ClassicAssert.IsTrue(permissions.CanUseBus);
+            ClassicAssert.IsTrue(permissions.CanUseData);
+            ClassicAssert.IsTrue(permissions.CanUseJs);
+            ClassicAssert.IsTrue(permissions.CanUseHarmony);
+            ClassicAssert.IsTrue(permissions.CanUseMods);
+            ClassicAssert.IsTrue(permissions.CanUseToolbar);
+            ClassicAssert.IsTrue(permissions.CanUseHud);
+            ClassicAssert.IsTrue(permissions.CanUseResultsActions);
+            ClassicAssert.IsTrue(permissions.CanUseInput);
+            ClassicAssert.IsTrue(permissions.CanUseCursorTrails);
+            ClassicAssert.IsTrue(permissions.CanUseMusic);
+            ClassicAssert.IsTrue(permissions.CanUseConfig);
+            ClassicAssert.IsTrue(permissions.CanUseNotifications);
+            ClassicAssert.IsTrue(permissions.CanUseServers);
+            ClassicAssert.IsTrue(permissions.CanUseServices);
+        }
+
+        [Test]
+        public void TestEachExplicitPermissionGrantsOnlyItsCapability()
+        {
+            var permissions = new PluginManifest.PluginPermissions { Bus = true };
+            ClassicAssert.IsTrue(permissions.CanUseBus);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Bus));
+
+            permissions = new PluginManifest.PluginPermissions { Data = true };
+            ClassicAssert.IsTrue(permissions.CanUseData);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Data));
+
+            permissions = new PluginManifest.PluginPermissions { Js = true };
+            ClassicAssert.IsTrue(permissions.CanUseJs);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Js));
+
+            permissions = new PluginManifest.PluginPermissions { Harmony = true };
+            ClassicAssert.IsTrue(permissions.CanUseHarmony);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Harmony));
+
+            permissions = new PluginManifest.PluginPermissions { Mods = true };
+            ClassicAssert.IsTrue(permissions.CanUseMods);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Mods));
+
+            permissions = new PluginManifest.PluginPermissions { Toolbar = true };
+            ClassicAssert.IsTrue(permissions.CanUseToolbar);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Toolbar));
+
+            permissions = new PluginManifest.PluginPermissions { Hud = true };
+            ClassicAssert.IsTrue(permissions.CanUseHud);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Hud));
+
+            permissions = new PluginManifest.PluginPermissions { ResultsActions = true };
+            ClassicAssert.IsTrue(permissions.CanUseResultsActions);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.ResultsActions));
+
+            permissions = new PluginManifest.PluginPermissions { Input = true };
+            ClassicAssert.IsTrue(permissions.CanUseInput);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Input));
+
+            permissions = new PluginManifest.PluginPermissions { CursorTrails = true };
+            ClassicAssert.IsTrue(permissions.CanUseCursorTrails);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.CursorTrails));
+
+            permissions = new PluginManifest.PluginPermissions { Music = true };
+            ClassicAssert.IsTrue(permissions.CanUseMusic);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Music));
+
+            permissions = new PluginManifest.PluginPermissions { Config = true };
+            ClassicAssert.IsTrue(permissions.CanUseConfig);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Config));
+
+            permissions = new PluginManifest.PluginPermissions { Notifications = true };
+            ClassicAssert.IsTrue(permissions.CanUseNotifications);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Notifications));
+
+            permissions = new PluginManifest.PluginPermissions { Servers = true };
+            ClassicAssert.IsTrue(permissions.CanUseServers);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Servers));
+
+            permissions = new PluginManifest.PluginPermissions { Services = true };
+            ClassicAssert.IsTrue(permissions.CanUseServices);
+            assertDenied(permissions, nameof(PluginManifest.PluginPermissions.Services));
+        }
+
+        private static void assertDenied(PluginManifest.PluginPermissions permissions, params string[] granted)
+        {
+            var grantedSet = new System.Collections.Generic.HashSet<string>(granted);
+
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Bus)))
+                ClassicAssert.IsFalse(permissions.CanUseBus);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Data)))
+                ClassicAssert.IsFalse(permissions.CanUseData);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Js)))
+                ClassicAssert.IsFalse(permissions.CanUseJs);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Harmony)))
+                ClassicAssert.IsFalse(permissions.CanUseHarmony);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Mods)))
+                ClassicAssert.IsFalse(permissions.CanUseMods);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Toolbar)))
+                ClassicAssert.IsFalse(permissions.CanUseToolbar);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Hud)))
+                ClassicAssert.IsFalse(permissions.CanUseHud);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.ResultsActions)))
+                ClassicAssert.IsFalse(permissions.CanUseResultsActions);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Input)))
+                ClassicAssert.IsFalse(permissions.CanUseInput);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.CursorTrails)))
+                ClassicAssert.IsFalse(permissions.CanUseCursorTrails);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Music)))
+                ClassicAssert.IsFalse(permissions.CanUseMusic);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Config)))
+                ClassicAssert.IsFalse(permissions.CanUseConfig);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Notifications)))
+                ClassicAssert.IsFalse(permissions.CanUseNotifications);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Servers)))
+                ClassicAssert.IsFalse(permissions.CanUseServers);
+            if (!grantedSet.Contains(nameof(PluginManifest.PluginPermissions.Services)))
+                ClassicAssert.IsFalse(permissions.CanUseServices);
         }
 
         [Test]
@@ -85,17 +204,6 @@ namespace osu.Game.Tests.API.Plugins
             ClassicAssert.IsFalse(permissions.CanUseBus);
             ClassicAssert.IsFalse(permissions.CanUseData);
             ClassicAssert.IsFalse(permissions.CanUseJs);
-            ClassicAssert.IsTrue(permissions.CanUseHarmony);
-        }
-
-        [Test]
-        public void TestTrustedGrantsEverything()
-        {
-            var permissions = new PluginManifest.PluginPermissions { Trusted = true };
-
-            ClassicAssert.IsTrue(permissions.CanUseBus);
-            ClassicAssert.IsTrue(permissions.CanUseData);
-            ClassicAssert.IsTrue(permissions.CanUseJs);
             ClassicAssert.IsTrue(permissions.CanUseHarmony);
         }
 

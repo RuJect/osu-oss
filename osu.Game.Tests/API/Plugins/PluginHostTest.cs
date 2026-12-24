@@ -53,7 +53,7 @@ namespace osu.Game.Tests.API.Plugins
             var game = new OsuGame();
             resultsActions = game.ResultsActions;
             cursorTrails = new CursorTrailEffectRegistry();
-            host = new PluginHost(bus, _ => new ApiServices(game, null!, output, cursorTrails: new CursorTrailService(cursorTrails)),
+            host = new PluginHost(bus, manifest => new ApiServices(manifest.Permissions, game, null!, output, cursorTrails: new CursorTrailService(cursorTrails)),
                 manifest => fixture.CreateLogger(manifest.Id));
         }
 
@@ -412,7 +412,7 @@ namespace osu.Game.Tests.API.Plugins
             var failures = new List<PluginLoadFailedEvent>();
             using var subscription = bus.Subscribe<PluginLoadFailedEvent>(failures.Add);
 
-            LoadedPlugin entry = load(plugin, new PluginManifest.PluginPermissions { Bus = true });
+            LoadedPlugin entry = load(plugin, new PluginManifest.PluginPermissions { Bus = true, CursorTrails = true, ResultsActions = true });
 
             if (failDuringTick)
                 host.Tick(0);
@@ -483,7 +483,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TestToolbarDisposalRemovesAllWidgetsWhenLayoutCallbackThrows()
         {
             using var toolbar = new Toolbar();
-            using var widgets = new ToolbarWidgetService(toolbar, "test");
+            using var widgets = new ToolbarWidgetService(toolbar, "test", new PluginManifest.PluginPermissions { Toolbar = true });
             widgets.RegisterWidget(new ToolbarWidgetDefinition("first", "First", ToolbarGroup.Start, _ => new Box()));
             widgets.RegisterWidget(new ToolbarWidgetDefinition("second", "Second", ToolbarGroup.Start, _ => new Box()));
 
@@ -524,7 +524,7 @@ namespace osu.Game.Tests.API.Plugins
             var settings = new ScriptingSettings();
             settings.Update(scriptingEnabled, false);
             var game = new OsuGame();
-            host = new PluginHost(bus, _ => new ApiServices(game, null!, output),
+            host = new PluginHost(bus, manifest => new ApiServices(manifest.Permissions, game, null!, output),
                 manifest => fixture.CreateLogger(manifest.Id),
                 (_, _, context) => new PluginScriptHost(context, storage, null, false, "test.js", settings));
             var plugin = new RecordingPlugin
@@ -532,7 +532,7 @@ namespace osu.Game.Tests.API.Plugins
                 OnLoad = context => context.Scheduler.AddUpdateHandler(() => throw new InvalidOperationException("tick boom")),
             };
 
-            LoadedPlugin entry = load(plugin);
+            LoadedPlugin entry = load(plugin, new PluginManifest.PluginPermissions { Js = true });
             PluginScriptHost scripts = entry.Scripts!;
 
             if (scriptingEnabled)
@@ -823,7 +823,7 @@ namespace osu.Game.Tests.API.Plugins
             {
                 Id = id,
                 Version = "1.0.0",
-                Permissions = permissions ?? new PluginManifest.PluginPermissions(),
+                Permissions = permissions ?? new PluginManifest.PluginPermissions { Mods = true, CursorTrails = true },
             };
 
             return host.Load(new PluginLoadResult(manifest, plugin, null))!;

@@ -4,29 +4,38 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using osu.Framework.Allocation;
+using osu.Game.API.Plugins;
 using osu.Game.Overlays.Toolbar;
 
 namespace osu.Game.API.Services
 {
     /// <summary>
     /// Controls toolbar widgets owned by one plugin. All operations run on the game update thread.
+    /// Without the "toolbar" permission registrations are detached and layout operations are no-ops.
     /// </summary>
     public sealed class ToolbarWidgetService : IDisposable
     {
         private readonly Toolbar toolbar;
         private readonly string owner;
+        private readonly PluginManifest.PluginPermissions permissions;
         private readonly Dictionary<string, Registration> registrations = new Dictionary<string, Registration>(StringComparer.Ordinal);
         private bool disposed;
 
-        internal ToolbarWidgetService(Toolbar toolbar, string owner)
+        internal ToolbarWidgetService(Toolbar toolbar, string owner, PluginManifest.PluginPermissions permissions)
         {
             this.toolbar = toolbar;
             this.owner = owner;
+            this.permissions = permissions;
         }
 
         public IDisposable RegisterWidget(ToolbarWidgetDefinition definition)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
+
+            if (!permissions.CanUseToolbar)
+                return new InvokeOnDisposal(() => { });
+
             ArgumentException.ThrowIfNullOrWhiteSpace(definition.Id);
 
             if (registrations.ContainsKey(definition.Id))
@@ -39,10 +48,24 @@ namespace osu.Game.API.Services
         }
 
         public void Move(string id, ToolbarGroup group, int index)
-            => toolbar.WidgetLayout.Move(getRegisteredId(id), group, index);
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
+            if (!permissions.CanUseToolbar)
+                return;
+
+            toolbar.WidgetLayout.Move(getRegisteredId(id), group, index);
+        }
 
         public void SetVisible(string id, bool visible)
-            => toolbar.WidgetLayout.SetVisible(getRegisteredId(id), visible);
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+
+            if (!permissions.CanUseToolbar)
+                return;
+
+            toolbar.WidgetLayout.SetVisible(getRegisteredId(id), visible);
+        }
 
         private string fullId(string id) => $"plugin:{owner}:{id}";
 

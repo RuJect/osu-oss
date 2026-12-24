@@ -28,13 +28,16 @@ namespace osu.Game.API.Scripting.Api.Providers
         [ScriptApi(Target = "ui")]
         public JsValue Overlay(string? title)
         {
-            GameHost? host = Context.Plugin.Services.Host;
-            OsuGame game = Context.Plugin.Services.Game;
+            if (!Context.Plugin.Permissions.CanUseHud)
+                return JsValue.Undefined;
+
+            GameHost? host = Context.Plugin.Services.RawHost;
+            OsuGame? game = Context.Plugin.Services.RawGame;
             Engine engine = Context.Engine;
             ScriptInstance instance = Context.Instance;
             OutputLog output = Context.Plugin.Services.Output;
 
-            if (host == null)
+            if (host == null || game == null)
                 return JsValue.Undefined;
 
             var overlay = new ScriptOverlay(title ?? "Script");

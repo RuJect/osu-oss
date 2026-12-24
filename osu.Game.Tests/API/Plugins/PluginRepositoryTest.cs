@@ -64,6 +64,21 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestExternalManifestCannotRequestTrustedPermission()
+        {
+            writeManifest("spoofed", "{\"Id\":\"spoofed\",\"Version\":\"1.0.0\",\"Permissions\":{\"Trusted\":true,\"Bus\":true}}");
+
+            PluginManifest manifest = repository.EnumeratePlugins().Single();
+
+            ClassicAssert.IsFalse(manifest.Permissions.Trusted);
+            ClassicAssert.IsTrue(manifest.Permissions.CanUseBus);
+            ClassicAssert.IsFalse(manifest.Permissions.CanUseData);
+            ClassicAssert.IsFalse(manifest.Permissions.CanUseJs);
+            ClassicAssert.IsFalse(manifest.Permissions.CanUseHarmony);
+            ClassicAssert.IsFalse(manifest.Permissions.CanUseServices);
+        }
+
+        [Test]
         public void TestInvalidIdIsSkipped()
         {
             writeManifest("Invalid-Id", "{\"Id\":\"Invalid-Id\",\"Version\":\"1.0.0\"}");

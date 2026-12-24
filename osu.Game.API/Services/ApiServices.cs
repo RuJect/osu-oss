@@ -3,6 +3,7 @@
 
 using osu.Framework.Input;
 using osu.Framework.Platform;
+using osu.Game.API.Plugins;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Online.Server;
 
@@ -11,17 +12,34 @@ namespace osu.Game.API.Services
     /// <summary>
     /// Bundle of cross-cutting game services scoped to a single plugin. Holds no scripting (Jint) types so it
     /// can be consumed by either runtime; the scripting subsystem reuses the same instance through
-    /// <c>ScriptServices</c>.
+    /// <c>ScriptServices</c>. Every capability is gated by the plugin's manifest permissions; unavailable
+    /// services are exposed as <c>null</c> or as operations that have no effect.
     /// </summary>
     public class ApiServices
     {
-        internal InputManagerProvider InputProvider { get; }
+        private readonly PluginManifest.PluginPermissions permissions;
+        private readonly OsuGame? rawGame;
+        private readonly GameHost? rawHost;
+        private readonly InputManagerProvider inputProvider;
+        private readonly CursorTrailService? rawCursorTrails;
 
-        public OsuGame Game { get; }
+        internal PluginManifest.PluginPermissions Permissions => permissions;
 
-        public GameHost Host { get; }
+        internal InputManagerProvider InputProvider => inputProvider;
 
-        public string Version => Game.Version;
+        internal OsuGame? RawGame => rawGame;
+
+        internal GameHost? RawHost => rawHost;
+
+        internal CursorTrailService? RawCursorTrails => rawCursorTrails;
+
+        /// <summary>The game, or <c>null</c> without the "services" permission.</summary>
+        public OsuGame? Game => permissions.CanUseServices ? rawGame : null;
+
+        /// <summary>The game host, or <c>null</c> without the "services" permission.</summary>
+        public GameHost? Host => permissions.CanUseServices ? rawHost : null;
+
+        public string Version => rawGame?.Version ?? string.Empty;
 
         public OutputLog Output { get; }
 
@@ -34,43 +52,45 @@ namespace osu.Game.API.Services
         /// <summary>Read-only access to this plugin's resources directory.</summary>
         public ResourceStore? Resources { get; }
 
-        /// <summary>The global music controller.</summary>
+        /// <summary>The global music controller, or <c>null</c> without the "music" permission.</summary>
         public MusicService? Music { get; }
 
-        /// <summary>The global osu! settings config.</summary>
+        /// <summary>The global osu! settings config, or <c>null</c> without the "config" permission.</summary>
         public ConfigService? Config { get; }
 
-        /// <summary>The notification overlay.</summary>
+        /// <summary>The notification overlay, or <c>null</c> without the "notifications" permission.</summary>
         public NotificationService? Notifications { get; }
 
-        /// <summary>The game's root input manager, if it has been resolved.</summary>
-        public InputManager? InputManager => InputProvider.Value;
+        /// <summary>The game's root input manager if resolved, or <c>null</c> without the "input" permission.</summary>
+        public InputManager? InputManager => permissions.CanUseInput ? inputProvider.Value : null;
 
-        /// <summary>The registry of all servers available at runtime. Plugins and scripts can register
-        /// custom servers here; they are never persisted to the user's configuration file. Built-in
-        /// server ids and endpoints cannot be registered or removed.</summary>
+        /// <summary>The registry of all servers available at runtime, or <c>null</c> without the "servers" permission.
+        /// Plugins and scripts can register custom servers here; they are never persisted to the user's configuration
+        /// file. Built-in server ids and endpoints cannot be registered or removed.</summary>
         public IServerRegistry? Servers { get; }
 
-        /// <summary>Plugin-scoped cursor trail effect registration. Exposed publicly through <see cref="Plugins.PluginContext"/> only.</summary>
-        internal CursorTrailService? CursorTrails { get; }
+        /// <summary>Plugin-scoped cursor trail effect registration, or <c>null</c> without the "cursorTrails" permission.</summary>
+        internal CursorTrailService? CursorTrails => permissions.CanUseCursorTrails ? rawCursorTrails : null;
 
-        public ApiServices(OsuGame game, GameHost host, OutputLog output, StorageService? storage = null,
+        public ApiServices(PluginManifest.PluginPermissions permissions, OsuGame? game, GameHost? host, OutputLog output,
+                           StorageService? storage = null,
                            MusicService? music = null, ConfigService? config = null,
                            NotificationService? notifications = null, InputManagerProvider? inputManager = null,
                            IServerRegistry? servers = null,
                            ResourceStore? resources = null, CursorTrailService? cursorTrails = null)
         {
-            Game = game;
-            Host = host;
+            this.permissions = permissions?.Clone() ?? new PluginManifest.PluginPermissions();
+            rawGame = game;
+            rawHost = host;
             Output = output;
-            Storage = storage;
-            Music = music;
-            Config = config;
-            Notifications = notifications;
-            InputProvider = inputManager ?? new InputManagerProvider();
-            Servers = servers;
+            Storage = this.permissions.CanUseData ? storage : null;
+            Music = this.permissions.CanUseMusic ? music : null;
+            Config = this.permissions.CanUseConfig ? config : null;
+            Notifications = this.permissions.CanUseNotifications ? notifications : null;
+            inputProvider = inputManager ?? new InputManagerProvider();
+            Servers = this.permissions.CanUseServers ? servers : null;
             Resources = resources;
-            CursorTrails = cursorTrails;
+            rawCursorTrails = cursorTrails;
         }
 
         /// <summary>
@@ -79,17 +99,18 @@ namespace osu.Game.API.Services
         /// </summary>
         protected ApiServices(ApiServices other)
         {
-            Game = other.Game;
-            Host = other.Host;
+            permissions = other.permissions.Clone();
+            rawGame = other.rawGame;
+            rawHost = other.rawHost;
             Output = other.Output;
             Storage = other.Storage;
             Music = other.Music;
             Config = other.Config;
             Notifications = other.Notifications;
-            InputProvider = other.InputProvider;
+            inputProvider = other.inputProvider;
             Servers = other.Servers;
             Resources = other.Resources;
-            CursorTrails = other.CursorTrails;
+            rawCursorTrails = other.rawCursorTrails;
         }
     }
 }

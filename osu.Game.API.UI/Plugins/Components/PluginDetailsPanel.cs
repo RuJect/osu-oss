@@ -265,6 +265,30 @@ namespace osu.Game.API.UI.Plugins.Components
                 permissions.Add(new PermissionChip("Data", colours.Green1));
             if (manifestPermissions.CanUseJs)
                 permissions.Add(new PermissionChip("JavaScript", colours.Purple1));
+            if (manifestPermissions.CanUseHarmony)
+                permissions.Add(new PermissionChip("Harmony", colours.Pink1));
+            if (manifestPermissions.CanUseMods)
+                permissions.Add(new PermissionChip("Mods", colours.Yellow));
+            if (manifestPermissions.CanUseToolbar)
+                permissions.Add(new PermissionChip("Toolbar", colours.Sky));
+            if (manifestPermissions.CanUseHud)
+                permissions.Add(new PermissionChip("HUD", colours.Lime1));
+            if (manifestPermissions.CanUseResultsActions)
+                permissions.Add(new PermissionChip("Results Actions", colours.SeaFoam));
+            if (manifestPermissions.CanUseInput)
+                permissions.Add(new PermissionChip("Input", colours.Red1));
+            if (manifestPermissions.CanUseCursorTrails)
+                permissions.Add(new PermissionChip("Cursor Trails", colours.Violet));
+            if (manifestPermissions.CanUseMusic)
+                permissions.Add(new PermissionChip("Music", colours.Pink0));
+            if (manifestPermissions.CanUseConfig)
+                permissions.Add(new PermissionChip("Config", colours.Green0));
+            if (manifestPermissions.CanUseNotifications)
+                permissions.Add(new PermissionChip("Notifications", colours.Orange0));
+            if (manifestPermissions.CanUseServers)
+                permissions.Add(new PermissionChip("Servers", colours.Blue0));
+            if (manifestPermissions.CanUseServices)
+                permissions.Add(new PermissionChip("Services", colours.Purple0));
 
             if (permissions.Count == 0)
                 permissions.Add(new PermissionChip("None", colours.Gray9));

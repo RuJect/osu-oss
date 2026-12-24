@@ -265,6 +265,14 @@ namespace osu.Game.API.Plugins
             if (scriptFactory == null)
                 return;
 
+            if (!entry.Context.Permissions.CanUseJs)
+            {
+                if (jsEntryPoint != null)
+                    entry.Logger.Warn("javascript entry ignored: missing js permission");
+
+                return;
+            }
+
             try
             {
                 PluginScriptHost? scripts = scriptFactory(entry.Manifest, jsEntryPoint, entry.Context);
@@ -301,7 +309,7 @@ namespace osu.Game.API.Plugins
             if (patches.Length == 0)
                 return;
 
-            var harmony = new PluginHarmony(entry.Manifest, entry.Logger, entry.Context.Services.Output);
+            var harmony = new PluginHarmony(entry.Manifest, entry.Logger, entry.Context.Services.Output, entry.Context.Permissions);
             entry.Harmony = harmony;
             harmony.Apply(patches);
         }

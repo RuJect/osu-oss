@@ -28,7 +28,7 @@ namespace osu.Game.Tests.API.Plugins
             fixture = new PluginTestFixture();
 
             settings = new PluginSettingsStore(fixture.Storage, fixture.CreateLogger("plugins"));
-            host = new PluginHost(new OsuEventBus(), _ => new ApiServices(new OsuGame(), null!, new OutputLog()),
+            host = new PluginHost(new OsuEventBus(), manifest => new ApiServices(manifest.Permissions, new OsuGame(), null!, new OutputLog()),
                 manifest => new PluginLogger(manifest.Id));
             requestedLoads = new List<PluginManifest>();
 
@@ -253,6 +253,7 @@ namespace osu.Game.Tests.API.Plugins
                 Version = "1.0.0",
                 CanLoadAtRuntime = canLoad,
                 CanUnloadAtRuntime = canUnload,
+                Permissions = new PluginManifest.PluginPermissions { Mods = true },
             };
         }
 

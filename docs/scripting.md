@@ -23,7 +23,30 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 - [Saving data](js_examples/storage.js) and [reading configuration](js_examples/config.js)
 - [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js)
 
-**Allow scripts to use .NET (CLR)** makes .NET types available to scripts. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. For scripts distributed as part of a plugin, see the [plugin package layout](plugins.md).
+**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. New script engines have CLR access disabled unless the running script host applies this preference. For scripts distributed as part of a plugin, see the [plugin package layout](plugins.md).
+
+### Plugin scripts and permissions
+
+Global scripts run in the trusted built-in `system` plugin context. A plugin's own JavaScript entry point is gated by its manifest permissions. Without `js`, the plugin script is not started, applying scripting settings does not start it, and CLR access remains disabled even when the global CLR preference is on.
+
+Within a plugin script, each `osu` API is gated by the matching plugin permission. Without the permission, unavailable services return `undefined` or empty values and mutating calls do nothing, without partially registering UI or listeners:
+
+| Permission | JavaScript surface |
+| --- | --- |
+| `bus` | `osu.on`, `osu.once`, `osu.off`, `osu.emit`, and game event subscriptions. |
+| `data` | `osu.storage` and `osu.kv`. |
+| `hud` | `osu.ui.overlay` and script HUD overlays. |
+| `toolbar` | `osu.ui.toolbarButton`. |
+| `input` | `osu.keyboard` and `osu.cursor` (cursor position is `undefined`; input actions are no-ops). |
+| `music` | `osu.music`. |
+| `config` | `osu.config` and `osu.pluginConfig`. |
+| `notifications` | `osu.notify`. |
+| `services` | The advanced `internal.game` and `internal.host` references. |
+| `js` | Running the plugin's script and enabling CLR access. |
+
+The plugin's packaged resources through `osu.res` remain read-only and available to the plugin's own script. Script host APIs, `osu.log`, scheduling, and timers are not gated beyond the plugin activation itself. Permission checks use a snapshot taken when the plugin context is created, so editing the manifest later does not grant access to an active plugin.
+
+Permission gating is not a process sandbox. Scripts run in the client process, and enabling CLR access exposes the same .NET runtime privileges as the client. Enable CLR access only for scripts you trust.
 
 ### Toolbar buttons
 

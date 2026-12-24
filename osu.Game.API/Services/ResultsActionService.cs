@@ -15,19 +15,25 @@ namespace osu.Game.API.Services
         private readonly ResultsActionRegistry registry;
         private readonly string owner;
         private readonly PluginLogger logger;
+        private readonly PluginManifest.PluginPermissions permissions;
         private readonly Dictionary<string, Registration> registrations = new Dictionary<string, Registration>(StringComparer.Ordinal);
         private bool disposed;
 
-        internal ResultsActionService(ResultsActionRegistry registry, string owner, PluginLogger logger)
+        internal ResultsActionService(ResultsActionRegistry registry, string owner, PluginLogger logger, PluginManifest.PluginPermissions permissions)
         {
             this.registry = registry;
             this.owner = owner;
             this.logger = logger;
+            this.permissions = permissions;
         }
 
         public IDisposable Register(ResultsActionDefinition definition)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
+
+            if (!permissions.CanUseResultsActions)
+                return new DetachedRegistration();
+
             ArgumentException.ThrowIfNullOrWhiteSpace(definition.Id);
             if (registrations.ContainsKey(definition.Id))
                 throw new ArgumentException("An action with this ID is already registered.", nameof(definition));
@@ -93,6 +99,13 @@ namespace osu.Game.API.Services
                 {
                     logger.Error($"Failed to remove results action: {e}");
                 }
+            }
+        }
+
+        private sealed class DetachedRegistration : IDisposable
+        {
+            public void Dispose()
+            {
             }
         }
 

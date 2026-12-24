@@ -39,7 +39,7 @@ namespace osu.Game.API.Services
         /// </summary>
         public static InputService? FromServices(ApiServices services)
         {
-            if (services.Host != null && !services.Host.UpdateThread.IsCurrent)
+            if (services.RawHost != null && !services.RawHost.UpdateThread.IsCurrent)
                 return null;
 
             InputManager? inputManager = services.InputManager;

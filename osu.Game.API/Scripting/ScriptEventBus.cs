@@ -58,6 +58,9 @@ namespace osu.Game.API.Scripting
 
         private void subscribe(ScriptInstance instance, string eventName, JsValue handler, bool once)
         {
+            if (!eventService.IsEnabled)
+                return;
+
             if (mappings.TryGetValue(eventName, out EventMapping? mapping))
                 track(instance, handler, eventService.SubscribeAll(e => dispatch(instance, handler, e.GetType() == mapping.Type ? mapping.Project(e) : null, once)));
             else
