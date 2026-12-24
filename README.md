@@ -23,7 +23,7 @@ On first launch, the client downloads the matching authentication files. Restart
 | 2 | macOS (x64, arm64) | Secondary support |
 | 3 | Android (arm64) | Experimental support |
 
-All other platforms and architectures, including iOS, are planned or currently unsupported. Android builds are available as experimental debug APKs with limited functionality. See the [build guide](docs/building.md) for details.
+All other platforms and architectures, including iOS, are planned or currently unsupported. Android builds are available as experimental debug APKs with limited functionality. See the [build guide](docs/dev/building.md) for details.
 
 ## Features
 
@@ -47,4 +47,4 @@ The [RuJect Forgejo repository](https://git.ruject.fun/RuJect/osu-oss) is the ma
 
 ## Licence
 
-Based on [ppy/osu](https://github.com/ppy/osu) and distributed under the [MIT licence](LICENCE). osu! and ppy branding, game resources, and downloaded authentication files are subject to their respective terms.
+Based on [ppy/osu](https://github.com/ppy/osu) and distributed under the [MIT license](LICENCE). osu! and ppy branding, game resources, and downloaded authentication files are subject to their respective terms.

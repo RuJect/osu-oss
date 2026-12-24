@@ -1,10 +1,10 @@
 # Harmony patches
 
-C# plugins can alter existing game behaviour by registering [Harmony](https://github.com/pardeike/Harmony) patch classes. The host owns the Harmony instance for each plugin and applies or removes patches with the plugin lifecycle.
+C# plugins can alter existing game behavior by registering [Harmony](https://github.com/pardeike/Harmony) patch classes. The host owns the Harmony instance for each plugin and applies or removes patches with the plugin lifecycle.
 
 Harmony support is provided by [HarmonyX](https://github.com/BepInEx/HarmonyX). It requires a runtime with dynamic code support (desktop and Android; not iOS/AOT).
 
-See [Plugins](plugins.md) for installation and the base package layout.
+See [Plugins](../plugins.md) for installation and [Plugin development](plugins.md) for the base package layout.
 
 ## Manifest
 
@@ -92,7 +92,7 @@ Reference the host copies instead. The loader rejects plugins which bundle them,
 - Async and iterator methods are patched through their generated `MoveNext` method.
 - Patch targets are coupled to upstream implementation details. A renamed or removed method makes the plugin fail to load, which is visible as `Error` in the plugin manager and in `plugin.log`.
 - Patches run on the game thread in the middle of the patched method. Keep them cheap and do not patch per-frame methods unless necessary.
-- Static plugin state survives assembly reload because the assembly stays loaded. Initialise reusable state in the patch's `Prepare` method rather than in a static constructor.
-- A patch can only modify behaviour at the points it targets. New username displays added upstream will not be covered automatically.
+- Static plugin state survives assembly reload because the assembly stays loaded. Initialize reusable state in the patch's `Prepare` method rather than in a static constructor.
+- A patch can only modify behavior at the points it targets. New username displays added upstream will not be covered automatically.
 
-For customising usernames across the whole game, prefer a first-class username style hook in the game rather than patching dozens of call sites. Harmony is the escape hatch for unusual cases.
+For customizing usernames across the whole game, prefer a first-class username style hook in the game rather than patching dozens of call sites. Harmony is the escape hatch for unusual cases.

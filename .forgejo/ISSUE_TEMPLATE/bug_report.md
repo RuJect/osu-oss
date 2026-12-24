@@ -10,7 +10,7 @@ title: "[Bug]: "
 
 ## Priority
 
-<!-- P0, P1, or P2. See docs/maintenance.md for definitions. -->
+<!-- P0, P1, or P2. See docs/dev/maintenance.md for definitions. -->
 
 ## Risk
 

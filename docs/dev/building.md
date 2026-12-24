@@ -1,6 +1,6 @@
 # Building osu!oss
 
-Install the .NET SDK specified in [global.json](../global.json), Git, and the desktop runtime dependencies for osu!lazer, including SDL3, graphics, and audio support. Use a C compiler appropriate for your platform.
+Install the .NET SDK specified in [global.json](../../global.json), Git, and the desktop runtime dependencies for osu!lazer, including SDL3, graphics, and audio support. Use a C compiler appropriate for your platform.
 
 - On **Linux**, install GCC or Clang and the libseccomp runtime and development headers. On Debian or Ubuntu, install `build-essential` and `libseccomp-dev`.
 - On **Windows**, open a Developer PowerShell with MSVC available. For MinGW-w64, pass `-p:AuthRedirectShimWindowsToolchain=mingw` to the build command.
@@ -19,7 +19,7 @@ For local development, use `-c Debug`. On Linux with Nix, `nix develop` provides
 
 On first launch, wait for the authentication files to finish downloading, then restart the client. Project-specific configuration, themes, scripts, and cached authentication files live in the `osu-oss` folder inside the osu! data directory.
 
-See the [deployment tool documentation](../tools/osu-deploy/README.md) for packaging.
+See the [deployment tool documentation](../../tools/osu-deploy/README.md) for packaging.
 
 ## Local checks
 
@@ -52,4 +52,4 @@ The debug-signed APK is under `osu.Android/bin/Debug/`. CI makes it available as
 
 The APK is for manual installation. A debug signing key can differ between builds, so Android may require uninstalling an existing build before installing a newer APK. Back up any local data before uninstalling.
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for where to send changes.
+See [CONTRIBUTING.md](../../CONTRIBUTING.md) for where to send changes.

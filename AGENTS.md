@@ -8,7 +8,7 @@
 
 ## Plugin architecture
 
-- Follow the [built-in plugin guidelines](docs/builtin_plugins.md). Prefer built-in plugins for cohesive, specialised subsystems with an independent lifecycle.
+- Follow the [built-in plugin guidelines](docs/dev/builtin_plugins.md). Prefer built-in plugins for cohesive, specialized subsystems with an independent lifecycle.
 - Keep small features and shared APIs in the core. Introduce general-purpose plugin extension points where they have a clear use beyond a single feature.
 - Use plugin-scoped configuration for plugin-owned settings, and keep the feature implementation inside its plugin.
 - The plugin API is experimental. Evaluate compatibility against the client version being developed.

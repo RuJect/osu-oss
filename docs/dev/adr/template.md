@@ -2,7 +2,6 @@
 
 - Status: Proposed
 - Date: YYYY-MM-DD
-- Related tasks/issues: TASK-XX-YY / #...
 
 ## Context
 

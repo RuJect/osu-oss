@@ -6,7 +6,7 @@ Log in from the usual account overlay. Each server keeps its own account, so swi
 
 ## Choosing a server
 
-Open **Settings → Special → Server** and pick a server from **Active server**. The setting is stored in `osu-oss/config.ini` as `SelectedServerId`.
+Open **Settings → Online → Server** and pick a server from **Active server**. The setting is stored in `osu-oss/config.ini` as `SelectedServerId`.
 
 Changing the server takes effect immediately for API requests **only when the target server does not require Integrity Mode**. Switching between ordinary servers is free. Selecting a server that requires Integrity Mode is persisted for the next launch, but the active connection stays on the current server until the game is restarted with Integrity Mode enabled. Online clients (spectator, multiplayer, metadata) and proprietary auth are fixed when the process starts, so the setting also shows a restart note while the selected server differs from the one used at launch.
 
@@ -21,11 +21,11 @@ Changing the server takes effect immediately for API requests **only when the ta
 
 The proprietary signing module is only loaded when the selected server advertises that it requires official auth. Servers that only use OAuth never load it, so a custom or self-hosted server works without the official auth machinery.
 
-The startup decision is recorded in `osu-oss/config.ini`. If the selection cannot be read, the game falls back to loading the signing module (the historical behaviour).
+The startup decision is recorded in `osu-oss/config.ini`. If the selection cannot be read, the game falls back to loading the signing module (the historical behavior).
 
 ## Integrity Mode
 
-The built-in official **g0v0** profile always starts the client in Integrity Mode. Self-hosted profiles can request it with `requiresIntegrityMode: true`, and users can enable it manually under **Settings → Special → Online → Integrity Mode**.
+The built-in official **g0v0** profile always starts the client in Integrity Mode. Self-hosted profiles can request it with `requiresIntegrityMode: true`, and users can enable it manually under **Settings → Online → Integrity Mode**.
 
 Integrity Mode prevents the plugin and JavaScript subsystems from being loaded at all for the whole session. The decision is made at startup, so changing the server or the toggle requires a restart. A server that requires Integrity Mode can never be activated by a live switch, even if the current session already started in Integrity Mode. It only removes the plugin and scripting surface from the client; it is not an anti-cheat and does not make a modified client trustworthy. See [Integrity Mode](integrity-mode.md) for details.
 

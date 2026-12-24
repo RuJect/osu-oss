@@ -5,7 +5,7 @@ affect project boundaries, shared state ownership, plugin API compatibility,
 configuration/storage formats, migrations, or platform security boundaries.
 
 The maintenance process describes when an ADR is required and how to mark data
-migrations in [docs/maintenance.md](../maintenance.md).
+migrations in the [maintenance process](../maintenance.md).
 
 ## Process
 

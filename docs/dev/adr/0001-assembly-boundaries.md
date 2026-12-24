@@ -60,7 +60,7 @@ Within `osu.Game.API`, contract signatures may reference framework presentation 
 
 ### Consequences for versioning and plugin loading
 
-- `osu.Game.API` remains the single contract assembly referenced by external plugins and the owner of `PluginApi.VERSION`. Its assembly version stays synchronized with `PluginApi.VERSION`. Contract changes bump major, minor, or patch according to `docs/plugins.md`.
+- `osu.Game.API` remains the single contract assembly referenced by external plugins and the owner of `PluginApi.VERSION`. Its assembly version stays synchronized with `PluginApi.VERSION`. Contract changes bump major, minor, or patch according to `docs/dev/plugins.md`.
 - Changes to plugin-visible public types or behavior in `osu.Game`, rulesets, or composition roots are evaluated as contract changes and bump `PluginApi.VERSION` in `osu.Game.API` when they alter the effective contract. Internal changes in those assemblies do not affect the contract version.
 - UI changes in `osu.Game.API.UI` do not bump the contract unless they change plugin/script-visible behavior or require new runtime API surface.
 - Built-in plugins are versioned by their own manifest versions. Extracting them must preserve IDs, storage paths, settings, and registration order so user data survives, and must not force a contract bump solely for the move.

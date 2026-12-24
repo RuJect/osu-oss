@@ -176,7 +176,7 @@ def render_markdown(summary, baseline, report_count):
         total_row += f" {format_delta(totals['line_coverage'], baseline_total.get('line_coverage'))} |"
     lines.append(total_row)
     lines.append("")
-    lines.append("Excluded/known gaps are documented in `docs/coverage.md`.")
+    lines.append("Excluded/known gaps are documented in `docs/dev/coverage.md`.")
     return "\n".join(lines) + "\n"
 
 

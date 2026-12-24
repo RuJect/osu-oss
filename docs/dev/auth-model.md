@@ -11,9 +11,9 @@ The client supports three authentication modes: disabled, Android-style local si
 
 ## Files and lifetime
 
-Official auth files are stored under the client's special storage `auth-blobs` directory. A version marker records the release and each file's expected size and content hash, and is written only after all required files have been published. The cache is ready only while every file matches that manifest. Interrupted, cancelled, or invalid downloads do not produce a ready cache, and a corrupt or incomplete cache is downloaded again when requested.
+Official auth files are stored under the client's special storage `auth-blobs` directory. A version marker records the release and each file's expected size and content hash, and is written only after all required files have been published. The cache is ready only while every file matches that manifest. Interrupted, canceled, or invalid downloads do not produce a ready cache, and a corrupt or incomplete cache is downloaded again when requested.
 
-Temporary archives and extraction directories are private to a single download attempt and are removed when the attempt completes, fails, or is cancelled. Concurrent download requests are serialized and publish a complete set once. A redownload marker records an explicit request to replace the cache when files are still in use.
+Temporary archives and extraction directories are private to a single download attempt and are removed when the attempt completes, fails, or is canceled. Concurrent download requests are serialized and publish a complete set once. A redownload marker records an explicit request to replace the cache when files are still in use.
 
 ## Logging and diagnostics
 

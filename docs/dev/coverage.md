@@ -29,7 +29,7 @@ informational percentage-point delta against the baseline.
 ## Subsystems
 
 Subsystem paths are configured in
-[`.github/scripts/coverage-subsystems.json`](../.github/scripts/coverage-subsystems.json):
+[`.github/scripts/coverage-subsystems.json`](../../.github/scripts/coverage-subsystems.json):
 
 - `osu.Game.API` — runtime API and scripting assembly.
 - `osu.Game.API.UI` — API/scripting UI assembly.

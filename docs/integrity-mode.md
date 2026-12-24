@@ -15,7 +15,7 @@ Other server switches take effect immediately.
 
 ## Configuration
 
-Use **Settings → Special → Online → Integrity Mode** to enable it manually. The toggle is
+Use **Settings → Online → Integrity Mode** to enable it manually. The toggle is
 stored as `IntegrityMode` in `osu-oss/config.ini`.
 
 Self-hosted servers can set `"requiresIntegrityMode": true` in their profile. Built-in server

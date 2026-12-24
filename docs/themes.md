@@ -1,6 +1,6 @@
 # Themes
 
-Open **Settings → Special → Theme** and choose a **UI theme**. The preview updates in settings. Restart the client to apply the selection throughout the interface.
+Open **Settings → Interface → Theme** and choose a **UI theme**. The preview updates in settings. Restart the client to apply the selection throughout the interface.
 
 ## Install or edit a theme
 
@@ -20,4 +20,4 @@ For a first theme, save this as `my-violet.json`. It inherits the Midnight (Viol
 }
 ```
 
-Use a distinct filename for each theme. The [built-in definitions](../osu.Game/Theming/BuiltIn/) show additional colour keys, previews, and overlay settings. If a colour is being remapped to the main hue, check **Aggressive theme tinting**. **Enable glass effects** controls blur and tint behind panels. Both options require a restart for the full interface.
+Use a distinct filename for each theme. The [built-in definitions](../osu.Game/Theming/BuiltIn/) show additional color keys, previews, and overlay settings. If a color is being remapped to the main hue, check **Aggressive theme tinting**. **Enable glass effects** controls blur and tint behind panels. Both options require a restart for the full interface.

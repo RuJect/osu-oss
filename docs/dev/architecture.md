@@ -126,7 +126,7 @@ The target keeps four kinds of code separate without multiplying contracts acros
 
 ## Temporary exceptions and enforcement
 
-Architecture guards in [`osu.Game.Architecture.Tests`](../osu.Game.Architecture.Tests/) enforce these rules against explicit baselines:
+Architecture guards in [`osu.Game.Architecture.Tests`](../../osu.Game.Architecture.Tests/) enforce these rules against explicit baselines:
 
 - `Baselines/project-references.txt` records the existing project graph. New edges fail until reviewed against the rules above.
 - `Baselines/temporary-exceptions.txt` records the `osu.Game.API -> osu.Game.Rulesets.Osu` edge. It is temporarily allowed only because ruleset-specific built-in plugin code still lives in `osu.Game.API`; moving that code to the built-in assembly and shared contracts removes the edge.

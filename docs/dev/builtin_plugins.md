@@ -6,7 +6,7 @@ In this guide, the core includes shared client and host infrastructure across `o
 
 ## Choosing where a feature belongs
 
-Prefer built-in plugins for specialised, cohesive subsystems with an independent lifecycle. Larger self-contained features are particularly good candidates when they can be enabled and disabled using the general plugin API.
+Prefer built-in plugins for specialized, cohesive subsystems with an independent lifecycle. Larger self-contained features are particularly good candidates when they can be enabled and disabled using the general plugin API.
 
 Keep small features in the relevant core subsystem when extracting them would add unnecessary lifecycle, configuration, or integration code. Shared APIs consumed by other parts of the client or by plugins also belong in the core, where they can be versioned alongside osu!oss.
 
@@ -22,7 +22,7 @@ Use the existing plugin surface wherever it fits. Extend it for genuinely reusab
 
 ## Registration
 
-Place the implementation under [`osu.Game.API/BuiltInPlugins/`](../osu.Game.API/BuiltInPlugins/) and use a registration like this in [`BuiltInPluginRegistry.Create()`](../osu.Game.API/BuiltInPlugins/BuiltInPluginRegistry.cs).
+Place the implementation under [`osu.Game.API/BuiltInPlugins/`](../../osu.Game.API/BuiltInPlugins/) and use a registration like this in [`BuiltInPluginRegistry.Create()`](../../osu.Game.API/BuiltInPlugins/BuiltInPluginRegistry.cs).
 
 ```csharp
 Register<ExamplePlugin>(new PluginManifest
@@ -43,6 +43,6 @@ Register<ExamplePlugin>(new PluginManifest
 - Keep feature logic, state, drawables, and settings views inside the plugin. The core provides general-purpose extension points and services.
 - Use `PluginContext.CreateConfig<TSetting>()` for plugin-owned settings, scoped registration APIs for UI and input, and `PluginBase.Unload()` for plugin-owned resource cleanup.
 - Choose an appropriate `EnabledByDefault` value and declare runtime loading and unloading capabilities accurately. A disabled plugin must leave the corresponding stock behavior available.
-- Follow the [platform support tiers](../README.md#platform-support) and [contribution guidelines](../CONTRIBUTING.md). Test the feature, the disabled path, and cleanup when loading fails or the plugin is reloaded.
+- Follow the [platform support tiers](../../README.md#platform-support) and [contribution guidelines](../../CONTRIBUTING.md). Test the feature, the disabled path, and cleanup when loading fails or the plugin is reloaded.
 
-The [Key Overlay implementation](../osu.Game.API/BuiltInPlugins/KeyOverlay/) is a working example.
+The [Key Overlay implementation](../../osu.Game.API/BuiltInPlugins/KeyOverlay/) is a working example.

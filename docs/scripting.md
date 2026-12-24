@@ -1,6 +1,6 @@
 # JavaScript scripting
 
-Open **Settings → Special → Scripting** and turn on **Enable JavaScript scripting**. Press `Ctrl+F4` on desktop or click **Open scripting console**. The console includes an editor, script list, output, and running scripts.
+Open **Settings → Extras → Scripting** and turn on **Enable JavaScript scripting**. Press `Ctrl+F4` on desktop or click **Open scripting console**. The console includes an editor, script list, output, and running scripts.
 
 Create a script in the editor and run it. This line should appear in the console output.
 
@@ -12,7 +12,7 @@ To edit scripts outside the desktop client, use **Open scripts folder**. Save fi
 
 ## Android
 
-JavaScript is off by default. Enable it in **Settings → Special → Scripting**, then tap **Open scripting console**. Use **Keyboard** to show or hide the soft keyboard. Use **Save As** to keep a new script between sessions, and **Run** to execute it.
+JavaScript is off by default. Enable it in **Settings → Extras → Scripting**, then tap **Open scripting console**. Use **Keyboard** to show or hide the soft keyboard. Use **Save As** to keep a new script between sessions, and **Run** to execute it.
 
 If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/files/osu-oss/scripts/` (for example via ADB when your device permits it), then tap **Reload** in the console. Scripting is unavailable in Integrity Mode. Third-party plugins are not loaded by the Android client. Android may kill the process without a normal shutdown, so do not rely on `on_exit.js` to save data.
 
@@ -23,7 +23,7 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 - [Saving data](js_examples/storage.js) and [reading configuration](js_examples/config.js)
 - [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js)
 
-**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. Disabling CLR access stops every running script so that no existing script keeps CLR access; later scripts start without CLR access. New script engines have CLR access disabled unless the running script host applies this preference. Scripting is off by default on Android and enabled by default on desktop; disabling scripting stops running scripts and prevents new ones from starting. When scripting or CLR access is disabled, the console and script-folder controls are disabled. In Integrity Mode the subsystem is not created at all. For scripts distributed as part of a plugin, see the [plugin package layout](plugins.md).
+**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. Disabling CLR access stops every running script so that no existing script keeps CLR access; later scripts start without CLR access. New script engines have CLR access disabled unless the running script host applies this preference. Scripting is off by default on Android and enabled by default on desktop; disabling scripting stops running scripts and prevents new ones from starting. When scripting or CLR access is disabled, the console and script-folder controls are disabled. In Integrity Mode the subsystem is not created at all. For scripts distributed as part of a plugin, see the [plugin package layout](dev/plugins.md#package-layout).
 
 ### Plugin scripts and permissions
 

@@ -9,7 +9,7 @@ Download a build for your operating system from [GitHub Releases](https://github
 | macOS | The `.app` ZIP for Apple Silicon or Intel |
 | Android ARM64 | `osuoss-android-arm64-debug.apk` |
 
-Release assets can vary between builds. If your platform is missing, check an earlier release or [build from source](building.md).
+Release assets can vary between builds. If your platform is missing, check an earlier release or [build from source](dev/building.md).
 
 Run the Windows installer, or extract the macOS archive and open the app. On Linux, mark the AppImage executable before launching it.
 
