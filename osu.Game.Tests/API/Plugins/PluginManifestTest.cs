@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Game.API.Plugins;
@@ -307,6 +308,44 @@ namespace osu.Game.Tests.API.Plugins
 
             ClassicAssert.IsFalse(manifest.TryValidate(out string? error));
             ClassicAssert.IsNotNull(error);
+        }
+
+        [TestCase("not-a-version")]
+        [TestCase("1")]
+        [TestCase("1.0")]
+        public void TestMalformedApiVersionIsInvalid(string apiVersion)
+        {
+            var manifest = new PluginManifest { Id = "test", Version = "1.0.0", ApiVersion = apiVersion };
+
+            ClassicAssert.IsFalse(manifest.TryValidate(out string? error));
+            ClassicAssert.IsTrue(error!.Contains("API version"));
+        }
+
+        [Test]
+        public void TestMalformedManifestJsonIsRejected()
+        {
+            ClassicAssert.Throws<System.Text.Json.JsonException>(() => PluginManifestJson.Deserialize("{ not valid json", "/tmp/plugin"));
+        }
+
+        [Test]
+        public void TestDeeplyNestedManifestJsonIsRejected()
+        {
+            string json = "{\"Id\":\"deep\",\"Version\":\"1.0.0\",\"Name\":" + new string('[', 32) + new string(']', 32) + "}";
+
+            ClassicAssert.Throws<System.Text.Json.JsonException>(() => PluginManifestJson.Deserialize(json, "/tmp/plugin"));
+        }
+
+        [Test]
+        public void TestDeserializeDefaultsPermissionsAndIgnoresHostPaths()
+        {
+            PluginManifest manifest = PluginManifestJson.Deserialize(
+                "{\"Id\":\"test\",\"Version\":\"1.0.0\",\"Permissions\":null,\"DirectoryPath\":\"/tmp/escape\",\"CSharpEntryPoint\":\"/tmp/escape.dll\",\"JavaScriptEntryPoint\":\"/tmp/escape.js\"}", "/tmp/real")!;
+
+            ClassicAssert.AreEqual("/tmp/real", manifest.DirectoryPath);
+            ClassicAssert.IsNull(manifest.CSharpEntryPoint);
+            ClassicAssert.IsNull(manifest.JavaScriptEntryPoint);
+            ClassicAssert.IsNotNull(manifest.Permissions);
+            ClassicAssert.IsFalse(manifest.Permissions.Trusted);
         }
     }
 }

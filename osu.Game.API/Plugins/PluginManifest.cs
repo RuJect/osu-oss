@@ -68,12 +68,15 @@ namespace osu.Game.API.Plugins
         public bool CanUnloadAtRuntime { get; set; }
 
         /// <summary>The resolved path of the C# plugin assembly, or <c>null</c> if none is present.</summary>
+        [JsonIgnore]
         public string? CSharpEntryPoint { get; internal set; }
 
         /// <summary>The resolved path of the JavaScript entry script, or <c>null</c> if none is present.</summary>
+        [JsonIgnore]
         public string? JavaScriptEntryPoint { get; internal set; }
 
-        /// <summary>The absolute path of the plugin directory.</summary>
+        /// <summary>The absolute path of the plugin directory. Set by the host, never by the manifest document.</summary>
+        [JsonIgnore]
         public string DirectoryPath { get; set; } = string.Empty;
 
         public bool IsValidId => !string.IsNullOrEmpty(Id) && id_pattern.IsMatch(Id);

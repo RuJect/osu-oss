@@ -13,6 +13,7 @@ namespace osu.Game.API.Plugins
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
+            MaxDepth = 16,
         };
 
         /// <summary>

@@ -191,6 +191,8 @@ var enabled = config.GetBindable<bool>(MySetting.Enabled);
 
 Check the plugin manager and `osu-oss/plugins/<id>/logs/plugin.log` when available. If the plugin never appears, check the folder layout and manifest, then look in the client's runtime logs for discovery errors. If a DLL fails to load, check the filename, host assembly versions, and third-party dependencies.
 
+A package must keep its files inside its own directory; symbolic links are rejected. Do not bundle `0Harmony.dll`, `osu.Game.dll`, or `osu.Game.API.dll` in `bin`; reference the host copies instead. Malformed JSON, invalid IDs or versions, incompatible API major versions, duplicate IDs (including disabled plugins), and missing entry points are reported and skipped without blocking other packages.
+
 ## Toolbar widgets
 
 Register a widget through `PluginContext.Toolbar` on the game update thread.

@@ -58,7 +58,7 @@ namespace osu.Game.Tests.API.Plugins
         public void TestRegistrationResolvesEntryPointWhenActivated()
         {
             const string id = "script_only";
-            var manifest = new PluginManifest { Id = id, DirectoryPath = createPluginDirectory(id) };
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = createPluginDirectory(id) };
             PluginRegistration registration = loader.Register(manifest);
 
             ClassicAssert.IsNull(manifest.JavaScriptEntryPoint);
@@ -81,7 +81,7 @@ namespace osu.Game.Tests.API.Plugins
             Directory.CreateDirectory(scripts);
             File.WriteAllText(Path.Combine(scripts, $"{id}.js"), "console.log('hi')");
 
-            var manifest = new PluginManifest { Id = id, DirectoryPath = directory };
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
 
             PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
 
@@ -101,7 +101,7 @@ namespace osu.Game.Tests.API.Plugins
             const string id = "missing_dll";
             string directory = createPluginDirectory(id);
 
-            var manifest = new PluginManifest { Id = id, DirectoryPath = directory };
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
 
             PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
 
@@ -120,7 +120,7 @@ namespace osu.Game.Tests.API.Plugins
             string missing = Path.Combine(bin, $"{id}.dll");
             File.WriteAllBytes(missing, Array.Empty<byte>());
 
-            var manifest = new PluginManifest { Id = id, DirectoryPath = directory };
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
 
             PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
 
@@ -142,12 +142,206 @@ namespace osu.Game.Tests.API.Plugins
             File.WriteAllBytes(Path.Combine(bin, $"{id}.dll"), Array.Empty<byte>());
             File.WriteAllBytes(Path.Combine(bin, sharedAssembly), Array.Empty<byte>());
 
-            var manifest = new PluginManifest { Id = id, DirectoryPath = directory };
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
 
             PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
 
             ClassicAssert.IsEmpty(results);
             ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("shared assembly") && o.Text.Contains(sharedAssembly)));
+        }
+
+        [TestCase("")]
+        [TestCase("Invalid-Id")]
+        [TestCase("../escape")]
+        public void TestInvalidIdIsRejectedByLoader(string id)
+        {
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0" };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("invalid plugin id")));
+        }
+
+        [Test]
+        public void TestInvalidVersionIsRejectedByLoader()
+        {
+            const string id = "invalid_version";
+            var manifest = new PluginManifest { Id = id, Version = "not-a-version", DirectoryPath = createPluginDirectory(id) };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("invalid plugin version")));
+        }
+
+        [Test]
+        public void TestMissingExplicitEntryPointIsRejected()
+        {
+            const string id = "missing_explicit";
+            string directory = createPluginDirectory(id);
+            var manifest = new PluginManifest
+            {
+                Id = id,
+                Version = "1.0.0",
+                DirectoryPath = directory,
+                JavaScriptEntryPoint = Path.Combine(directory, "scripts", $"{id}.js"),
+            };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("was not found")));
+        }
+
+        [Test]
+        public void TestEntryPointOutsidePluginDirectoryIsRejected()
+        {
+            const string id = "escaped";
+            string directory = createPluginDirectory(id);
+            string outside = Path.Combine(root, "outside.dll");
+            File.WriteAllBytes(outside, Array.Empty<byte>());
+
+            var manifest = new PluginManifest
+            {
+                Id = id,
+                Version = "1.0.0",
+                DirectoryPath = directory,
+                CSharpEntryPoint = outside,
+            };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("escapes plugin directory")));
+        }
+
+        [Test]
+        public void TestSymlinkedEntryPointIsRejected()
+        {
+            const string id = "linked";
+            string directory = createPluginDirectory(id);
+            string scripts = Path.Combine(directory, "scripts");
+            Directory.CreateDirectory(scripts);
+            string outside = Path.Combine(root, "outside.js");
+            File.WriteAllText(outside, "console.log('outside')");
+
+            try
+            {
+                File.CreateSymbolicLink(Path.Combine(scripts, $"{id}.js"), outside);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                Assert.Ignore("Symbolic links are not available in this environment.");
+            }
+
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("symbolic link")));
+        }
+
+        [Test]
+        public void TestBundledSharedAssemblyIsRejectedWithoutCSharpEntryPoint()
+        {
+            const string id = "script_with_shared";
+            string directory = createPluginDirectory(id);
+            string bin = Path.Combine(directory, "bin");
+            string scripts = Path.Combine(directory, "scripts");
+            Directory.CreateDirectory(bin);
+            Directory.CreateDirectory(scripts);
+            File.WriteAllText(Path.Combine(scripts, $"{id}.js"), "console.log('script')");
+            File.WriteAllBytes(Path.Combine(bin, "osu.Game.dll"), Array.Empty<byte>());
+
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("shared assembly")));
+        }
+
+        [Test]
+        public void TestNestedBundledSharedAssemblyIsRejected()
+        {
+            const string id = "nested_shared";
+            string directory = createPluginDirectory(id);
+            string nested = Path.Combine(directory, "bin", "nested");
+            Directory.CreateDirectory(nested);
+            File.WriteAllBytes(Path.Combine(nested, "0Harmony.dll"), Array.Empty<byte>());
+
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("shared assembly")));
+        }
+
+        [TestCase("OSU.GAME.DLL")]
+        [TestCase("osu.game.api.dll")]
+        public void TestSharedAssemblyMatchIsCaseInsensitive(string sharedAssembly)
+        {
+            const string id = "case_shared";
+            string directory = createPluginDirectory(id);
+            string bin = Path.Combine(directory, "bin");
+            Directory.CreateDirectory(bin);
+            File.WriteAllBytes(Path.Combine(bin, sharedAssembly), Array.Empty<byte>());
+
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("shared assembly")));
+        }
+
+        [Test]
+        public void TestNonSharedDependencyInBinIsAllowed()
+        {
+            const string id = "with_dependency";
+            string directory = createPluginDirectory(id);
+            string bin = Path.Combine(directory, "bin");
+            string scripts = Path.Combine(directory, "scripts");
+            Directory.CreateDirectory(bin);
+            Directory.CreateDirectory(scripts);
+            File.WriteAllBytes(Path.Combine(bin, "Example.Dependency.dll"), Array.Empty<byte>());
+            File.WriteAllText(Path.Combine(scripts, $"{id}.js"), "console.log('hi')");
+
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.AreEqual(1, results.Length);
+            ClassicAssert.IsTrue(results[0].HasJavaScript);
+            ClassicAssert.IsFalse(output.History.Any(o => o.Level == OutputLevel.Error));
+        }
+
+        [Test]
+        public void TestSymlinkedPluginDirectoryIsRejected()
+        {
+            const string id = "linked_dir";
+            string outside = Path.Combine(root, "outside_plugin");
+            Directory.CreateDirectory(outside);
+            string directory = Path.Combine(root, id);
+
+            try
+            {
+                Directory.CreateSymbolicLink(directory, outside);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                Assert.Ignore("Symbolic links are not available in this environment.");
+            }
+
+            var manifest = new PluginManifest { Id = id, Version = "1.0.0", DirectoryPath = directory };
+
+            PluginLoadResult[] results = loader.LoadFromManifest(manifest).ToArray();
+
+            ClassicAssert.IsEmpty(results);
+            ClassicAssert.IsTrue(output.History.Any(o => o.Level == OutputLevel.Error && o.Text.Contains("symbolic link")));
         }
 
         private string createPluginDirectory(string id)

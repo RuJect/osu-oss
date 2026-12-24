@@ -53,7 +53,12 @@ namespace osu.Game.API.Plugins
 
             try
             {
+                if (!manifest.TryValidate(out string? validationError))
+                    throw new InvalidOperationException(validationError);
+
+                validatePackageDirectory(manifest);
                 resolveEntryPoints(manifest);
+                validateEntryPoints(manifest);
                 rejectSharedAssemblies(manifest);
 
                 PluginBase? plugin = null;
@@ -75,6 +80,17 @@ namespace osu.Game.API.Plugins
             }
 
             return results;
+        }
+
+        private static void validatePackageDirectory(PluginManifest manifest)
+        {
+            if (string.IsNullOrEmpty(manifest.DirectoryPath))
+                return;
+
+            string root = Path.GetFullPath(manifest.DirectoryPath);
+
+            if (!PluginPackagePaths.TryValidateDirectory(root, out string? error))
+                throw new InvalidOperationException(error);
         }
 
         private static void resolveEntryPoints(PluginManifest manifest)
@@ -99,22 +115,68 @@ namespace osu.Game.API.Plugins
             }
         }
 
+        private static void validateEntryPoints(PluginManifest manifest)
+        {
+            if (!string.IsNullOrEmpty(manifest.CSharpEntryPoint))
+                manifest.CSharpEntryPoint = validateEntryPoint(manifest, manifest.CSharpEntryPoint, "C#");
+
+            if (!string.IsNullOrEmpty(manifest.JavaScriptEntryPoint))
+                manifest.JavaScriptEntryPoint = validateEntryPoint(manifest, manifest.JavaScriptEntryPoint, "JavaScript");
+        }
+
+        private static string validateEntryPoint(PluginManifest manifest, string entryPoint, string kind)
+        {
+            if (!PluginPackagePaths.TryValidateFilePath(manifest.DirectoryPath, entryPoint, out string fullPath, out string? error))
+                throw new InvalidOperationException($"{kind} entry point rejected: {error}");
+
+            if (!File.Exists(fullPath))
+                throw new InvalidOperationException($"{kind} entry point '{entryPoint}' was not found");
+
+            return fullPath;
+        }
+
         private static void rejectSharedAssemblies(PluginManifest manifest)
         {
-            if (string.IsNullOrEmpty(manifest.CSharpEntryPoint))
+            if (string.IsNullOrEmpty(manifest.DirectoryPath))
                 return;
 
-            string? directory = Path.GetDirectoryName(manifest.CSharpEntryPoint);
+            string root = Path.GetFullPath(manifest.DirectoryPath);
+            string binDirectory = Path.Combine(root, "bin");
 
-            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            if (!Directory.Exists(binDirectory))
                 return;
 
-            foreach (string file in Directory.EnumerateFiles(directory, "*.dll"))
+            if (!PluginPackagePaths.TryValidateFilePath(root, binDirectory, out _, out string? error))
+                throw new InvalidOperationException(error);
+
+            var pending = new Stack<string>();
+            pending.Push(binDirectory);
+
+            while (pending.Count > 0)
             {
-                string name = Path.GetFileName(file);
+                string directory = pending.Pop();
 
-                if (shared_assemblies.Contains(name))
-                    throw new InvalidOperationException($"plugins must not bundle shared assembly '{name}' in bin; reference the host copy instead");
+                foreach (string file in Directory.EnumerateFiles(directory))
+                {
+                    if (!string.Equals(Path.GetExtension(file), ".dll", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (!PluginPackagePaths.TryValidateFilePath(root, file, out _, out string? fileError))
+                        throw new InvalidOperationException(fileError);
+
+                    string name = Path.GetFileName(file);
+
+                    if (shared_assemblies.Contains(name))
+                        throw new InvalidOperationException($"plugins must not bundle shared assembly '{name}' in bin; reference the host copy instead");
+                }
+
+                foreach (string child in Directory.EnumerateDirectories(directory))
+                {
+                    if (!PluginPackagePaths.TryValidateFilePath(root, child, out _, out string? directoryError))
+                        throw new InvalidOperationException(directoryError);
+
+                    pending.Push(child);
+                }
             }
         }
 

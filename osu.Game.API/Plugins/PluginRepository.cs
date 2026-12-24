@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using osu.Framework.Logging;
 using osu.Framework.Platform;
 
@@ -32,15 +33,24 @@ namespace osu.Game.API.Plugins
             var manifests = new List<PluginManifest>();
             var ids = new HashSet<string>(reservedIds ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
 
-            foreach (string dir in storage.GetDirectories(string.Empty))
+            // Directory enumeration order is filesystem-dependent; sort it so duplicate/reserved
+            // conflict resolution is deterministic across machines.
+            foreach (string dir in storage.GetDirectories(string.Empty).OrderBy(d => d, StringComparer.Ordinal))
             {
                 string directoryName = getDirectoryName(dir);
+                string directoryPath = storage.GetFullPath(dir);
                 string manifestPath = Path.Combine(dir, "manifest.json");
 
                 try
                 {
                     if (!storage.Exists(manifestPath))
                         continue;
+
+                    if (!PluginPackagePaths.TryValidateFilePath(directoryPath, storage.GetFullPath(manifestPath), out _, out string? pathError))
+                    {
+                        logError($"{directoryName}: {pathError}");
+                        continue;
+                    }
 
                     string json;
 
@@ -51,7 +61,7 @@ namespace osu.Game.API.Plugins
                     if (string.IsNullOrWhiteSpace(json))
                         continue;
 
-                    var manifest = PluginManifestJson.Deserialize(json, storage.GetFullPath(dir));
+                    var manifest = PluginManifestJson.Deserialize(json, directoryPath);
 
                     if (manifest == null)
                     {
