@@ -13,6 +13,11 @@
 - Use plugin-scoped configuration for plugin-owned settings, and keep the feature implementation inside its plugin.
 - The plugin API is experimental. Evaluate compatibility against the client version being developed.
 
+## Scope and API changes
+
+- Do not implicitly introduce new subsystems, expand the plugin API surface, or change an existing API surface as part of an unrelated feature. These changes require prior agreement and separate review. If a feature depends on them, split the change into its own proposal or pull request and discuss it first.
+- This is not a reason to add workarounds or hacks to feature code. Implement the feature cleanly against existing abstractions; when they do not fit, raise the required subsystem or API change explicitly instead of bending the design around it.
+
 ## Configuration and feature defaults
 
 - Add new core settings to `SpecialConfigManager`. Use plugin-scoped configuration for plugin-owned settings. Use other configuration stores only when a specific technical requirement makes it necessary, and explain the choice in the pull request. Reserve `OsuConfigManager` and the stock configuration for upstream settings.
