@@ -18,4 +18,4 @@ migrations in [docs/maintenance.md](../maintenance.md).
 
 ## Index
 
-No architecture decisions have been recorded yet.
+- [ADR-0001: Assembly boundaries and plugin API composition](0001-assembly-boundaries.md)
