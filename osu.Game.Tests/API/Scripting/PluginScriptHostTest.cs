@@ -196,6 +196,33 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestDisablingClrAccessStopsRunningScript()
+        {
+            settings.Update(true, true);
+
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.log('clr=' + (typeof System !== 'undefined')); osu.every(1000, () => {});");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+
+            host.Start();
+
+            Assert.That(logged("clr=true"), Is.True);
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            settings.Update(true, false);
+            host.ApplySettings(settings);
+
+            Assert.That(host.Manager.AllowClrAccess, Is.False);
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+
+            host.Manager.RunFile("test.js");
+
+            Assert.That(logged("clr=false"), Is.True);
+        }
+
+        [Test]
         public void TestExternalPluginOutputIsScoped()
         {
             var services = new GameServices(new OsuGame(), null!, fixture.Output, fixture.ScriptsRoot, fixture.ScriptsRoot,

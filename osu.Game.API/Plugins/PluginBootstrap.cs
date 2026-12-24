@@ -142,6 +142,14 @@ namespace osu.Game.API.Plugins
 
             initialised = true;
 
+            if (game.IntegrityModeActive)
+            {
+                logger.Add("Plugin subsystem is disabled in Integrity Mode.");
+                IsInitialised = true;
+                Initialised?.Invoke();
+                return;
+            }
+
             try
             {
                 Storage storage = game.Dependencies.Get<Storage>();

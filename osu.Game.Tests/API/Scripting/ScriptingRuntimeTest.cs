@@ -134,6 +134,38 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestClrAccessIsDisabledByDefault()
+        {
+            ClassicAssert.IsFalse(manager.AllowClrAccess);
+
+            run("osu.log('system=' + (typeof System !== 'undefined')); osu.log('type=' + (osu.type('System.String') === undefined));");
+
+            ClassicAssert.IsTrue(logged("system=false"));
+            ClassicAssert.IsTrue(logged("type=true"));
+        }
+
+        [Test]
+        public void TestDisablingClrAccessStopsRunningScriptsAndBlocksNewOnes()
+        {
+            manager.AllowClrAccess = true;
+
+            ScriptInstance instance = run("osu.log('clr=' + (typeof System !== 'undefined')); osu.every(1000, () => {});", "clr");
+
+            ClassicAssert.IsTrue(logged("clr=true"));
+            ClassicAssert.IsTrue(manager.Runner.Running.Contains(instance));
+
+            manager.AllowClrAccess = false;
+
+            ClassicAssert.AreEqual(ScriptExecutionState.Stopped, instance.State);
+            ClassicAssert.IsFalse(manager.Runner.Running.Contains(instance));
+
+            run("osu.log('next=' + (typeof System !== 'undefined')); osu.log('type=' + (osu.type('System.String') === undefined));", "next");
+
+            ClassicAssert.IsTrue(logged("next=false"));
+            ClassicAssert.IsTrue(logged("type=true"));
+        }
+
+        [Test]
         public void TestWriteAndReadJson()
         {
             run("osu.storage.writeJson('data.json', { a: 1, b: 'x' }); let o = osu.storage.readJson('data.json'); osu.log('a=' + o.a + ',b=' + o.b);");

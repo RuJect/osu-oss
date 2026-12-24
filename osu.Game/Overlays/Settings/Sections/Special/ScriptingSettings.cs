@@ -18,15 +18,18 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         protected override LocalisableString Header => @"Scripting";
 
         private OsuGame? game;
+        private Bindable<bool> scriptingEnabled = null!;
+        private Bindable<bool> allowClrAccess = null!;
         private SettingsButtonV2 consoleButton = null!;
+        private SettingsButtonV2 scriptsFolderButton = null!;
 
         [BackgroundDependencyLoader]
         private void load(SpecialConfigManager config, OsuGame? game, Storage storage)
         {
             this.game = game;
 
-            Bindable<bool> scriptingEnabled = config.GetBindable<bool>(SpecialConfigManager.ScriptingEnabledSetting);
-            Bindable<bool> allowClrAccess = config.GetBindable<bool>(SpecialConfigManager.AllowClrAccessSetting);
+            scriptingEnabled = config.GetBindable<bool>(SpecialConfigManager.ScriptingEnabledSetting);
+            allowClrAccess = config.GetBindable<bool>(SpecialConfigManager.AllowClrAccessSetting);
 
             SettingsItemV2 scriptingEnabledItem;
 
@@ -41,7 +44,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Allow scripts to use .NET (CLR)",
-                    HintText = "Lets scripts call arbitrary .NET code. Only enable this if you trust every script.",
+                    HintText = "Lets scripts call arbitrary .NET code. Turning this off stops any running scripts. Only enable this if you trust every script.",
                     Current = allowClrAccess,
                 }),
                 consoleButton = new SettingsButtonV2
@@ -50,7 +53,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     TooltipText = "Open the script editor and output console. Also bound to Ctrl+F4 on desktop.",
                     Action = () => game?.ToggleScriptingConsole?.Invoke(),
                 },
-                new SettingsButtonV2
+                scriptsFolderButton = new SettingsButtonV2
                 {
                     Text = "Open scripts folder",
                     CanBeShown = { Value = RuntimeInfo.IsDesktop },
@@ -66,6 +69,9 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
                 scriptingEnabledItem.Note.Value = new SettingsNote.Data("Scripting is unavailable in Integrity Mode.", SettingsNote.Type.Informational);
             }
+
+            scriptingEnabled.BindValueChanged(_ => updateAvailability());
+            updateAvailability();
         }
 
         protected override void LoadComplete()
@@ -75,10 +81,17 @@ namespace osu.Game.Overlays.Settings.Sections.Special
             if (game == null)
                 return;
 
-            game.OnLoadComplete += _ => updateConsoleAvailability();
-            updateConsoleAvailability();
+            game.OnLoadComplete += _ => updateAvailability();
+            updateAvailability();
         }
 
-        private void updateConsoleAvailability() => consoleButton.Enabled.Value = game?.ToggleScriptingConsole != null;
+        private void updateAvailability()
+        {
+            bool available = scriptingEnabled.Value && game?.IntegrityModeActive != true;
+
+            allowClrAccess.Disabled = !available;
+            consoleButton.Enabled.Value = available && game?.ToggleScriptingConsole != null;
+            scriptsFolderButton.Enabled.Value = available;
+        }
     }
 }

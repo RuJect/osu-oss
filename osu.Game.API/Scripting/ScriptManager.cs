@@ -85,13 +85,23 @@ namespace osu.Game.API.Scripting
         public ScriptInstance? RunFile(string fileName) => Runner.RunFile(fileName);
 
         /// <summary>
-        /// Whether scripts may access arbitrary .NET types via the CLR bridge. Applies to engines created
-        /// after the change; already-running scripts keep their existing policy.
+        /// Whether scripts may access arbitrary .NET types via the CLR bridge. Enabling applies to engines
+        /// created after the change; disabling fails closed by stopping every running script so that no
+        /// existing engine keeps CLR access.
         /// </summary>
         public bool AllowClrAccess
         {
             get => engineFactory.AllowClr;
-            set => engineFactory.AllowClr = value;
+            set
+            {
+                if (engineFactory.AllowClr == value)
+                    return;
+
+                engineFactory.AllowClr = value;
+
+                if (!value)
+                    Runner.StopAll();
+            }
         }
 
         /// <summary>

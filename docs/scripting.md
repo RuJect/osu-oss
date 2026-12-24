@@ -23,7 +23,7 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 - [Saving data](js_examples/storage.js) and [reading configuration](js_examples/config.js)
 - [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js)
 
-**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. New script engines have CLR access disabled unless the running script host applies this preference. For scripts distributed as part of a plugin, see the [plugin package layout](plugins.md).
+**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. Disabling CLR access stops every running script so that no existing script keeps CLR access; later scripts start without CLR access. New script engines have CLR access disabled unless the running script host applies this preference. Scripting is off by default on Android and enabled by default on desktop; disabling scripting stops running scripts and prevents new ones from starting. When scripting or CLR access is disabled, the console and script-folder controls are disabled. In Integrity Mode the subsystem is not created at all. For scripts distributed as part of a plugin, see the [plugin package layout](plugins.md).
 
 ### Plugin scripts and permissions
 
