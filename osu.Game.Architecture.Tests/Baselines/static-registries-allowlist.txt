@@ -1,15 +1,16 @@
-# Allowlisted existing static mutable registries in fork-owned code.
+# Allowlisted existing static collections, caches, registries and events in fork-owned code.
 # Format: <repository-relative source file> :: <member> # TASK-xx-xx <reason>
-# New code must use instance-scoped services instead of adding entries here.
-osu.Game.API/Commands/CommandValueConverter.cs :: object_members # TASK-03-06 static conversion cache; classify during static-state inventory
-osu.Game.API/Plugins/PluginConfigManager.cs :: sections_by_lookup # TASK-02-06 static configuration section lookup table; revisit with plugin registry work
-osu.Game.API/Plugins/PluginHarmony.cs :: handlers # TASK-02-06 instance-scoped Harmony patch handler registry
-osu.Game.API/Plugins/PluginLoader.cs :: shared_assemblies # TASK-03-06 static shared assembly set; classify during static-state inventory
-osu.Game.API/Scripting/ScriptEventBus.cs :: mappings # TASK-03-06 static event mapping table; classify during static-state inventory
-osu.Game/Configuration/SettingSourceAttribute.cs :: property_info_cache # TASK-03-06 upstream static reflection cache; classify during static-state inventory
-osu.Game/Graphics/Fonts/SpecialFontManager.cs :: framework_font_cache # TASK-03-06 classify font cache static state during static-state inventory
-osu.Game/Rulesets/Mods/ModSkinTextureResolver.cs :: skin_texture_name_map # TASK-03-06 static skin texture map; classify during static-state inventory
-osu.Game/Rulesets/Mods/PluginModRegistry.cs :: registrations # TASK-02-06 instance-scoped plugin mod registry and changed event
-osu.Game/Rulesets/Mods/PluginModRegistry.cs :: Changed # TASK-02-06 instance-scoped plugin mod registry and changed event
-osu.Game/Theming/ThemeManager.cs :: available_themes # TASK-07-01 move theme catalog and errors from static manager into a service
-osu.Game/Theming/ThemeManager.cs :: load_errors # TASK-07-01 move theme catalog and errors from static manager into a service
+# New code must use instance-scoped services or immutable constants instead of adding entries here.
+# Documented exceptions are read-only lookup data, framework interop, or caches of immutable metadata.
+osu.Game.API/Commands/CommandValueConverter.cs :: object_members # TASK-03-06 documented exception: thread-safe cache of immutable reflection metadata; no lifecycle state
+osu.Game.API/Plugins/PluginConfigManager.cs :: sections_by_lookup # TASK-03-06 documented exception: private lookup table built once per enum type and never mutated
+osu.Game.API/Plugins/PluginHarmony.cs :: handlers # TASK-02-06 process-wide Harmony patch log registry; migrate to an instance-scoped host service
+osu.Game.API/Plugins/PluginLoader.cs :: shared_assemblies # TASK-03-06 documented exception: private static constant set of forbidden bundled assembly names
+osu.Game.API/Scripting/ScriptEventBus.cs :: mappings # TASK-03-06 documented exception: private static constant event mapping table
+osu.Game/Configuration/SettingSourceAttribute.cs :: property_info_cache # TASK-03-06 documented exception: upstream reflection cache of immutable property metadata
+osu.Game/Graphics/Fonts/SpecialFontManager.cs :: framework_font_cache # TASK-03-06 documented exception: primes upstream framework font cache for BMFont interoperability
+osu.Game/Rulesets/Mods/ModSkinTextureResolver.cs :: skin_texture_name_map # TASK-03-06 documented exception: private static constant mod acronym map
+osu.Game/Rulesets/Mods/PluginModRegistry.cs :: registrations # TASK-02-06 process-wide plugin mod registry; migrate to an instance-scoped host service
+osu.Game/Rulesets/Mods/PluginModRegistry.cs :: Changed # TASK-02-06 process-wide plugin mod changed event; migrate with the registry
+osu.Game/Theming/ThemeManager.cs :: available_themes # TASK-07-01 process-wide theme catalog; migrate into an instance-scoped theme service
+osu.Game/Theming/ThemeManager.cs :: load_errors # TASK-07-01 process-wide theme load errors; migrate with the theme service
