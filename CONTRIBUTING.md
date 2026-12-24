@@ -22,6 +22,14 @@ Prefer built-in plugins for self-contained, specialized subsystems. Keep small f
 
 Introducing new subsystems, expanding the plugin API, or changing an existing API surface requires prior agreement and separate review, as described in [AGENTS.md](AGENTS.md). When proposing such a change, state explicitly why it is needed and what consumes it. For plugin API extensions, also provide concrete examples of when the new capability would be useful, such as a built-in plugin or a realistic external plugin use case.
 
+## Authentication subsystem
+
+Follow the [authentication model](docs/dev/auth-model.md) and keep these restrictions in mind when changing the auth subsystem:
+
+- Adding new authentication methods must be agreed with maintainers beforehand.
+- Updating an existing authentication method's algorithm requires justification and is only allowed if the current algorithm is outdated.
+- Do not use or bundle third-party or unofficial blobs, including proxies and archives that are not official sources. Work only with official sources.
+
 ## Maintenance work
 
 Maintenance, debt, and architecture tasks use the issue and pull request templates in [`.forgejo/`](.forgejo/) (the main tracker) and [`.github/`](.github/) (GitHub mirror). The [maintenance guide](docs/dev/maintenance.md) explains the required Area, Priority, Risk, Tests, Upstream diff impact, and Data migration fields, the Definition of Done, the PR checklist for feature gates/tests/documentation, and when an ADR is needed.
