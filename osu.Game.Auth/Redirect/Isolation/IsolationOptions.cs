@@ -9,8 +9,8 @@ namespace osu.Game.Auth.Redirect.Isolation
     /// Configuration of the auth blob isolation, sourced from the environment.
     /// </summary>
     /// <remarks>
-    /// <c>AUTHISOLATE</c> is <c>enforce</c> (default) or <c>audit</c> (log-only); <c>0</c> disables
-    /// the layer. <c>AUTHISOLATE_NET</c> is <c>deny</c> (default) or <c>allow</c>.
+    /// <c>AUTHISOLATE</c> is <c>enforce</c> (default), <c>audit</c> (log-only) or <c>0</c>
+    /// (disabled). <c>AUTHISOLATE_NET</c> is <c>deny</c> (default) or <c>allow</c>.
     /// <c>AUTHISOLATE_LOG</c> (or the pre-existing <c>AUTHREDIRECT_LOG</c>) selects the supervisor log.
     /// </remarks>
     internal sealed class IsolationOptions
@@ -24,14 +24,17 @@ namespace osu.Game.Auth.Redirect.Isolation
         public string? LogPath { get; private init; }
 
         public static IsolationOptions FromEnvironment()
-        {
-            string mode = (Environment.GetEnvironmentVariable("AUTHISOLATE") ?? string.Empty).Trim();
-            string net = (Environment.GetEnvironmentVariable("AUTHISOLATE_NET") ?? string.Empty).Trim();
+            => FromEnvironment(Environment.GetEnvironmentVariable);
 
-            string? log = Environment.GetEnvironmentVariable("AUTHISOLATE_LOG");
+        internal static IsolationOptions FromEnvironment(Func<string, string?> getEnvironmentVariable)
+        {
+            string mode = (getEnvironmentVariable("AUTHISOLATE") ?? string.Empty).Trim();
+            string net = (getEnvironmentVariable("AUTHISOLATE_NET") ?? string.Empty).Trim();
+
+            string? log = getEnvironmentVariable("AUTHISOLATE_LOG");
 
             if (string.IsNullOrEmpty(log))
-                log = Environment.GetEnvironmentVariable("AUTHREDIRECT_LOG");
+                log = getEnvironmentVariable("AUTHREDIRECT_LOG");
 
             return new IsolationOptions
             {

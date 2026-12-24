@@ -7,12 +7,12 @@ using System.Collections.Generic;
 namespace osu.Game.Auth.Supervisor
 {
     /// <summary>
-    /// The set of proprietary-module mappings published by the game. Overlapping ranges are merged
-    /// so membership tests stay cheap.
+    /// The set of proprietary-module mappings published by the game. Overlapping and adjacent
+    /// ranges are merged so membership tests stay cheap.
     /// </summary>
     internal sealed class RangeTable
     {
-        private const int max_ranges = 512;
+        internal const int max_ranges = 512;
 
         private readonly List<(ulong Base, ulong End)> ranges = new List<(ulong, ulong)>();
 
@@ -21,15 +21,18 @@ namespace osu.Game.Auth.Supervisor
             if (end <= @base)
                 return;
 
-            for (int i = 0; i < ranges.Count; i++)
+            for (int i = 0; i < ranges.Count;)
             {
                 (ulong baseI, ulong endI) = ranges[i];
 
                 if (@base <= endI && end >= baseI)
                 {
-                    ranges[i] = (Math.Min(baseI, @base), Math.Max(endI, end));
-                    return;
+                    @base = Math.Min(baseI, @base);
+                    end = Math.Max(endI, end);
+                    ranges.RemoveAt(i);
                 }
+                else
+                    i++;
             }
 
             if (ranges.Count >= max_ranges)

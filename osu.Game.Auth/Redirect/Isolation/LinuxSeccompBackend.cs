@@ -24,98 +24,142 @@ namespace osu.Game.Auth.Redirect.Isolation
     /// install time, so they are published by polling <c>/proc/self/maps</c> (a small fail-open
     /// window while the mappings are being published).
     /// </remarks>
-    internal sealed class LinuxSeccompBackend : IDisposable
+    internal sealed class LinuxSeccompBackend : IIsolationBackend
     {
         private readonly Logger logger = Logger.GetLogger("auth");
 
         private readonly IsolationOptions options;
-        private readonly IsolationPolicy policy = new IsolationPolicy();
+        private readonly IIsolationNative native;
+        private readonly Func<string> resolveSupervisorPath;
+        private readonly Action<string> log;
+        private readonly Action<CancellationToken>? rangePublisherOverride;
+        private readonly IsolationPolicy policy;
 
         private IntPtr ctx = IntPtr.Zero;
         private int ctrlFd = -1;
-        private Process? supervisor;
+        private ISupervisorProcess? supervisor;
         private CancellationTokenSource? rangeCts;
 
         public LinuxSeccompBackend(IsolationOptions options)
+            : this(options, new DefaultIsolationNative())
+        {
+        }
+
+        internal LinuxSeccompBackend(
+            IsolationOptions options,
+            IIsolationNative native,
+            Func<string>? supervisorPathResolver = null,
+            Action<string>? log = null,
+            Action<CancellationToken>? rangePublisher = null)
         {
             this.options = options;
+            this.native = native;
+            resolveSupervisorPath = supervisorPathResolver ?? resolveSupervisor;
+            this.log = log ?? (message => logger.Add(message));
+            rangePublisherOverride = rangePublisher;
+            policy = new IsolationPolicy(native.ResolveSyscall, IsolationPolicy.GetAuditArch(RuntimeInformation.ProcessArchitecture));
         }
 
         public void Start()
         {
-            if (alreadyFiltered())
+            if (native.IsAlreadyFiltered())
             {
-                logger.Add("Auth blob isolation: process is already under seccomp; skipping install.");
+                log("Auth blob isolation: process is already under seccomp; skipping install.");
                 return;
             }
 
-            string supervisorPath = resolveSupervisor();
+            if (!policy.IsArchitectureSupported)
+            {
+                throw new IsolationException($"Auth blob isolation does not support the {RuntimeInformation.ProcessArchitecture} architecture.");
+            }
+
+            string supervisorPath = resolveSupervisorPath();
 
             if (!File.Exists(supervisorPath))
-            {
-                logger.Add($"Auth blob isolation: supervisor not found at {AuthLog.DescribePath(supervisorPath)}; disabled.");
-                return;
-            }
+                throw new IsolationException($"Auth blob isolation: supervisor not found at {AuthLog.DescribePath(supervisorPath)}.");
 
-            uint api = Seccomp.seccomp_api_get();
+            uint api = native.GetApi();
 
             if (api < Seccomp.API_TSYNC_AND_NOTIFY)
-            {
-                logger.Add($"Auth blob isolation: libseccomp API {api} lacks TSYNC+notify support; disabled.");
-                return;
-            }
+                throw new IsolationException($"Auth blob isolation: libseccomp API {api} lacks TSYNC+notify support.");
 
             policy.Resolve();
 
-            int[] sv = new int[2];
+            if (policy.CloneSyscall == Seccomp.SYSCALL_RESOLVE_ERROR || policy.NotifySyscalls.Length == 0)
+                throw new IsolationException("Auth blob isolation: syscall policy could not be resolved for this platform.");
 
-            if (Libc.socketpair(Libc.AF_UNIX, Libc.SOCK_SEQPACKET, 0, sv) != 0)
-            {
-                logger.Add($"Auth blob isolation: socketpair failed (errno {Marshal.GetLastPInvokeError()}).");
-                return;
-            }
+            if (!native.SocketPair(out int parentFd, out int childFd))
+                throw new IsolationException($"Auth blob isolation: socketpair failed (errno {native.LastError()}).");
 
-            int parentFd = sv[0];
-            int childFd = sv[1];
-
-            // The parent end must not leak into later children; the child end must be inherited by
-            // the supervisor (cleared FD_CLOEXEC).
-            Libc.fcntl(parentFd, Libc.F_SETFD, Libc.FD_CLOEXEC);
-            Libc.fcntl(childFd, Libc.F_SETFD, 0);
+            bool childClosed = false;
 
             try
             {
-                supervisor = spawn(supervisorPath, childFd);
+                ctrlFd = parentFd;
+
+                // The parent end must not leak into later children; the child end must be inherited by
+                // the supervisor (cleared FD_CLOEXEC).
+                if (native.Fcntl(parentFd, Libc.F_SETFD, Libc.FD_CLOEXEC) < 0
+                    || native.Fcntl(childFd, Libc.F_SETFD, 0) < 0)
+                {
+                    throw new IsolationException($"Auth blob isolation: fcntl failed (errno {native.LastError()}).");
+                }
+
+                try
+                {
+                    supervisor = spawn(supervisorPath, childFd);
+                }
+                catch (Exception e) when (e is not IsolationException)
+                {
+                    throw new IsolationException("Auth blob isolation: failed to start supervisor.", e);
+                }
+                finally
+                {
+                    native.Close(childFd);
+                    childClosed = true;
+                }
             }
-            finally
+            catch
             {
-                Libc.close(childFd);
+                if (!childClosed)
+                    native.Close(childFd);
+
+                Dispose();
+                throw;
             }
 
-            ctrlFd = parentFd;
+            int listener;
 
-            int listener = installFilter();
-
-            if (listener < 0)
+            try
+            {
+                listener = installFilter();
+            }
+            catch
             {
                 Dispose();
-                return;
+                throw;
             }
 
-            if (!Libc.SendFileDescriptor(ctrlFd, listener))
+            if (!native.SendFileDescriptor(ctrlFd, listener))
             {
-                logger.Add($"Auth blob isolation: failed to hand listener to supervisor (errno {Marshal.GetLastPInvokeError()}).");
-                Libc.close(listener);
+                int errno = native.LastError();
+                native.Close(listener);
                 Dispose();
-                return;
+                throw new IsolationException($"Auth blob isolation: failed to hand listener to supervisor (errno {errno}).");
             }
 
-            Libc.close(listener);
+            native.Close(listener);
 
-            startRangePublisher();
+            if (rangePublisherOverride != null)
+            {
+                rangeCts = new CancellationTokenSource();
+                rangePublisherOverride(rangeCts.Token);
+            }
+            else
+                startRangePublisher();
         }
 
-        private Process spawn(string path, int childFd)
+        private ISupervisorProcess spawn(string path, int childFd)
         {
             var psi = new ProcessStartInfo(path)
             {
@@ -136,24 +180,21 @@ namespace osu.Game.Auth.Redirect.Isolation
             psi.Environment.Remove("LD_AUDIT");
             psi.Environment.Remove("AUTHISOLATE");
 
-            return Process.Start(psi) ?? throw new InvalidOperationException("Process.Start returned null.");
+            return native.StartProcess(psi) ?? throw new IsolationException("Process.Start returned null.");
         }
 
         private int installFilter()
         {
-            ctx = Seccomp.seccomp_init(Seccomp.ACT_ALLOW);
+            ctx = native.SeccompInit(Seccomp.ACT_ALLOW);
 
             if (ctx == IntPtr.Zero)
-            {
-                logger.Add("Auth blob isolation: seccomp_init failed.");
-                return -1;
-            }
+                throw new IsolationException("Auth blob isolation: seccomp_init failed.");
 
-            if (Seccomp.seccomp_attr_set(ctx, Seccomp.FLTATTR_CTL_NNP, 1) != 0)
-                logger.Add("Auth blob isolation: could not set NNP attribute.");
+            if (native.SeccompAttrSet(ctx, Seccomp.FLTATTR_CTL_NNP, 1) != 0)
+                throw new IsolationException("Auth blob isolation: could not set NNP attribute.");
 
-            if (Seccomp.seccomp_attr_set(ctx, Seccomp.FLTATTR_CTL_TSYNC, 1) != 0)
-                logger.Add("Auth blob isolation: could not set TSYNC attribute.");
+            if (native.SeccompAttrSet(ctx, Seccomp.FLTATTR_CTL_TSYNC, 1) != 0)
+                throw new IsolationException("Auth blob isolation: could not set TSYNC attribute.");
 
             int added = 0;
 
@@ -162,24 +203,23 @@ namespace osu.Game.Auth.Redirect.Isolation
                 if (nr < 0)
                     continue;
 
-                if (Seccomp.seccomp_rule_add(ctx, Seccomp.ACT_NOTIFY, nr, 0) == 0)
-                    added++;
-                else
-                    logger.Add($"Auth blob isolation: could not add rule for syscall {nr}.");
+                if (native.SeccompRuleAdd(ctx, Seccomp.ACT_NOTIFY, nr, 0) != 0)
+                    throw new IsolationException($"Auth blob isolation: could not add rule for syscall {nr}.");
+
+                added++;
             }
 
-            int load = Seccomp.seccomp_load(ctx);
+            int load = native.SeccompLoad(ctx);
 
             if (load != 0)
-            {
-                logger.Add($"Auth blob isolation: seccomp_load failed (errno {-load}).");
-                Seccomp.seccomp_release(ctx);
-                ctx = IntPtr.Zero;
-                return -1;
-            }
+                throw new IsolationException($"Auth blob isolation: seccomp_load failed (errno {-load}).");
 
-            int fd = Seccomp.seccomp_notify_fd(ctx);
-            logger.Add($"Auth blob isolation active ({added} syscalls, mode={(options.Audit ? "audit" : "enforce")}).");
+            int fd = native.SeccompNotifyFd(ctx);
+
+            if (fd < 0)
+                throw new IsolationException("Auth blob isolation: seccomp_notify_fd failed.");
+
+            log($"Auth blob isolation active ({added} syscalls, mode={(options.Audit ? "audit" : "enforce")}).");
             return fd;
         }
 
@@ -225,62 +265,38 @@ namespace osu.Game.Auth.Redirect.Isolation
             }
 
             int sent = 0;
+            Span<byte> buffer = stackalloc byte[ControlProtocol.RANGE_MESSAGE_SIZE];
 
-            unsafe
+            foreach (string line in lines)
             {
-                foreach (string line in lines)
-                {
-                    if (!line.Contains(needle, StringComparison.Ordinal))
-                        continue;
+                if (!line.Contains(needle, StringComparison.Ordinal))
+                    continue;
 
-                    int dash = line.IndexOf('-');
-                    int space = dash < 0 ? -1 : line.IndexOf(' ', dash);
+                int dash = line.IndexOf('-');
+                int space = dash < 0 ? -1 : line.IndexOf(' ', dash);
 
-                    if (dash <= 0 || space < 0)
-                        continue;
+                if (dash <= 0 || space < 0)
+                    continue;
 
-                    if (!ulong.TryParse(line.AsSpan(0, dash), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong start))
-                        continue;
+                if (!ulong.TryParse(line.AsSpan(0, dash), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong start))
+                    continue;
 
-                    if (!ulong.TryParse(line.AsSpan(dash + 1, space - dash - 1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong end))
-                        continue;
+                if (!ulong.TryParse(line.AsSpan(dash + 1, space - dash - 1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong end))
+                    continue;
 
-                    var message = new ControlProtocol.RangeMessage
-                    {
-                        Magic = ControlProtocol.RANGE_MAGIC,
-                        Base = start,
-                        End = end,
-                    };
+                if (!ControlProtocol.TryCreateRange(start, end, out ControlProtocol.RangeMessage message))
+                    continue;
 
-                    if (!Libc.SendMessage(ctrlFd, &message, (nuint)sizeof(ControlProtocol.RangeMessage)))
-                        break;
+                if (!ControlProtocol.TryWriteRange(buffer, in message) || !native.SendMessage(ctrlFd, buffer))
+                    break;
 
-                    sent++;
-                }
+                sent++;
             }
 
             if (sent > 0)
             {
-                logger.Add($"Auth blob isolation: published {sent} mapping range(s) for {needle}.");
+                log($"Auth blob isolation: published {sent} mapping range(s) for {needle}.");
                 return true;
-            }
-
-            return false;
-        }
-
-        private static bool alreadyFiltered()
-        {
-            try
-            {
-                foreach (string line in File.ReadLines("/proc/self/status"))
-                {
-                    if (line.StartsWith("Seccomp:", StringComparison.Ordinal))
-                        return line[8..].Trim() == "2"; // 2 = SECCOMP_MODE_FILTER
-                }
-            }
-            catch
-            {
-                // treat as unfiltered.
             }
 
             return false;
@@ -305,13 +321,13 @@ namespace osu.Game.Auth.Redirect.Isolation
 
             if (ctrlFd >= 0)
             {
-                Libc.close(ctrlFd);
+                native.Close(ctrlFd);
                 ctrlFd = -1;
             }
 
             if (ctx != IntPtr.Zero)
             {
-                Seccomp.seccomp_release(ctx);
+                native.SeccompRelease(ctx);
                 ctx = IntPtr.Zero;
             }
 

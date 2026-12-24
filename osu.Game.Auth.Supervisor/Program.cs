@@ -2,9 +2,9 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
-using osu.Game.Auth.Redirect.Isolation;
 using System.IO;
 using System.Runtime.InteropServices;
+using osu.Game.Auth.Redirect.Isolation;
 
 namespace osu.Game.Auth.Supervisor
 {
@@ -21,6 +21,9 @@ namespace osu.Game.Auth.Supervisor
     {
         private const int eintr = 4;
         private const int enoent = 2;
+        private const int enosys = 38;
+
+        private const string usage = "usage: osu-auth-supervisor <ctrl_fd> <target_pid> [net=allow|deny] [audit=0|1] [log=PATH]";
 
         private static readonly object log_lock = new object();
         private static readonly IsolationPolicy policy = new IsolationPolicy();
@@ -31,37 +34,44 @@ namespace osu.Game.Auth.Supervisor
 
         private static int Main(string[] args)
         {
-            if (args.Length < 2)
+            if (!SupervisorArguments.TryParse(args, out SupervisorArguments? arguments, out string? error))
             {
-                Console.Error.WriteLine("usage: osu-auth-supervisor <ctrl_fd> <target_pid> [net=allow|deny] [audit=0|1] [log=PATH]");
+                Console.Error.WriteLine(usage);
+                if (!string.IsNullOrEmpty(error))
+                    Console.Error.WriteLine(error);
                 return 2;
             }
 
-            int ctrl = int.Parse(args[0]);
-            int targetPid = int.Parse(args[1]);
+            int ctrl = arguments!.ControlFd;
+            int targetPid = arguments.TargetPid;
+            net_deny = arguments.NetworkDenied;
+            audit = arguments.Audit;
 
-            for (int i = 2; i < args.Length; i++)
+            if (!string.IsNullOrEmpty(arguments.LogPath))
             {
-                string arg = args[i];
-
-                if (arg.StartsWith("net=", StringComparison.Ordinal))
-                    net_deny = !string.Equals(arg[4..], "allow", StringComparison.OrdinalIgnoreCase);
-                else if (arg.StartsWith("audit=", StringComparison.Ordinal))
-                    audit = arg[6..] != "0";
-                else if (arg.StartsWith("log=", StringComparison.Ordinal))
+                try
                 {
-                    try
-                    {
-                        logWriter = new StreamWriter(arg[4..], append: true) { AutoFlush = true };
-                    }
-                    catch
-                    {
-                        // fall back to stderr.
-                    }
+                    logWriter = new StreamWriter(arguments.LogPath, append: true) { AutoFlush = true };
+                }
+                catch
+                {
+                    // fall back to stderr.
                 }
             }
 
+            if (!policy.IsArchitectureSupported)
+            {
+                log($"unsupported architecture {RuntimeInformation.ProcessArchitecture}; exiting");
+                return 1;
+            }
+
             policy.Resolve();
+
+            if (policy.CloneSyscall == Seccomp.SYSCALL_RESOLVE_ERROR || policy.NotifySyscalls.Length == 0)
+            {
+                log("syscall policy could not be resolved; exiting");
+                return 1;
+            }
 
             int listener = Libc.ReceiveFileDescriptor(ctrl);
 
@@ -136,25 +146,33 @@ namespace osu.Game.Auth.Supervisor
             }
 
             var notif = Marshal.PtrToStructure<SeccompNotif>(reqPtr);
-            bool allow = decide(in notif, ranges);
-            bool wouldDeny = !allow;
+            IsolationVerdict verdict = decide(in notif, ranges);
+            bool wouldDeny = verdict != IsolationVerdict.Allow;
 
-            if (!allow && audit)
-                allow = true;
+            if (wouldDeny && audit)
+                verdict = IsolationVerdict.Allow;
 
             var resp = new SeccompNotifResp { Id = notif.Id };
 
-            if (allow)
+            switch (verdict)
             {
-                resp.Flags = Seccomp.USER_NOTIF_FLAG_CONTINUE;
-                resp.Error = 0;
-                resp.Val = 0;
-            }
-            else
-            {
-                resp.Flags = 0;
-                resp.Error = -1; // -EPERM
-                resp.Val = 0;
+                case IsolationVerdict.Allow:
+                    resp.Flags = Seccomp.USER_NOTIF_FLAG_CONTINUE;
+                    resp.Error = 0;
+                    resp.Val = 0;
+                    break;
+
+                case IsolationVerdict.NotSupported:
+                    resp.Flags = 0;
+                    resp.Error = -enosys;
+                    resp.Val = 0;
+                    break;
+
+                default:
+                    resp.Flags = 0;
+                    resp.Error = -1; // -EPERM
+                    resp.Val = 0;
+                    break;
             }
 
             Marshal.StructureToPtr(resp, respPtr, false);
@@ -172,15 +190,20 @@ namespace osu.Game.Auth.Supervisor
                 log($"notif send failed (errno={err})");
             }
             else
-                log($"{(wouldDeny ? (audit ? "WOULD-DENY" : "DENY") : "allow")} nr={notif.Data.Nr} ip=0x{notif.Data.InstructionPointer:x}");
+            {
+                string action = wouldDeny
+                    ? (audit ? "WOULD-DENY" : verdict == IsolationVerdict.NotSupported ? "DENY(ENOSYS)" : "DENY")
+                    : "allow";
+
+                log($"{action} nr={notif.Data.Nr} ip=0x{notif.Data.InstructionPointer:x}");
+            }
 
             return true;
         }
 
         private static bool handleControl(int ctrl, RangeTable ranges)
         {
-            const int range_message_size = 24; // ControlProtocol.RangeMessage (two u32 + two u64)
-            Span<byte> buffer = stackalloc byte[range_message_size];
+            Span<byte> buffer = stackalloc byte[ControlProtocol.RANGE_MESSAGE_SIZE];
             int n;
 
             unsafe
@@ -201,42 +224,19 @@ namespace osu.Game.Auth.Supervisor
                 return err == eintr;
             }
 
-            if (n >= range_message_size)
+            if (ControlProtocol.TryParseRange(buffer[..n], out ControlProtocol.RangeMessage message))
             {
-                var message = MemoryMarshal.Read<ControlProtocol.RangeMessage>(buffer);
-
-                if (message.Magic == ControlProtocol.RANGE_MAGIC)
-                {
-                    ranges.Add(message.Base, message.End);
-                    log($"published range [0x{message.Base:x},0x{message.End:x})");
-                }
+                ranges.Add(message.Base, message.End);
+                log($"published range [0x{message.Base:x},0x{message.End:x})");
             }
+            else
+                log($"ignored invalid control message (bytes={n})");
 
             return true;
         }
 
-        private static bool decide(in SeccompNotif notif, RangeTable ranges)
-        {
-            if (notif.Data.Arch != IsolationPolicy.AUDIT_ARCH_X86_64)
-                return true;
-
-            if (!ranges.Contains(notif.Data.InstructionPointer))
-                return true;
-
-            int nr = notif.Data.Nr;
-
-            if (nr == policy.CloneSyscall)
-                return (notif.Data.Arg0 & IsolationPolicy.CLONE_THREAD) != 0;
-
-            // clone3 (struct in target memory) cannot be inspected here; allow it (documented gap).
-            if (nr == policy.Clone3Syscall)
-                return true;
-
-            if (policy.IsNetwork(nr))
-                return !net_deny;
-
-            return false;
-        }
+        private static IsolationVerdict decide(in SeccompNotif notif, RangeTable ranges)
+            => policy.Evaluate(in notif.Data, ranges.Contains(notif.Data.InstructionPointer), !net_deny);
 
         private static void log(string message)
         {

@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Runtime.InteropServices;
 
 namespace osu.Game.Auth.Redirect.Isolation
@@ -149,5 +150,12 @@ namespace osu.Game.Auth.Redirect.Isolation
         /// <summary>Sends a raw fixed-size datagram, preserving message boundaries (<c>SOCK_SEQPACKET</c>).</summary>
         public static bool SendMessage(int socket, void* buffer, nuint length)
             => send(socket, buffer, length, MSG_NOSIGNAL) == (nint)length;
+
+        /// <summary>Sends a raw datagram, preserving message boundaries (<c>SOCK_SEQPACKET</c>).</summary>
+        public static bool SendMessage(int socket, ReadOnlySpan<byte> message)
+        {
+            fixed (byte* p = message)
+                return SendMessage(socket, p, (nuint)message.Length);
+        }
     }
 }
