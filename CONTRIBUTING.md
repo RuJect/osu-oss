@@ -28,7 +28,7 @@ Maintenance, debt, and architecture tasks use the issue and pull request templat
 
 ## Pull requests
 
-Use a topic branch and give each pull request a clearly defined scope. Submit substantial features separately. A batch of very small features may share a pull request if the combined diff is easy to review.
+Maintainers must not push changes directly to `master`. Every change must go through a separate branch and a pull request. Use a topic branch and give each pull request a clearly defined scope. Submit substantial features separately. A batch of very small features may share a pull request if the combined diff is easy to review.
 
 Make small, atomic commits that each represent one coherent change and are easy to review on their own. Link the related issue if there is one and say how you verified the change. The [build guide](docs/dev/building.md) covers the development setup, and [AGENTS.md](AGENTS.md) describes the project's expectations for configuration, feature defaults, code, and tests. Follow the [maintenance guide](docs/dev/maintenance.md) for feature-gate, test, documentation, ADR, and data-migration expectations.
 

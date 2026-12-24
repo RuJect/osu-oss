@@ -33,6 +33,7 @@
 
 ## Commits and pull requests
 
+- Do not work directly on `master`. Create a separate branch for every feature, fix, or other change.
 - Make small, atomic commits. Each commit should represent one coherent change and be easy to review on its own.
 - Give each pull request a clearly defined scope. Separate substantial features into their own pull requests. A batch of very small features may share a pull request if the combined diff is easy to review.
 
