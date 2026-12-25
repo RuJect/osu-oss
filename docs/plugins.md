@@ -23,6 +23,12 @@ The plugin is enabled by default. Automatic playback after a local solo play is 
 
 Gameplay Mods adds local gameplay modifiers, including BPM Limiter for osu!standard. Its mods appear alongside the stock mods in the mod selector.
 
+### Screenshot Gallery
+
+Open **Screenshots** from the toolbar to browse the PNG and JPEG files saved in the client's `screenshots` folder. Select a thumbnail to view a larger image; use **Back** to return to the grid. The gallery updates while it is open and when reopened. Use **Refresh** to reload immediately.
+
+The gallery is local: it does not fetch, upload, modify, or delete screenshots. It is enabled by default and can be disabled or re-enabled from the plugin manager without restarting the client. Screenshots remain available on disk even when the plugin is disabled.
+
 ### Scripting host
 
 The built-in System plugin hosts the global JavaScript scripting environment. Global scripts run in its shared plugin context, and scripting is controlled by the [Scripting](scripting.md) settings.
