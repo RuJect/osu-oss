@@ -42,7 +42,7 @@ The [RuJect Forgejo repository](https://git.ruject.fun/RuJect/osu-oss) is the ma
 
 - [ppy/osu](https://github.com/ppy/osu) — the original osu!lazer client, framework, and rulesets this fork is built on.
 - [torii](https://github.com/ShikkesoraSIM/torii) — the theming system and glass surfaces behind the built-in themes, and the idea for skipping breaks.
-- [g0v0](https://github.com/GooGuTeam/g0v0) — legacy skinning, including the stable-style song select interface, and inspiration for the [Screenshot Gallery](https://github.com/g0v0-team/g0v0/blob/820f179e0595f79ed540f4d28e02899fb4cfb451/osu.Game/Overlays/Screenshots/ScreenshotOverlay.cs).
+- [g0v0](https://github.com/GooGuTeam/g0v0) — legacy skinning, including the stable-style song select interface, and inspiration for the Screenshot Gallery.
 - [mosu](https://github.com/morasooma/mosu) — the custom interface font system.
 
 ## Licence
