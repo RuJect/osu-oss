@@ -13,6 +13,7 @@ using osu.Framework.Testing;
 using osu.Game.API.BuiltInPlugins;
 using osu.Game.API.BuiltInPlugins.ScreenshotGallery;
 using osu.Game.API.Plugins;
+using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterfaceV2;
@@ -44,9 +45,10 @@ namespace osu.Game.Tests.Visual.UserInterface
         [Test]
         public void TestLocalGalleryLifecycle()
         {
+            AddUntilStep("screenshot manager loaded", () => Game.Dependencies.Get<ScreenshotManager>().IsLoaded);
             AddStep("create a local screenshot", () =>
             {
-                screenshots = Game.Storage.GetStorageForDirectory("screenshots");
+                screenshots = Game.Dependencies.Get<ScreenshotManager>().ScreenshotStorage;
                 using var image = new Image<Rgba32>(1024, 512);
                 image.SaveAsPng(screenshots.GetFullPath(filename));
                 File.WriteAllText(screenshots.GetFullPath("ignored.txt"), "not a screenshot");
@@ -87,9 +89,10 @@ namespace osu.Game.Tests.Visual.UserInterface
         [Test]
         public void TestGalleryPaginates()
         {
+            AddUntilStep("screenshot manager loaded", () => Game.Dependencies.Get<ScreenshotManager>().IsLoaded);
             AddStep("create screenshots", () =>
             {
-                screenshots = Game.Storage.GetStorageForDirectory("screenshots");
+                screenshots = Game.Dependencies.Get<ScreenshotManager>().ScreenshotStorage;
                 using var image = new Image<Rgba32>(16, 16);
                 for (int i = 0; i < 15; i++)
                 {

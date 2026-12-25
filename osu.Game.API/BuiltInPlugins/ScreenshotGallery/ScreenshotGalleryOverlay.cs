@@ -8,7 +8,6 @@ using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
-using osu.Framework.Platform;
 using osu.Framework.Threading;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
@@ -26,7 +25,7 @@ namespace osu.Game.API.BuiltInPlugins.ScreenshotGallery
         private const int preview_dimension = 2560;
         private const double refresh_interval = 3000;
 
-        private string directory = null!;
+        private ScreenshotManager screenshotManager = null!;
         private Container body = null!;
         private OsuScrollContainer scroll = null!;
         private FillFlowContainer<OsuClickableContainer> cards = null!;
@@ -52,9 +51,9 @@ namespace osu.Game.API.BuiltInPlugins.ScreenshotGallery
         protected override ScreenshotGalleryHeader CreateHeader() => new ScreenshotGalleryHeader();
 
         [BackgroundDependencyLoader]
-        private void load(Storage storage)
+        private void load(ScreenshotManager screenshotManager)
         {
-            directory = storage.GetFullPath("screenshots");
+            this.screenshotManager = screenshotManager;
 
             Header.Depth = float.MinValue;
             Content.Children = new Drawable[]
@@ -171,9 +170,13 @@ namespace osu.Game.API.BuiltInPlugins.ScreenshotGallery
 
         private void refresh(bool force)
         {
+            if (!screenshotManager.IsLoaded)
+                return;
+
             ScreenshotEntry[] updated;
             try
             {
+                string directory = screenshotManager.ScreenshotStorage.GetFullPath(string.Empty);
                 updated = Directory.Exists(directory) ? ScreenshotCatalog.Read(directory) : Array.Empty<ScreenshotEntry>();
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
