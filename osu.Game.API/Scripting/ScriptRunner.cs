@@ -50,6 +50,7 @@ namespace osu.Game.API.Scripting
             }
 
             var instance = new ScriptInstance(definition);
+            instance.CleanupError = (resource, e) => reportCleanupError(instance, resource, e);
             instance.Engine = engineFactory.Create(instance, this);
 
             try
@@ -207,6 +208,9 @@ namespace osu.Game.API.Scripting
             }
         }
 
+        private void reportCleanupError(ScriptInstance instance, string resource, Exception exception)
+            => report(OutputLevel.Error, instance.Name, $"cleanup failed ({resource}): {exception.Message}");
+
         private void stop(ScriptInstance instance, ScriptExecutionState state)
         {
             if (!running.Remove(instance))
@@ -275,8 +279,23 @@ namespace osu.Game.API.Scripting
         /// </summary>
         private void teardown(ScriptInstance instance)
         {
-            instance.TearDown();
-            services.Events.RemoveFor(instance);
+            try
+            {
+                instance.TearDown();
+            }
+            catch (Exception e)
+            {
+                reportCleanupError(instance, "instance", e);
+            }
+
+            try
+            {
+                services.Events.RemoveFor(instance);
+            }
+            catch (Exception e)
+            {
+                reportCleanupError(instance, "event subscriptions", e);
+            }
         }
     }
 }

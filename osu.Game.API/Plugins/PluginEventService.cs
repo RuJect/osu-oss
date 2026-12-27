@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using osu.Game.API.Events;
 using osu.Game.Events;
 
@@ -21,11 +22,22 @@ namespace osu.Game.API.Plugins
         private readonly PluginManifest.PluginPermissions permissions;
         private readonly PluginLogger logger;
         private readonly Action<Exception>? onHandlerError;
-        private readonly List<IDisposable> subscriptions = new List<IDisposable>();
-        private bool disposed;
+        private readonly List<TrackedSubscription> subscriptions = new List<TrackedSubscription>();
+        private readonly object subscriptionsLock = new object();
+        private volatile bool disposed;
 
         /// <summary>Whether this service may subscribe to and publish bus events.</summary>
         internal bool IsEnabled => permissions.CanUseBus;
+
+        /// <summary>Number of currently tracked subscriptions. Exposed internally for lifecycle tests.</summary>
+        internal int SubscriptionCount
+        {
+            get
+            {
+                lock (subscriptionsLock)
+                    return subscriptions.Count;
+            }
+        }
 
         public PluginEventService(OsuEventBus bus, PluginManifest manifest)
             : this(bus, manifest, new PluginLogger(manifest.Id))
@@ -50,9 +62,15 @@ namespace osu.Game.API.Plugins
             if (!permissions.CanUseBus)
                 return new DetachedSubscription();
 
-            IDisposable token = bus.Subscribe<TEvent>(@event => invoke(handler, @event));
-            subscriptions.Add(token);
-            return token;
+            lock (subscriptionsLock)
+            {
+                ObjectDisposedException.ThrowIf(disposed, this);
+
+                IDisposable token = bus.Subscribe<TEvent>(@event => invoke(handler, @event));
+                var subscription = new TrackedSubscription(this, token);
+                subscriptions.Add(subscription);
+                return subscription;
+            }
         }
 
         /// <summary>Subscribes to every event published on the bus. Dispose the token to detach.</summary>
@@ -63,9 +81,15 @@ namespace osu.Game.API.Plugins
             if (!permissions.CanUseBus)
                 return new DetachedSubscription();
 
-            IDisposable token = bus.SubscribeAll(@event => invoke(handler, @event));
-            subscriptions.Add(token);
-            return token;
+            lock (subscriptionsLock)
+            {
+                ObjectDisposedException.ThrowIf(disposed, this);
+
+                IDisposable token = bus.SubscribeAll(@event => invoke(handler, @event));
+                var subscription = new TrackedSubscription(this, token);
+                subscriptions.Add(subscription);
+                return subscription;
+            }
         }
 
         /// <summary>Publishes an event on the shared bus. A no-op without the "bus" permission.</summary>
@@ -82,15 +106,38 @@ namespace osu.Game.API.Plugins
 
         public void Dispose()
         {
-            if (disposed)
-                return;
+            TrackedSubscription[] snapshot;
 
-            disposed = true;
+            lock (subscriptionsLock)
+            {
+                if (disposed)
+                    return;
 
-            foreach (IDisposable subscription in subscriptions)
+                disposed = true;
+                snapshot = subscriptions.ToArray();
+                subscriptions.Clear();
+            }
+
+            foreach (TrackedSubscription subscription in snapshot)
                 subscription.Dispose();
+        }
 
-            subscriptions.Clear();
+        internal void LogCleanupError(string resource, Exception exception)
+        {
+            try
+            {
+                logger.Error($"failed to clean up {resource}: {exception.Message}");
+            }
+            catch
+            {
+                // Cleanup must continue even if logging fails.
+            }
+        }
+
+        private void remove(TrackedSubscription subscription)
+        {
+            lock (subscriptionsLock)
+                subscriptions.Remove(subscription);
         }
 
         private void invoke<TEvent>(Action<TEvent> handler, TEvent @event)
@@ -118,6 +165,38 @@ namespace osu.Game.API.Plugins
 
             if (!isPluginErrorEvent)
                 bus.Publish(new PluginErrorEvent(manifest, message));
+        }
+
+        private sealed class TrackedSubscription : IDisposable
+        {
+            private PluginEventService? owner;
+            private IDisposable? inner;
+
+            public TrackedSubscription(PluginEventService owner, IDisposable inner)
+            {
+                this.owner = owner;
+                this.inner = inner;
+            }
+
+            public void Dispose()
+            {
+                IDisposable? token = Interlocked.Exchange(ref inner, null);
+
+                if (token == null)
+                    return;
+
+                PluginEventService? service = Interlocked.Exchange(ref owner, null);
+                service?.remove(this);
+
+                try
+                {
+                    token.Dispose();
+                }
+                catch (Exception e)
+                {
+                    service?.LogCleanupError("event subscription", e);
+                }
+            }
         }
 
         private class DetachedSubscription : IDisposable

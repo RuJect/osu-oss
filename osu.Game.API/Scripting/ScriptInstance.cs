@@ -38,6 +38,9 @@ namespace osu.Game.API.Scripting
 
         internal int ToolbarButtonCount { get; set; }
 
+        /// <summary>Invoked when a teardown action or engine cleanup throws. Set by <see cref="ScriptRunner"/>.</summary>
+        internal Action<string, Exception>? CleanupError { get; set; }
+
         internal ScriptInstance(ScriptDefinition definition)
         {
             Definition = definition;
@@ -48,7 +51,20 @@ namespace osu.Game.API.Scripting
         /// Registers an action invoked when the script is torn down (stopped, completed or failed).
         /// Used by API providers to release resources that live outside the script engine, such as overlays.
         /// </summary>
-        internal void OnTearDown(Action action) => teardownActions.Add(action);
+        internal void OnTearDown(Action action)
+        {
+            ArgumentNullException.ThrowIfNull(action);
+
+            if (tornDown)
+            {
+                runTeardownAction(action);
+                return;
+            }
+
+            teardownActions.Add(action);
+        }
+
+        internal void ReportCleanupError(string resource, Exception exception) => CleanupError?.Invoke(resource, exception);
 
         /// <summary>
         /// Marks the start of a top-level entry into the script engine. Teardown requests made while
@@ -92,19 +108,11 @@ namespace osu.Game.API.Scripting
 
             tornDown = true;
 
-            foreach (Action action in teardownActions)
-            {
-                try
-                {
-                    action();
-                }
-                catch
-                {
-                    // ignored
-                }
-            }
-
+            Action[] actions = teardownActions.ToArray();
             teardownActions.Clear();
+
+            foreach (Action action in actions)
+                runTeardownAction(action);
 
             ModuleImport = null;
 
@@ -112,9 +120,9 @@ namespace osu.Game.API.Scripting
             {
                 Cancellation.Cancel();
             }
-            catch
+            catch (Exception e)
             {
-                // ignored
+                ReportCleanupError("cancellation", e);
             }
 
             Scheduler.Clear();
@@ -128,24 +136,39 @@ namespace osu.Game.API.Scripting
             disposeEngine();
         }
 
-        private void disposeEngine()
+        private void runTeardownAction(Action action)
         {
             try
             {
-                Engine?.Dispose();
+                action();
             }
-            catch
+            catch (Exception e)
             {
-                // ignored
+                ReportCleanupError("teardown action", e);
+            }
+        }
+
+        private void disposeEngine()
+        {
+            Engine? engine = Engine;
+            Engine = null!;
+
+            try
+            {
+                engine?.Dispose();
+            }
+            catch (Exception e)
+            {
+                ReportCleanupError("engine", e);
             }
 
             try
             {
                 Cancellation.Dispose();
             }
-            catch
+            catch (Exception e)
             {
-                // ignored
+                ReportCleanupError("cancellation token", e);
             }
         }
     }
