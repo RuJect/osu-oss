@@ -56,12 +56,12 @@ namespace osu.Game.API.Scripting.Api
 
         private JsValue invoke(MethodInfo method, JsValue[] args)
         {
-            object?[] converted = ScriptApiBinder.ConvertArguments(method, args);
+            object?[] converted = ScriptApiBinder.ConvertArguments(method, args, Context.AllowClrAccess);
 
             try
             {
                 object? result = method.Invoke(this, converted);
-                return ScriptApiBinder.ConvertResult(Context.Engine, method.ReturnType, result);
+                return ScriptApiBinder.ConvertResult(Context.Engine, method.ReturnType, result, Context.AllowClrAccess);
             }
             catch (TargetInvocationException e) when (e.InnerException != null)
             {

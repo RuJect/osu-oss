@@ -41,6 +41,8 @@ namespace osu.Game.API.Scripting.Api
         /// <summary>The root <c>osu</c> object exposed to the script.</summary>
         public JsObject Api { get; }
 
+        internal bool AllowClrAccess => Instance?.AllowClrAccess == true;
+
         public ScriptApiContext(Engine engine, ScriptInstance instance, PluginContext plugin, ScriptManager manager, JsObject api)
         {
             Engine = engine;
@@ -93,6 +95,12 @@ namespace osu.Game.API.Scripting.Api
             }));
 
         public void AddProperty(JsObject target, string name, object? value)
-            => target.Set(name, JsValue.FromObject(Engine, value));
+            => target.Set(name, ToJs(value, nullAsUndefined: false));
+
+        internal JsValue ToJs(object? value, bool nullAsUndefined = true)
+            => ScriptValueConverter.ToJs(Engine, value, AllowClrAccess, nullAsUndefined);
+
+        internal object? ToClrValue(JsValue value)
+            => ScriptValueConverter.ToSafeClrValue(value, AllowClrAccess);
     }
 }

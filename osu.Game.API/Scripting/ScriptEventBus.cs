@@ -74,7 +74,12 @@ namespace osu.Game.API.Scripting
 
             try
             {
-                instance.Engine.Invoke(handler, args);
+                object?[] converted = new object?[args.Length];
+
+                for (int i = 0; i < args.Length; i++)
+                    converted[i] = Api.ScriptValueConverter.ToJs(instance.Engine, args[i], instance.AllowClrAccess, nullAsUndefined: false);
+
+                instance.Engine.Invoke(handler, converted);
                 instance.Engine.Advanced.ProcessTasks();
             }
             catch (Exception e)

@@ -37,12 +37,15 @@ namespace osu.Game.API.Scripting
 
         public Engine Create(ScriptInstance instance, ScriptRunner runner)
         {
+            bool allowClr = AllowClr && plugin.Permissions.CanUseJs;
+            instance.AllowClrAccess = allowClr;
+
             Options options = new Options()
                               .CatchClrExceptions()
                               .EnableModules(new InlineModuleLoader())
                               .CancellationToken(instance.Cancellation.Token);
 
-            if (AllowClr && plugin.Permissions.CanUseJs)
+            if (allowClr)
             {
                 options.AllowClr(AppDomain.CurrentDomain.GetAssemblies());
                 options.AllowClrWrite();

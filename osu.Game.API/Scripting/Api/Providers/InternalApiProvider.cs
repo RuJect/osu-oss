@@ -20,6 +20,6 @@ namespace osu.Game.API.Scripting.Api.Providers
         public JsValue Host => toJs(Context.Plugin.Services.Host);
 
         private JsValue toJs(object? value)
-            => value != null ? JsValue.FromObject(Context.Engine, value) : JsValue.Undefined;
+            => Context.AllowClrAccess && value != null ? Context.ToJs(value) : JsValue.Undefined;
     }
 }

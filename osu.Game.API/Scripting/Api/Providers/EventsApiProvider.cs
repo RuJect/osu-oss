@@ -40,7 +40,7 @@ namespace osu.Game.API.Scripting.Api.Providers
             if (args.Length >= 1 && args[0].IsString())
             {
                 string name = args[0].AsString();
-                object?[] payload = args.Skip(1).Cast<object?>().ToArray();
+                object?[] payload = args.Skip(1).Select(Context.ToClrValue).ToArray();
                 Context.Runner.Emit(name, payload);
             }
         }

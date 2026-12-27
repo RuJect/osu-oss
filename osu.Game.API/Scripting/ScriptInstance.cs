@@ -24,6 +24,7 @@ namespace osu.Game.API.Scripting
         public string Name => Definition.Name;
 
         internal Engine Engine = null!;
+        internal bool AllowClrAccess { get; set; }
         internal CancellationTokenSource Cancellation { get; } = new CancellationTokenSource();
         internal SchedulerService Scheduler { get; } = new SchedulerService();
         internal ModuleImportOperation? ModuleImport;

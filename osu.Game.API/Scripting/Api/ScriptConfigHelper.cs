@@ -75,7 +75,7 @@ namespace osu.Game.API.Scripting.Api
                 return Enum.ToObject(targetType, 0);
             }
 
-            return value.ToObject();
+            return ScriptValueConverter.ToSafeClrValue(value);
         }
     }
 }
