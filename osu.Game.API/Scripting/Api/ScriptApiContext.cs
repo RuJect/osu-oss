@@ -8,7 +8,6 @@ using Jint.Native;
 using Jint.Runtime;
 using Jint.Runtime.Interop;
 using osu.Game.API.Plugins;
-using osu.Game.API.Services;
 
 namespace osu.Game.API.Scripting.Api
 {

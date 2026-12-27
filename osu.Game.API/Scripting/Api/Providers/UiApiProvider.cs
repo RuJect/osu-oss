@@ -42,7 +42,7 @@ namespace osu.Game.API.Scripting.Api.Providers
                 return JsValue.Undefined;
 
             var overlay = new ScriptOverlay(title ?? "Script");
-            var sync = new object();
+            object sync = new object();
             var pending = new List<ScheduledDelegate>();
             IDisposable? registration = null;
             bool active = true;

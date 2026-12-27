@@ -2,8 +2,6 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using Jint.Native;
-using osu.Framework.Platform;
-using osu.Game.API.Services;
 
 namespace osu.Game.API.Scripting.Api.Providers
 {

@@ -3,7 +3,6 @@
 
 using System;
 using System.Linq;
-using Jint;
 using Jint.Native;
 using osu.Game.API.Services;
 
