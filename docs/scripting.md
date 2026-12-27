@@ -77,3 +77,114 @@ button.setVisible(true);
 The groups are `Start`, `Center`, and `End`. A registered button keeps its
 script running so that it can receive clicks. Call `button.dispose()` to
 remove it early. Stopping the script also removes its buttons.
+
+## Scripting API reference
+
+Scripts see a global `osu` object plus a few top-level globals (`console`, `internal`). Every member runs on the game's update thread, so calls are serialized with the rest of the client update loop, and blocking native or CLR calls keep that thread busy until they return (see [execution limits](#execution-limits)).
+
+### Common behavior
+
+- **Absent service or permission**: when the underlying service is unavailable or the plugin permission is not granted, read members return `undefined`, `false` or an empty array, and mutating members do nothing — they never register partial UI, listeners or timers. This is the fallback for every gated member below.
+- **Invalid arguments**: when the service is available, a wrong argument type or value (non-callable handler, empty name or key, non-finite number, out-of-range value, non-JSON-serializable value, byte outside 0–255) throws a catchable JavaScript `TypeError` whose message starts with the member name, for example `osu.each: collection must be iterable`.
+- **Host failures** surface as catchable JavaScript `Error`s. Execution-limit and cancellation failures are not catchable; they stop the script.
+- **Lifecycle**: stopping the script (manually, by disabling scripting or CLR access, or at shutdown) releases everything it registered — timers, event subscriptions, notifications, overlays, toolbar buttons, held keys and pending cursor movements. Handles captured before the stop become inert no-ops afterwards.
+
+### Core
+
+| Member | Arguments | Returns |
+| --- | --- | --- |
+| `osu.version` | — | Client version string. |
+| `osu.run(name)` | non-empty `name` | Handle `{ name, state, stop() }`, or `null` when no script has that name. |
+| `osu.stop(name)` | non-empty `name` | Stops every running script with that name; unknown names are ignored. |
+| `osu.stopAll()` | — | Stops every running script. |
+| `osu.scripts()` | — | Array of available script names. |
+
+### Console
+
+`console.log`, `console.info`, `console.warn`, `console.error`, `console.debug`, `console.table(value)` and `osu.log(...)` write to the scripting console output. Values are joined with spaces; `null` and `undefined` print literally. `console.table` pretty-prints the value as JSON.
+
+### Scheduling
+
+| Member | Arguments | Returns |
+| --- | --- | --- |
+| `osu.onUpdate(handler)` | callable handler | Registers a per-frame callback. |
+| `osu.every(value, value)` / `osu.after(value, value)` | handler and interval in ms (either order) | Timer id. |
+| `osu.interval(value, value)` | handler and interval in ms | Alias of `osu.every`. |
+| `osu.setInterval(handler, ms)` / `osu.setTimeout(handler, ms)` | callable handler, finite number | Timer id (JS-style aliases). |
+| `osu.cancel(id)` / `osu.clearInterval(id)` / `osu.clearTimeout(id)` | numeric id | Cancels a timer. |
+
+The handler must be callable and the interval a finite number. Timers tick on the update thread and are cleared when the script stops.
+
+### Events
+
+`osu.on(name, handler)`, `osu.once(name, handler)` (auto-unsubscribes after the first delivery) and `osu.off(name, handler)` subscribe to script and game events; `osu.emit(name, ...payload)` broadcasts to subscriptions. Names must be non-empty strings and handlers callable. The game delivers a small set of built-in events, for example `screen` and beatmap events such as `beatmapSelected`. Requires the `bus` permission; subscriptions are removed on stop. Without CLR access, payload values are limited to plain values (see [plugin scripts and permissions](#plugin-scripts-and-permissions)).
+
+### Storage (`osu.storage`)
+
+| Member | Arguments | Returns |
+| --- | --- | --- |
+| `read(path)` | path | File text, or `undefined` when missing. |
+| `write(path, content)` | path, string `content` | Writes (overwrites) text. |
+| `append(path, content)` | path, string `content` | Appends text. |
+| `exists(path)` | path | `true` when the file exists. |
+| `list(prefix?)` | optional prefix | Array of file paths under the prefix. |
+| `delete(path)` / `mkdir(path)` | path | Deletes a file or directory, or creates a directory. |
+| `readBytes(path)` | path | Array of bytes, or `undefined` when missing. |
+| `writeBytes(path, value)` | path, array of numbers | Writes bytes; values must be finite numbers (clamped to 0–255). |
+| `readJson(path)` / `writeJson(path, value)` | path, optional value | Parses or serializes JSON; missing entries return `undefined`, non-serializable values throw `TypeError`. |
+
+Requires the `data` permission. Paths are relative to the script data directory and cannot escape it. `osu.storage.directory`, which exposed the absolute data path, was removed in API 2.0.0.
+
+### Resources (`osu.res`)
+
+`read(path)`, `readBytes(path)`, `exists(path)` and `list(prefix?)` expose the plugin's read-only packaged resources. Missing entries return `undefined`, `false` or an empty array.
+
+### Key–value (`osu.kv`)
+
+`get(key)`, `set(key, value)`, `delete(key)` and `keys()` form a small persistent store in the script data directory. `set` stores JSON-serializable values and throws `TypeError` for anything else. Requires the `data` permission; missing keys return `undefined`.
+
+### Configuration
+
+`osu.config` reads and writes osu! settings: `get(key)`, `set(key, value)`, `keys()`. Keys are `OsuSetting` member names (case-insensitive); unknown keys are treated as missing (`undefined`, no-op). `set` rejects `null` and `undefined` with `TypeError`.
+
+`osu.pluginConfig` exposes the plugin's own settings: `get(key)`, `set(key, value)`, `reset(key)`, `keys(section?)`, `sections()`. `set(key, undefined)` resets the key to its default. Both require the `config` permission.
+
+### Notifications (`osu.notify`)
+
+`post(message, level?)` posts a simple notification; `progress(message)` posts an ongoing notification and returns a handle with `setProgress(0..1)`, `complete()` and `cancel()`. Requires the `notifications` permission. An unfinished progress notification posted by a script is cancelled when the script stops.
+
+### Music (`osu.music`)
+
+`play()`, `pause()`, `togglePause()`, `stop()`, `next()`, `previous()`, `seek(positionMs)` (position must be non-negative), `isPlaying()` → boolean, `currentTrack()` → `{ title, artist, beatmapId, setId }`, or `undefined`. Requires the `music` permission.
+
+### Types and internals
+
+`osu.type(name)` resolves a .NET type by name across loaded assemblies and returns a CLR type reference, or `undefined` when the type is unknown or CLR access is disabled. Requires the `js` permission with CLR access enabled.
+
+`internal.game` and `internal.host` expose the raw game and host instances. They require the `services` permission and CLR access; otherwise they are `undefined`. When exposed, they are opaque CLR objects, never converted collections.
+
+### Cursor (`osu.cursor`)
+
+`position()` → `{ x, y }` in window pixels, or `undefined` when input is unavailable. `moveTo(x, y, duration?)` and `moveAtSpeed(x, y, speed)` move the cursor; both are awaitable. `duration` must be a finite number. Requires the `input` permission.
+
+### Keyboard (`osu.keyboard`)
+
+`down(keys)`, `up(keys)`, `isDown(keys)` and `press(keys, duration?)` (awaitable, 50 ms by default) accept a key string like `"ctrl+s"` or an array of key names. `onPress(handler)` and `onRelease(handler)` register listeners that receive the key name. Requires the `input` permission; keys held by the script are released when it stops.
+
+### UI (`osu.ui`)
+
+`overlay(title)` creates a script overlay and returns a handle with `show()`, `hide()`, `toggle()`, `addLabel(text)` (returns a label handle with `setText`) and `addButton(text, callback)`. Requires the `hud` permission; the overlay is removed when the script stops.
+
+`toolbarButton(id, label, callback, options?)` registers a toolbar button; `options` may set `group` (`Start`, `Center` or `End`) and `index`. The handle supports `setLabel(text)`, `move(group, index)`, `setVisible(visible)` and `dispose()`. Requires the `toolbar` permission. The button is removed when the script stops, and a registered button keeps the script running.
+
+## Versioning
+
+The JavaScript `osu.*` surface is versioned together with the plugin API. `PluginApi.VERSION`, reported to plugins as the manifest `apiVersion`, follows the [plugin API versioning policy](dev/plugins.md#api-versioning): major versions cover incompatible contract changes to script-visible behavior (removed members, changed results, stricter error semantics), minor versions add backwards-compatible capabilities, and patches fix bugs or documentation. Scripts should be re-tested against the client version they run on.
+
+**API 2.0.0** tightened the audited scripting surface:
+
+- `osu.storage.directory` was removed; it leaked the absolute on-disk data directory.
+- Argument validation is strict: invalid arguments throw catchable `TypeError` instead of coercing silently or failing unpredictably — wrong types, empty names or keys, non-callable handlers, non-finite or out-of-range numbers, negative `osu.music.seek` positions, non-JSON-serializable values, and bytes outside 0–255.
+- Values that cannot be represented in the store's format (`osu.storage.writeJson`, `osu.kv.set`) are rejected with `TypeError` instead of silently truncating.
+- `internal.game` and `internal.host` convert as opaque CLR objects when exposed; game objects never cross into JavaScript as enumerated collections.
+- The unused `ScriptConfigHelper` helper was removed from the public API.
