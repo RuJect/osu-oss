@@ -773,6 +773,190 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestStopReleasesEventSubscriptionsTimersAndProgressNotifications()
+        {
+            var overlay = new TestNotificationOverlay();
+            useServices(notifications: new NotificationService(overlay));
+
+            ScriptInstance instance = run(
+                "osu.on('custom', () => osu.log('handled'));"
+                + "osu.onUpdate(() => osu.log('frame'));"
+                + "osu.every(10, () => osu.log('timer'));"
+                + "osu.notify.progress('Working');",
+                "lifecycle");
+
+            ProgressNotification progress = overlay.Posted.OfType<ProgressNotification>().Single();
+
+            Assert.That(manager.Events.HasSubscriptions(instance), Is.True);
+            Assert.That(manager.Events.TrackedInstanceCount, Is.EqualTo(1));
+            Assert.That(manager.Plugin.Events.SubscriptionCount, Is.GreaterThan(0));
+            Assert.That(instance.Scheduler.HasPendingCallbacks, Is.True);
+            Assert.That(progress.Ongoing, Is.True);
+
+            manager.Runner.Stop(instance);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(manager.Events.HasSubscriptions(instance), Is.False);
+                Assert.That(manager.Events.TrackedInstanceCount, Is.Zero);
+                Assert.That(manager.Plugin.Events.SubscriptionCount, Is.Zero);
+                Assert.That(instance.Scheduler.HasPendingCallbacks, Is.False);
+                Assert.That(progress.State, Is.EqualTo(ProgressNotificationState.Cancelled));
+            });
+
+            int historyCount = manager.Output.History.Count;
+            manager.Runner.Emit("custom", Array.Empty<object?>());
+            manager.Runner.Tick(0);
+            manager.Runner.Tick(1000);
+
+            Assert.That(manager.Output.History.Count, Is.EqualTo(historyCount));
+            Assert.That(logged("handled"), Is.False);
+            Assert.That(logged("frame"), Is.False);
+            Assert.That(logged("timer"), Is.False);
+        }
+
+        [Test]
+        public void TestCompletedProgressNotificationRemainsCompletedAfterStop()
+        {
+            var overlay = new TestNotificationOverlay();
+            useServices(notifications: new NotificationService(overlay));
+
+            ScriptInstance instance = run(
+                "const p = osu.notify.progress('Done'); p.setProgress(0.5); p.complete(); p.cancel(); p.setProgress(1);"
+                + "osu.every(1000, () => {});",
+                "progress-complete");
+
+            ProgressNotification progress = overlay.Posted.OfType<ProgressNotification>().Single();
+
+            Assert.That(progress.State, Is.EqualTo(ProgressNotificationState.Completed));
+            Assert.That(progress.Progress, Is.EqualTo(0.5f));
+            Assert.That(progress.Ongoing, Is.False);
+
+            manager.Runner.Stop(instance);
+
+            Assert.That(progress.State, Is.EqualTo(ProgressNotificationState.Completed));
+            Assert.That(progress.Progress, Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void TestToolbarCleanupErrorIsLoggedAndOtherCleanupRuns()
+        {
+            using var toolbar = new osu.Game.Overlays.Toolbar.Toolbar();
+            using var widgets = new ToolbarWidgetService(toolbar, PluginManifest.SYSTEM_ID, new PluginManifest.PluginPermissions { Toolbar = true });
+            using var context = createSystemContext(eventBus, new StorageService(new FileStore(fixture.DataRoot)), inputProvider, toolbar: widgets);
+            var scriptManager = new ScriptManager(context);
+            scriptManager.AttachStorage(new ScriptStorage(fixture.ScriptsRoot));
+
+            ScriptInstance instance = scriptManager.Runner.Run(new ScriptDefinition("toolbar-error", "toolbar-error.js",
+                "osu.ui.toolbarButton('status', 'Status', () => {}); osu.every(100, () => {}); osu.on('custom', () => {});"));
+
+            toolbar.WidgetLayout.Changed += () => throw new InvalidOperationException("layout boom");
+
+            scriptManager.Runner.Stop(instance);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(toolbar.WidgetLayout.Definitions.Any(d => d.Id.StartsWith("plugin:", StringComparison.Ordinal)), Is.False);
+                Assert.That(instance.Scheduler.HasPendingCallbacks, Is.False);
+                Assert.That(scriptManager.Events.TrackedInstanceCount, Is.Zero);
+                Assert.That(context.Events.SubscriptionCount, Is.Zero);
+                Assert.That(scriptManager.Runner.Running, Is.Empty);
+                Assert.That(scriptManager.Output.History.Any(o => o.Level == OutputLevel.Error
+                                                                 && o.Source == "toolbar-error"
+                                                                 && o.Text.Contains("cleanup failed (toolbar button)")
+                                                                 && o.Text.Contains("layout boom")), Is.True);
+            });
+        }
+
+        [Test]
+        public void TestRestartAfterStopDoesNotCarrySubscriptionsOrCallbacks()
+        {
+            var definition = new ScriptDefinition("restart-clean", null,
+                "osu.on('ping', () => osu.log('ping')); osu.every(10, () => osu.log('tick')); osu.log('body');");
+
+            ScriptInstance first = manager.Runner.Run(definition);
+            manager.Runner.Tick(0);
+            manager.Runner.Tick(20);
+            manager.Runner.Stop(first);
+
+            int outputAfterStop = manager.Output.History.Count;
+            manager.Runner.Emit("ping", Array.Empty<object?>());
+            manager.Runner.Tick(1000);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(manager.Output.History.Count, Is.EqualTo(outputAfterStop));
+                Assert.That(manager.Events.TrackedInstanceCount, Is.Zero);
+                Assert.That(manager.Plugin.Events.SubscriptionCount, Is.Zero);
+            });
+
+            ScriptInstance second = manager.Runner.Run(definition);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(manager.Events.TrackedInstanceCount, Is.EqualTo(1));
+                Assert.That(manager.Plugin.Events.SubscriptionCount, Is.EqualTo(1));
+                Assert.That(manager.Output.History.Count(o => o.Source == "restart-clean" && o.Text == "body"), Is.EqualTo(2));
+            });
+
+            manager.Runner.Emit("ping", Array.Empty<object?>());
+            Assert.That(manager.Output.History.Count(o => o.Source == "restart-clean" && o.Text == "ping"), Is.EqualTo(1));
+
+            manager.Runner.Stop(second);
+        }
+
+        [Test]
+        public void TestTeardownErrorIsLoggedAndRemainingCleanupRuns()
+        {
+            bool secondCleanupRan = false;
+            bool lateCleanupRan = false;
+
+            manager.RegisterApiProvider(() => new TeardownActionApiProvider(context =>
+                context.Instance.OnTearDown(() => throw new InvalidOperationException("teardown boom"))));
+            manager.RegisterApiProvider(() => new TeardownActionApiProvider(context =>
+                context.Instance.OnTearDown(() => secondCleanupRan = true)));
+            manager.RegisterApiProvider(() => new TeardownActionApiProvider(context =>
+                context.Instance.OnTearDown(() => context.Instance.OnTearDown(() => lateCleanupRan = true))));
+
+            ScriptInstance instance = run("osu.on('custom', () => {}); osu.every(1000, () => {});", "dispose-error");
+
+            manager.Runner.Stop(instance);
+
+            bool postStopCleanupRan = false;
+            instance.OnTearDown(() => postStopCleanupRan = true);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(secondCleanupRan, Is.True);
+                Assert.That(lateCleanupRan, Is.True);
+                Assert.That(postStopCleanupRan, Is.True);
+                Assert.That(manager.Events.HasSubscriptions(instance), Is.False);
+                Assert.That(manager.Events.TrackedInstanceCount, Is.Zero);
+                Assert.That(manager.Plugin.Events.SubscriptionCount, Is.Zero);
+                Assert.That(instance.Scheduler.HasPendingCallbacks, Is.False);
+                Assert.That(manager.Output.History.Any(o => o.Level == OutputLevel.Error
+                                                           && o.Source == "dispose-error"
+                                                           && o.Text.Contains("teardown boom")), Is.True);
+            });
+        }
+
+        [Test]
+        public void TestStorageIsClosedAndReusableAfterStop()
+        {
+            ScriptInstance instance = run("osu.storage.write('lifecycle.txt', 'first'); osu.every(1000, () => {});", "storage");
+
+            manager.Runner.Stop(instance);
+
+            string path = Path.Combine(fixture.DataRoot.RootPath, "lifecycle.txt");
+            Assert.That(File.ReadAllText(path), Is.EqualTo("first"));
+
+            File.WriteAllText(path, "second");
+            File.Delete(path);
+            Assert.That(File.Exists(path), Is.False);
+            Assert.That(Directory.GetFileSystemEntries(fixture.DataRoot.RootPath), Is.Empty);
+        }
+
+        [Test]
         public void TestUiButtonCallbackHitsLimitAndStopsScript()
         {
             using var toolbar = new osu.Game.Overlays.Toolbar.Toolbar();
@@ -844,6 +1028,18 @@ namespace osu.Game.Tests.API.Scripting
 
             [ScriptApi]
             public void Invoke() => callback(Context);
+        }
+
+        private sealed class TeardownActionApiProvider : ScriptApiProvider
+        {
+            private readonly Action<ScriptApiContext> register;
+
+            public TeardownActionApiProvider(Action<ScriptApiContext> register)
+            {
+                this.register = register;
+            }
+
+            protected override void OnRegistered(ScriptApiContext context) => register(context);
         }
 
         private partial class TestInputManager : InputManager

@@ -363,6 +363,45 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestShutdownRemovesSubscriptionsTimersAndHostReferences()
+        {
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js",
+                "osu.on('probe', () => osu.log('event'));"
+                + "osu.setInterval(() => osu.log('tick'), 10);"
+                + "osu.log('started');");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true, Bus = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+            host.Start();
+
+            ScriptInstance instance = host.Manager.Runner.Running.Single();
+            host.Tick(0);
+            host.Tick(20);
+
+            int tickCount = countLogged("tick");
+            Assert.That(tickCount, Is.EqualTo(1));
+            Assert.That(context.Events.SubscriptionCount, Is.EqualTo(1));
+
+            host.Shutdown();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(host.Manager.Runner.Running, Is.Empty);
+                Assert.That(context.Events.SubscriptionCount, Is.Zero);
+                Assert.That(host.Manager.Events.TrackedInstanceCount, Is.Zero);
+                Assert.That(instance.Scheduler.HasPendingCallbacks, Is.False);
+            });
+
+            int outputCount = fixture.Output.History.Count;
+            host.Manager.Runner.Emit("probe", Array.Empty<object?>());
+            host.Tick(1000);
+            Assert.That(fixture.Output.History.Count, Is.EqualTo(outputCount));
+            Assert.That(logged("event"), Is.False);
+            Assert.That(countLogged("tick"), Is.EqualTo(tickCount));
+        }
+
+        [Test]
         public void TestReentrantShutdownDuringCallbackInterruptsExecution()
         {
             var storage = fixture.CreateScriptStorage();

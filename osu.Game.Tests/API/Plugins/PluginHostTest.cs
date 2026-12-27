@@ -555,6 +555,45 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [Test]
+        public void TestPluginUnloadStopsScriptsAndReleasesSubscriptions()
+        {
+            var storage = new ScriptStorage(fixture.LogsStorage);
+            storage.Write("test.js",
+                "osu.on('probe', () => osu.log('event'));"
+                + "osu.every(10, () => osu.log('tick'));"
+                + "osu.log('started');");
+            var settings = new ScriptingSettings();
+            settings.Update(true, false);
+            var game = new OsuGame();
+            host = new PluginHost(bus, manifest => new ApiServices(manifest.Permissions, game, null!, output),
+                manifest => fixture.CreateLogger(manifest.Id),
+                (_, _, context) => new PluginScriptHost(context, storage, null, false, "test.js", settings));
+            LoadedPlugin entry = load(new RecordingPlugin(), new PluginManifest.PluginPermissions { Js = true, Bus = true });
+            PluginScriptHost scripts = entry.Scripts!;
+            ScriptInstance instance = scripts.Manager.Runner.Running.Single();
+
+            host.Tick(0);
+            host.Tick(20);
+
+            ClassicAssert.IsTrue(output.History.Any(o => o.Text == "started"));
+            ClassicAssert.AreEqual(1, entry.Context.Events.SubscriptionCount);
+            ClassicAssert.AreEqual(1, scripts.Manager.Events.TrackedInstanceCount);
+
+            host.Unload(entry);
+
+            ClassicAssert.IsEmpty(scripts.Manager.Runner.Running);
+            ClassicAssert.AreEqual(0, entry.Context.Events.SubscriptionCount);
+            ClassicAssert.AreEqual(0, scripts.Manager.Events.TrackedInstanceCount);
+            ClassicAssert.IsFalse(instance.Scheduler.HasPendingCallbacks);
+
+            int historyCount = output.History.Count;
+            scripts.Tick(1000);
+            bus.Publish(new ScriptEvent("probe", Array.Empty<object?>()));
+
+            ClassicAssert.IsFalse(output.History.Skip(historyCount).Any(o => o.Text == "event" || o.Text == "tick"));
+        }
+
+        [Test]
         public void TestUnloadAll()
         {
             var first = new RecordingPlugin();
