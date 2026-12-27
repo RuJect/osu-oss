@@ -223,6 +223,122 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestRuntimeDisableAndReenableDoesNotRestartStoppedScriptUntilExplicitRun()
+        {
+            settings.Update(true, true);
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.log('run'); osu.every(1000, () => {});");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+
+            host.Start();
+            Assert.That(countLogged("run"), Is.EqualTo(1));
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            settings.Update(false, true);
+            host.ApplySettings(settings);
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+            Assert.That(countLogged("run"), Is.EqualTo(1));
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+
+            host.Manager.RunFile("test.js");
+            Assert.That(countLogged("run"), Is.EqualTo(2));
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            host.Shutdown();
+        }
+
+        [Test]
+        public void TestStartupDisabledScriptStartsWithFirstEnableAndDoesNotRestartAfterDisable()
+        {
+            settings.Update(false, true);
+            var storage = fixture.CreateScriptStorage();
+            storage.Write(ScriptStorage.LAUNCH_SCRIPT, "osu.log('launch'); osu.every(1000, () => {});");
+
+            var context = createContext(createManifest(PluginManifest.SYSTEM_ID, true));
+            using var host = new PluginScriptHost(context, storage, null, true, null, settings);
+
+            host.Start();
+            Assert.That(countLogged("launch"), Is.Zero);
+
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+            Assert.That(countLogged("launch"), Is.EqualTo(1));
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            settings.Update(false, true);
+            host.ApplySettings(settings);
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+
+            Assert.That(countLogged("launch"), Is.EqualTo(1));
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+
+            host.Shutdown();
+        }
+
+        [Test]
+        public void TestRuntimeClrOffAndReenableDoesNotRestartStoppedScript()
+        {
+            settings.Update(true, true);
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.log('clr=' + (typeof System !== 'undefined')); osu.every(1000, () => {});");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+
+            host.Start();
+            Assert.That(countLogged("clr=true"), Is.EqualTo(1));
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            settings.Update(true, false);
+            host.ApplySettings(settings);
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+            Assert.That(countLogged("clr=true"), Is.EqualTo(1));
+            Assert.That(host.Manager.Runner.Running, Is.Empty);
+
+            host.Manager.RunFile("test.js");
+            Assert.That(countLogged("clr=true"), Is.EqualTo(2));
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            host.Shutdown();
+        }
+
+        [Test]
+        public void TestEnablingClrDoesNotGrantAccessToAlreadyRunningScript()
+        {
+            settings.Update(true, false);
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.log('initial=' + (typeof System !== 'undefined')); osu.setTimeout(() => osu.log('old=' + (typeof System !== 'undefined')), 10); osu.every(1000, () => {});");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+
+            host.Start();
+            Assert.That(logged("initial=false"), Is.True);
+
+            settings.Update(true, true);
+            host.ApplySettings(settings);
+            host.Tick(0);
+            host.Tick(20);
+
+            Assert.That(logged("old=false"), Is.True);
+            Assert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            host.Manager.RunFile("test.js");
+            Assert.That(countLogged("initial=true"), Is.EqualTo(1));
+
+            host.Shutdown();
+        }
+
+        [Test]
         public void TestExternalPluginOutputIsScoped()
         {
             var services = new GameServices(new OsuGame(), null!, fixture.Output, fixture.ScriptsRoot, fixture.ScriptsRoot,
@@ -254,5 +370,7 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         private bool logged(string text) => fixture.Output.History.Any(o => o.Text == text);
+
+        private int countLogged(string text) => fixture.Output.History.Count(o => o.Text == text);
     }
 }
