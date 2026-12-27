@@ -18,30 +18,32 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         protected override LocalisableString Header => @"Scripting";
 
         private OsuGame? game;
-        private Bindable<bool> scriptingEnabled = null!;
-        private Bindable<bool> allowClrAccess = null!;
-        private SettingsButtonV2 consoleButton = null!;
-        private SettingsButtonV2 scriptsFolderButton = null!;
+        private Bindable<bool>? scriptingEnabled;
+        private Bindable<bool>? allowClrAccess;
+        private SettingsItemV2? allowClrItem;
+        private SettingsButtonV2? consoleButton;
+        private SettingsButtonV2? scriptsFolderButton;
 
         [BackgroundDependencyLoader]
         private void load(SpecialConfigManager config, OsuGame? game, Storage storage)
         {
             this.game = game;
 
+            if (game?.IntegrityModeActive == true)
+                return;
+
             scriptingEnabled = config.GetBindable<bool>(SpecialConfigManager.ScriptingEnabledSetting);
             allowClrAccess = config.GetBindable<bool>(SpecialConfigManager.AllowClrAccessSetting);
 
-            SettingsItemV2 scriptingEnabledItem;
-
             AddRange(new Drawable[]
             {
-                scriptingEnabledItem = new SettingsItemV2(new FormCheckBox
+                new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Enable JavaScript scripting",
                     HintText = "Allow scripts to run. Turning this off stops any running scripts.",
                     Current = scriptingEnabled,
                 }),
-                new SettingsItemV2(new FormCheckBox
+                allowClrItem = new SettingsItemV2(new FormCheckBox
                 {
                     Caption = "Allow scripts to use .NET (CLR)",
                     HintText = "Lets scripts call arbitrary .NET code. Turning this off stops any running scripts. Only enable this if you trust every script.",
@@ -56,19 +58,9 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                 scriptsFolderButton = new SettingsButtonV2
                 {
                     Text = "Open scripts folder",
-                    CanBeShown = { Value = RuntimeInfo.IsDesktop },
                     Action = () => SpecialStorage.GetRoot(storage).PresentFileExternally(SpecialStorage.SCRIPTS_FOLDER),
                 },
             });
-
-            if (game?.IntegrityModeActive == true)
-            {
-                // Leave the persisted values intact so they apply again when Integrity Mode is off.
-                scriptingEnabled.Disabled = true;
-                allowClrAccess.Disabled = true;
-
-                scriptingEnabledItem.Note.Value = new SettingsNote.Data("Scripting is unavailable in Integrity Mode.", SettingsNote.Type.Informational);
-            }
 
             scriptingEnabled.BindValueChanged(_ => updateAvailability());
             updateAvailability();
@@ -78,7 +70,7 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         {
             base.LoadComplete();
 
-            if (game == null)
+            if (game == null || scriptingEnabled == null)
                 return;
 
             game.OnLoadComplete += _ => updateAvailability();
@@ -87,11 +79,51 @@ namespace osu.Game.Overlays.Settings.Sections.Special
 
         private void updateAvailability()
         {
+            if (scriptingEnabled == null || allowClrAccess == null || allowClrItem == null || consoleButton == null || scriptsFolderButton == null)
+                return;
+
             bool available = scriptingEnabled.Value && game?.IntegrityModeActive != true;
 
             allowClrAccess.Disabled = !available;
+            setShown(allowClrItem, available);
+            setShown(consoleButton, available);
+            setShown(scriptsFolderButton, available && RuntimeInfo.IsDesktop);
+
             consoleButton.Enabled.Value = available && game?.ToggleScriptingConsole != null;
             scriptsFolderButton.Enabled.Value = available;
+        }
+
+        private static void setShown(SettingsItemV2 item, bool shown)
+        {
+            item.CanBeShown.Value = shown;
+
+            if (!item.IsLoaded)
+            {
+                // Avoid a flash of hidden settings while the subsection is still loading.
+                item.Alpha = shown ? 1 : 0;
+                return;
+            }
+
+            if (shown)
+                item.Show();
+            else
+                item.Hide();
+        }
+
+        private static void setShown(SettingsButtonV2 button, bool shown)
+        {
+            button.CanBeShown.Value = shown;
+
+            if (!button.IsLoaded)
+            {
+                button.Alpha = shown ? 1 : 0;
+                return;
+            }
+
+            if (shown)
+                button.Show();
+            else
+                button.Hide();
         }
     }
 }

@@ -22,10 +22,10 @@ namespace osu.Game.API.Scripting.Api.Providers
             return new JsArray(engine, values);
         }
 
-        public static byte[]? FromJs(JsValue value)
+        public static byte[] FromJs(JsValue value)
         {
             if (!value.IsArray())
-                return null;
+                throw new ArgumentException("value must be an array of bytes");
 
             JsArray array = value.AsArray();
             byte[] result = new byte[array.Length];
@@ -35,12 +35,12 @@ namespace osu.Game.API.Scripting.Api.Providers
                 JsValue item = value.Get(i.ToString());
 
                 if (!item.IsNumber())
-                    return null;
+                    throw new ArgumentException("byte array must contain finite numbers");
 
                 double number = item.AsNumber();
 
-                if (double.IsNaN(number))
-                    return null;
+                if (!double.IsFinite(number))
+                    throw new ArgumentException("byte array must contain finite numbers");
 
                 result[i] = (byte)Math.Clamp(number, 0d, 255d);
             }

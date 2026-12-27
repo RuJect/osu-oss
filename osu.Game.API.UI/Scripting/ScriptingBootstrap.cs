@@ -2,6 +2,8 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using osu.Framework.Bindables;
+using osu.Framework.Logging;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
 
@@ -13,13 +15,18 @@ namespace osu.Game.API.UI.Scripting
     /// </summary>
     public class ScriptingBootstrap : IDisposable
     {
-        private readonly ScriptingLoader loader;
+        private static readonly Logger logger = Logger.GetLogger("scripts");
+
+        private readonly ScriptingLoader? loader;
         private readonly OsuGame game;
+        private readonly PluginBootstrap pluginBootstrap;
 
         private ScriptingConsoleOverlay? overlay;
         private IDisposable? overlayRegistration;
+        private IBindable<bool>? scriptingEnabled;
+        private ScriptManager? manager;
 
-        public ScriptManager? Manager => loader.Manager;
+        public ScriptManager? Manager => manager;
 
         /// <summary>
         /// Constructed around the same <see cref="PluginBootstrap"/> that owns the system plugin. The
@@ -28,6 +35,10 @@ namespace osu.Game.API.UI.Scripting
         public ScriptingBootstrap(OsuGame game, PluginBootstrap pluginBootstrap)
         {
             this.game = game;
+            this.pluginBootstrap = pluginBootstrap;
+
+            if (pluginBootstrap.IntegrityModeActive)
+                return;
 
             loader = new ScriptingLoader(pluginBootstrap);
             loader.Initialised += onInitialised;
@@ -36,8 +47,40 @@ namespace osu.Game.API.UI.Scripting
                 onInitialised(loader.Manager);
         }
 
-        private void onInitialised(ScriptManager manager)
+        private void onInitialised(ScriptManager scriptManager)
         {
+            if (game.IntegrityModeActive)
+                return;
+
+            manager = scriptManager;
+
+            var enabled = pluginBootstrap.ScriptingEnabledBindable;
+
+            if (!ReferenceEquals(scriptingEnabled, enabled))
+            {
+                if (scriptingEnabled != null)
+                    scriptingEnabled.ValueChanged -= onScriptingEnabledChanged;
+                scriptingEnabled = enabled;
+                if (scriptingEnabled != null)
+                {
+                    scriptingEnabled.ValueChanged += onScriptingEnabledChanged;
+                    updateOverlay();
+                }
+            }
+            else
+                updateOverlay();
+        }
+
+        private void onScriptingEnabledChanged(ValueChangedEvent<bool> _) => updateOverlay();
+
+        private void updateOverlay()
+        {
+            if (game.IntegrityModeActive || manager == null || !pluginBootstrap.IsScriptingEnabled)
+            {
+                removeOverlay();
+                return;
+            }
+
             if (overlay != null)
                 return;
 
@@ -46,18 +89,49 @@ namespace osu.Game.API.UI.Scripting
             game.ToggleScriptingConsole = toggle;
         }
 
+        private void removeOverlay()
+        {
+            if (overlayRegistration == null && overlay == null && game.ToggleScriptingConsole == null)
+                return;
+
+            if (game.ToggleScriptingConsole == toggle)
+                game.ToggleScriptingConsole = null;
+
+            IDisposable? registration = overlayRegistration;
+            overlayRegistration = null;
+            overlay = null;
+
+            if (registration == null)
+                return;
+
+            try
+            {
+                registration.Dispose();
+            }
+            catch (Exception e)
+            {
+                logger.Add($"failed to remove scripting console: {e.Message}", LogLevel.Error);
+            }
+        }
+
         private void toggle() => overlay?.ToggleVisibility();
 
         public void Dispose()
         {
-            loader.Initialised -= onInitialised;
-            game.ToggleScriptingConsole = null;
+            loader?.Initialised -= onInitialised;
+            if (scriptingEnabled != null)
+                scriptingEnabled.ValueChanged -= onScriptingEnabledChanged;
+            scriptingEnabled = null;
 
-            overlayRegistration?.Dispose();
-            overlayRegistration = null;
-            overlay = null;
-
-            loader.Dispose();
+            try
+            {
+                removeOverlay();
+            }
+            finally
+            {
+                manager = null;
+                loader?.Dispose();
+            }
         }
     }
 }

@@ -120,7 +120,7 @@ namespace osu.Game.API.UI.Plugins.Components
                     list.Add(item);
                 }
 
-                if (plugins.Count == 1 && plugins[0].IsSystem)
+                if (plugins.Count == 0 || (plugins.Count == 1 && plugins[0].IsSystem))
                 {
                     list.Add(new OsuSpriteText
                     {

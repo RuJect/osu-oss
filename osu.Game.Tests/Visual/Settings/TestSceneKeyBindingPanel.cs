@@ -9,9 +9,11 @@ using NUnit.Framework;
 using osu.Framework.Extensions.LocalisationExtensions;
 using osu.Framework.Testing;
 using osu.Framework.Threading;
+using osu.Game.Configuration;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Input.Bindings;
 using osu.Game.Localisation;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Settings;
@@ -49,6 +51,22 @@ namespace osu.Game.Tests.Visual.Settings
         public void TestBasic()
         {
             AddStep("do nothing", () => { });
+        }
+
+        [Test]
+        public void TestScriptingBindingHiddenWhenScriptingDisabled()
+        {
+            AddUntilStep("key bindings loaded", () => panel.ChildrenOfType<GlobalKeyBindingsSubsection>().Any(section => section.IsLoaded));
+            AddAssert("scripting binding shown initially", () => hasRow(GlobalAction.ToggleScriptingConsole));
+
+            AddStep("disable scripting", () => ((SpecialConfigManager)Dependencies.Get(typeof(SpecialConfigManager))).SetValue(SpecialSetting.ScriptingEnabled, false));
+            AddUntilStep("scripting binding hidden", () => !hasRow(GlobalAction.ToggleScriptingConsole));
+            AddAssert("mute binding remains", () => hasRow(GlobalAction.ToggleMute));
+
+            AddStep("enable scripting", () => ((SpecialConfigManager)Dependencies.Get(typeof(SpecialConfigManager))).SetValue(SpecialSetting.ScriptingEnabled, true));
+            AddUntilStep("scripting binding restored", () => hasRow(GlobalAction.ToggleScriptingConsole));
+
+            bool hasRow(GlobalAction action) => panel.ChildrenOfType<KeyBindingRow>().Any(row => row.Action is GlobalAction rowAction && rowAction == action);
         }
 
         [Test]

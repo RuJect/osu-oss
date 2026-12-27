@@ -37,6 +37,9 @@ namespace osu.Game.Overlays
         [Resolved(canBeNull: true)]
         private SpecialConfigManager? specialConfig { get; set; }
 
+        [Resolved(canBeNull: true)]
+        private OsuGame? game { get; set; }
+
         private IBindable<bool>? iconOnlySidebar;
 
         protected override Drawable CreateHeader() => new SettingsHeader(Title, Description);
@@ -185,15 +188,7 @@ namespace osu.Game.Overlays
                 {
                     UseSmallerSidebarButton = true,
                 },
-                new SpecialSection(@"Extras", OsuIcon.Folder,
-                    new LocalOptionsSettings(),
-                    new ScriptingSettings(),
-                    new PluginSettings(),
-                    new BanchoAuthorizationSettings(),
-                    new MaintenanceSettings())
-                {
-                    UseSmallerSidebarButton = true,
-                },
+                createExtrasSection(),
                 new DebugSection()
             });
 
@@ -210,6 +205,25 @@ namespace osu.Game.Overlays
             iconOnlySidebar = specialConfig?.GetBindable<bool>(SpecialSetting.IconOnlySettingsSidebar);
             iconOnlySidebar?.BindValueChanged(_ => updateSidebarExpansion());
             updateSidebarExpansion();
+        }
+
+        private SpecialSection createExtrasSection()
+        {
+            var children = new List<Drawable>
+            {
+                new LocalOptionsSettings(),
+                new PluginSettings(),
+                new BanchoAuthorizationSettings(),
+                new MaintenanceSettings(),
+            };
+
+            if (game?.IntegrityModeActive != true)
+                children.Insert(1, new ScriptingSettings());
+
+            return new SpecialSection(@"Extras", OsuIcon.Folder, children.ToArray())
+            {
+                UseSmallerSidebarButton = true,
+            };
         }
 
         private T createSubPanel<T>(T subPanel)

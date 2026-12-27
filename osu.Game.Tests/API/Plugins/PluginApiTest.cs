@@ -40,10 +40,10 @@ namespace osu.Game.Tests.API.Plugins
         }
 
         [TestCase("0.0.0")]
-        [TestCase("1.6.0")]
-        [TestCase("1.6.0-beta.1")]
-        [TestCase("1.6.0+build.5")]
-        [TestCase("1.6.0-rc.1+build.5")]
+        [TestCase("2.0.0")]
+        [TestCase("2.0.0-beta.1")]
+        [TestCase("2.0.0+build.5")]
+        [TestCase("2.0.0-rc.1+build.5")]
         public void TestValidVersions(string value)
         {
             Assert.That(PluginApi.TryParseVersion(value, out SemanticVersion? version), Is.True);

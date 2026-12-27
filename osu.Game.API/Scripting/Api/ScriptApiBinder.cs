@@ -15,6 +15,9 @@ namespace osu.Game.API.Scripting.Api
     {
         /// <summary>Converts raw script arguments to the parameter types expected by <paramref name="method"/>.</summary>
         public static object?[] ConvertArguments(MethodInfo method, JsValue[] args)
+            => ConvertArguments(method, args, allowClrAccess: false);
+
+        internal static object?[] ConvertArguments(MethodInfo method, JsValue[] args, bool allowClrAccess)
         {
             ParameterInfo[] parameters = method.GetParameters();
             object?[] converted = new object?[parameters.Length];
@@ -37,7 +40,15 @@ namespace osu.Game.API.Scripting.Api
                 }
 
                 JsValue value = i < args.Length ? args[i] : JsValue.Undefined;
-                converted[i] = ConvertArgument(value, parameter.ParameterType);
+
+                try
+                {
+                    converted[i] = ConvertArgument(value, parameter.ParameterType, allowClrAccess);
+                }
+                catch (ArgumentException e)
+                {
+                    throw new ArgumentException($"invalid argument '{parameter.Name}': {e.Message}", e);
+                }
             }
 
             return converted;
@@ -45,30 +56,76 @@ namespace osu.Game.API.Scripting.Api
 
         /// <summary>Converts a single script argument to the given CLR <paramref name="type"/>.</summary>
         public static object? ConvertArgument(JsValue value, Type type)
+            => ConvertArgument(value, type, allowClrAccess: false);
+
+        internal static object? ConvertArgument(JsValue value, Type type, bool allowClrAccess)
         {
             if (type == typeof(JsValue))
                 return value;
 
             if (type == typeof(string))
-                return value.IsString() ? value.AsString() : null;
+            {
+                if (value.IsNull() || value.IsUndefined())
+                    return null;
+
+                if (value.IsString())
+                    return value.AsString();
+
+                throw new ArgumentException("expected a string");
+            }
 
             if (type == typeof(bool))
-                return value.IsBoolean() ? value.AsBoolean() : false;
+            {
+                if (value.IsBoolean())
+                    return value.AsBoolean();
+
+                throw new ArgumentException("expected a boolean");
+            }
 
             if (type == typeof(double))
-                return value.IsNumber() ? value.AsNumber() : 0d;
+                return requireFiniteNumber(value);
 
             if (type == typeof(int))
-                return value.IsNumber() ? (int)value.AsNumber() : 0;
+            {
+                double number = requireFiniteNumber(value);
+
+                if (number < int.MinValue || number > int.MaxValue)
+                    throw new ArgumentException("number is out of range for a 32-bit integer");
+
+                return (int)number;
+            }
 
             if (type == typeof(long))
-                return value.IsNumber() ? (long)value.AsNumber() : 0L;
+            {
+                double number = requireFiniteNumber(value);
 
-            return value.ToObject();
+                if (number < long.MinValue || number > long.MaxValue)
+                    throw new ArgumentException("number is out of range for a 64-bit integer");
+
+                return (long)number;
+            }
+
+            return ScriptValueConverter.ToSafeClrValue(value, allowClrAccess);
+        }
+
+        private static double requireFiniteNumber(JsValue value)
+        {
+            if (!value.IsNumber())
+                throw new ArgumentException("expected a number");
+
+            double number = value.AsNumber();
+
+            if (!double.IsFinite(number))
+                throw new ArgumentException("expected a finite number");
+
+            return number;
         }
 
         /// <summary>Converts a CLR return value back into a <see cref="JsValue"/>.</summary>
         public static JsValue ConvertResult(Engine engine, Type returnType, object? result)
+            => ConvertResult(engine, returnType, result, allowClrAccess: false);
+
+        internal static JsValue ConvertResult(Engine engine, Type returnType, object? result, bool allowClrAccess)
         {
             if (returnType == typeof(void))
                 return JsValue.Undefined;
@@ -79,7 +136,7 @@ namespace osu.Game.API.Scripting.Api
             if (result == null)
                 return JsValue.Undefined;
 
-            return JsValue.FromObject(engine, result);
+            return ScriptValueConverter.ToJs(engine, result, allowClrAccess);
         }
     }
 }

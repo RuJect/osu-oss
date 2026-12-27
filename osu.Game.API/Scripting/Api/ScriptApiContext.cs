@@ -5,9 +5,9 @@ using System;
 using System.Collections.Generic;
 using Jint;
 using Jint.Native;
+using Jint.Runtime;
 using Jint.Runtime.Interop;
 using osu.Game.API.Plugins;
-using osu.Game.API.Services;
 
 namespace osu.Game.API.Scripting.Api
 {
@@ -40,6 +40,8 @@ namespace osu.Game.API.Scripting.Api
 
         /// <summary>The root <c>osu</c> object exposed to the script.</summary>
         public JsObject Api { get; }
+
+        internal bool AllowClrAccess => Instance?.AllowClrAccess == true;
 
         public ScriptApiContext(Engine engine, ScriptInstance instance, PluginContext plugin, ScriptManager manager, JsObject api)
         {
@@ -81,18 +83,45 @@ namespace osu.Game.API.Scripting.Api
         public void AddFunction(JsObject target, string name, Func<JsValue, JsValue[], JsValue> function)
             => target.Set(name, new ClrFunction(Engine, name, (thisObj, args) =>
             {
+                // Stopping a script cancels its token synchronously. Jint only checks amortized constraints
+                // every N statements, so enforce cancellation at every API boundary to stop before any
+                // further script code or side effects run.
+                Instance?.StopToken.ThrowIfCancellationRequested();
+
                 try
                 {
-                    return function(thisObj, args);
+                    JsValue result = function(thisObj, args);
+                    Instance?.StopToken.ThrowIfCancellationRequested();
+                    return result;
                 }
-                catch (Exception e)
+                catch (Exception e) when (!ScriptErrorFormatter.IsControlException(e))
                 {
-                    Services.Output.Log(OutputLevel.Error, Instance.Name, e.Message);
-                    return JsValue.Undefined;
+                    // Providers validate their arguments and may surface host failures. Convert those
+                    // into ordinary catchable JavaScript errors so a script can handle them without
+                    // taking down the engine or leaking a CLR stack trace.
+                    throw toJavaScriptException(name, e);
                 }
             }));
 
         public void AddProperty(JsObject target, string name, object? value)
-            => target.Set(name, JsValue.FromObject(Engine, value));
+            => target.Set(name, ToJs(value, nullAsUndefined: false));
+
+        internal JsValue ToJs(object? value, bool nullAsUndefined = true)
+            => ScriptValueConverter.ToJs(Engine, value, AllowClrAccess, nullAsUndefined);
+
+        internal object? ToClrValue(JsValue value)
+            => ScriptValueConverter.ToSafeClrValue(value, AllowClrAccess);
+
+        private JavaScriptException toJavaScriptException(string name, Exception exception)
+        {
+            if (exception is JavaScriptException javaScriptException)
+                return javaScriptException;
+
+            string detail = string.IsNullOrWhiteSpace(exception.Message) ? exception.GetType().Name : exception.Message;
+            bool typeError = exception is ArgumentException or FormatException or OverflowException or InvalidCastException;
+            var constructor = typeError ? Engine.Intrinsics.TypeError : Engine.Intrinsics.Error;
+
+            return new JavaScriptException(constructor, $"{name}: {detail}");
+        }
     }
 }

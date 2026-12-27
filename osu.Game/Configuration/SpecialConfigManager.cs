@@ -27,8 +27,15 @@ namespace osu.Game.Configuration
 
         // Older Android APKs wrote the desktop defaults even though the runtime was not available.
         // Do not interpret previously saved values as consent to run scripts or allow CLR access.
-        public static SpecialSetting ScriptingEnabledSetting => OperatingSystem.IsAndroid() ? SpecialSetting.AndroidScriptingEnabled : SpecialSetting.ScriptingEnabled;
-        public static SpecialSetting AllowClrAccessSetting => OperatingSystem.IsAndroid() ? SpecialSetting.AndroidAllowClrAccess : SpecialSetting.AllowClrAccess;
+        // The platform keys are intentionally distinct so opt-in consent never transfers between platforms.
+        public static SpecialSetting ScriptingEnabledSetting => ScriptingEnabledSettingFor(OperatingSystem.IsAndroid());
+        public static SpecialSetting AllowClrAccessSetting => AllowClrAccessSettingFor(OperatingSystem.IsAndroid());
+
+        internal static SpecialSetting ScriptingEnabledSettingFor(bool isAndroid)
+            => isAndroid ? SpecialSetting.AndroidScriptingEnabled : SpecialSetting.ScriptingEnabled;
+
+        internal static SpecialSetting AllowClrAccessSettingFor(bool isAndroid)
+            => isAndroid ? SpecialSetting.AndroidAllowClrAccess : SpecialSetting.AllowClrAccess;
 
         protected override string Filename => SpecialStorage.CONFIG_FILENAME;
 

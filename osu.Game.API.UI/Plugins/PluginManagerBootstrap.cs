@@ -24,6 +24,9 @@ namespace osu.Game.API.UI.Plugins
             this.game = game;
             this.plugins = plugins;
 
+            if (game.IntegrityModeActive)
+                return;
+
             plugins.Initialised += onInitialised;
 
             if (plugins.IsInitialised)
@@ -32,7 +35,7 @@ namespace osu.Game.API.UI.Plugins
 
         private void onInitialised()
         {
-            if (overlay != null)
+            if (game.IntegrityModeActive || overlay != null)
                 return;
 
             overlay = new PluginManagerOverlay(plugins);
@@ -45,7 +48,9 @@ namespace osu.Game.API.UI.Plugins
         public void Dispose()
         {
             plugins.Initialised -= onInitialised;
-            game.TogglePluginManager = null;
+
+            if (game.TogglePluginManager == toggle)
+                game.TogglePluginManager = null;
 
             overlayRegistration?.Dispose();
             overlayRegistration = null;

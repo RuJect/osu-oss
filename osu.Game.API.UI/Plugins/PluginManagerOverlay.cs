@@ -6,12 +6,14 @@ using osu.Framework;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
+using osu.Framework.Bindables;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Platform;
 using osu.Game.API.Plugins;
 using osu.Game.API.UI.Plugins.Components;
+using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
@@ -41,8 +43,12 @@ namespace osu.Game.API.UI.Plugins
         private Storage storage = null!;
         private INotificationOverlay? notifications;
         private OsuColour colours = null!;
+        private IBindable<bool>? scriptingEnabled;
+        private bool integrityMode;
 
         private string? selectedId;
+
+        private bool scriptingAvailable => !integrityMode && scriptingEnabled?.Value != false;
 
         public PluginManagerOverlay(IPluginManager manager)
             : base(OverlayColourScheme.Plum)
@@ -53,11 +59,16 @@ namespace osu.Game.API.UI.Plugins
         protected override PluginManagerOverlayHeader CreateHeader() => new PluginManagerOverlayHeader();
 
         [BackgroundDependencyLoader]
-        private void load(Storage storage, INotificationOverlay? notifications, OsuColour colours)
+        private void load(Storage storage, INotificationOverlay? notifications, OsuColour colours, OsuGame? game, SpecialConfigManager? specialConfig)
         {
             this.storage = storage;
             this.notifications = notifications;
             this.colours = colours;
+            integrityMode = game?.IntegrityModeActive == true;
+            scriptingEnabled = specialConfig?.GetBindable<bool>(SpecialConfigManager.ScriptingEnabledSetting);
+
+            if (scriptingEnabled != null)
+                scriptingEnabled.ValueChanged += onScriptingEnabledChanged;
 
             var openFolderButton = new PluginActionButton(FontAwesome.Solid.FolderOpen, "Open plugins folder")
             {
@@ -200,7 +211,10 @@ namespace osu.Game.API.UI.Plugins
                 if (!complete)
                     return;
 
+                bool showScripting = scriptingAvailable;
+
                 PluginInfo[] plugins = manager.Plugins
+                                              .Where(p => showScripting || !p.IsSystem)
                                               .OrderByDescending(p => p.IsSystem)
                                               .ThenByDescending(p => p.IsBuiltIn)
                                               .ThenBy(p => string.IsNullOrWhiteSpace(p.Manifest.Name) ? p.Manifest.Id : p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
@@ -214,11 +228,14 @@ namespace osu.Game.API.UI.Plugins
                     selectedId = null;
 
                 listPanel.SetPlugins(plugins, selectedId);
+                detailsPanel.ShowScriptingDetails = showScripting;
                 detailsPanel.SetPlugin(plugins.FirstOrDefault(p => p.Manifest.Id == selectedId));
 
                 reportErrors(plugins);
             });
         }
+
+        private void onScriptingEnabledChanged(ValueChangedEvent<bool> _) => refresh();
 
         private void reportErrors(IEnumerable<PluginInfo> plugins)
         {
@@ -319,6 +336,8 @@ namespace osu.Game.API.UI.Plugins
             if (isDisposing)
             {
                 manager.PluginsChanged -= refresh;
+                if (scriptingEnabled != null)
+                    scriptingEnabled.ValueChanged -= onScriptingEnabledChanged;
                 listPanel.PluginSelected -= onSelected;
                 listPanel.PluginToggled -= onToggled;
             }

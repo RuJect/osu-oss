@@ -39,7 +39,7 @@ For the C# example below, the DLL is the only entry point you need. Save this ma
   "id": "hello_world",
   "name": "Hello World",
   "version": "1.0.0",
-  "apiVersion": "1.6.0"
+  "apiVersion": "2.0.0"
 }
 ```
 
@@ -89,7 +89,7 @@ Denied capabilities never partially register resources. Depending on the entry p
 - Unavailable services and registrations are exposed as `null` (`Services.Game`, `Services.Host`, `Services.Storage`, `Services.Music`, `Services.Config`, `Services.Notifications`, `Services.Servers`, `context.CursorTrails`, `context.Toolbar`, and `Services.InputManager`) or as `undefined` in JavaScript.
 - Registration and subscription operations return detached handles and do nothing: events, HUD elements, results actions, toolbar widgets, cursor trails, input subscriptions, mods, and the corresponding JavaScript calls.
 - `context.CreateConfig<TSetting>()` throws `InvalidOperationException` without the `config` permission. `PluginHarmony.Apply` throws `PluginHarmonyException` without the `harmony` permission.
-- A plugin without `js` does not start its script or exit script, ignores scripting setting changes, and cannot enable CLR access. `osu.type` and CLR interop also require both the `js` permission and the scripting CLR preference.
+- A plugin without `js` does not start its script or exit script, ignores scripting setting changes, and cannot enable CLR access. `osu.type`, `internal.game`, `internal.host`, and CLR interop also require both the `js` permission and the scripting CLR preference (with `services` still required for `internal`). Without CLR access, arbitrary .NET values returned to or delivered into scripts are suppressed as `undefined`; only primitives, enums, arrays, collections, and dictionaries cross the boundary.
 
 Permissions control host-provided API surfaces; they are not a process sandbox. C# plugin code still runs with the privileges of the client process, and scripts with CLR access enabled can use .NET types available to the client.
 
@@ -111,7 +111,7 @@ Build with `dotnet build -c Release`, then copy `hello_world.dll` into the plugi
 
 ## JavaScript plugins
 
-For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](../scripting.md), with services and storage scoped to its plugin. The script can use capabilities the manifest grants, such as `data`, `hud`, `input`, `music`, `config`, and `notifications`; each ungranted capability is unavailable through its JavaScript API as described above. CLR access additionally requires the global scripting setting and is never enabled without the `js` permission. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
+For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](../scripting.md), with services and storage scoped to its plugin. The script can use capabilities the manifest grants, such as `data`, `hud`, `input`, `music`, `config`, and `notifications`; each ungranted capability is unavailable through its JavaScript API as described above. CLR access additionally requires the global scripting setting and is never enabled without the `js` permission. Plugin scripts run on the game update thread under the same per-entry execution limits as global scripts (100 ms and 1,000,000 statements by default); see [execution limits](../scripting.md#execution-limits). Disabling scripting or CLR access stops the running plugin script and clears its pending callbacks; re-enabling the setting does not restart it automatically, and the host must start it again explicitly. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
 
 ## Lifecycle and enabled state
 

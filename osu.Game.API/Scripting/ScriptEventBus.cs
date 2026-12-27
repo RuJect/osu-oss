@@ -72,18 +72,32 @@ namespace osu.Game.API.Scripting
             if (args == null || instance.State != ScriptExecutionState.Running)
                 return;
 
+            instance.EnterExecution();
+
             try
             {
-                instance.Engine.Invoke(handler, args);
-                instance.Engine.Advanced.ProcessTasks();
-            }
-            catch (Exception e)
-            {
-                OnHandlerError?.Invoke(instance, e);
-            }
+                try
+                {
+                    object?[] converted = new object?[args.Length];
 
-            if (once)
-                unsubscribe(instance, handler);
+                    for (int i = 0; i < args.Length; i++)
+                        converted[i] = Api.ScriptValueConverter.ToJs(instance.Engine, args[i], instance.AllowClrAccess, nullAsUndefined: false);
+
+                    instance.Engine.Invoke(handler, converted);
+                    instance.Engine.Advanced.ProcessTasks();
+                }
+                catch (Exception e)
+                {
+                    OnHandlerError?.Invoke(instance, e);
+                }
+
+                if (once)
+                    unsubscribe(instance, handler);
+            }
+            finally
+            {
+                instance.ExitExecution();
+            }
         }
 
         public void Unsubscribe(ScriptInstance instance, string eventName, JsValue handler) => unsubscribe(instance, handler);
@@ -93,31 +107,52 @@ namespace osu.Game.API.Scripting
             if (!subscriptions.TryGetValue(instance, out List<Subscription>? list))
                 return;
 
-            foreach (Subscription subscription in list.Where(s => s.Handler == handler).ToArray())
-            {
-                subscription.Token.Dispose();
+            Subscription[] matches = list.Where(s => s.Handler == handler).ToArray();
+
+            if (matches.Length == 0)
+                return;
+
+            foreach (Subscription subscription in matches)
                 list.Remove(subscription);
-            }
 
             if (list.Count == 0)
                 subscriptions.Remove(instance);
+
+            foreach (Subscription subscription in matches)
+                dispose(subscription);
         }
 
         /// <summary>Removes every subscription belonging to <paramref name="instance"/>.</summary>
         public void RemoveFor(ScriptInstance instance)
         {
-            if (!subscriptions.TryGetValue(instance, out List<Subscription>? list))
+            if (!subscriptions.Remove(instance, out List<Subscription>? list))
                 return;
 
-            foreach (Subscription subscription in list)
-                subscription.Token.Dispose();
+            Subscription[] snapshot = list.ToArray();
+            list.Clear();
 
-            subscriptions.Remove(instance);
+            foreach (Subscription subscription in snapshot)
+                dispose(subscription);
         }
 
         /// <summary>Whether <paramref name="instance"/> currently has any event subscriptions.</summary>
         public bool HasSubscriptions(ScriptInstance instance)
             => subscriptions.TryGetValue(instance, out List<Subscription>? list) && list.Count > 0;
+
+        /// <summary>Number of script instances currently tracked by this bus. Exposed internally for lifecycle tests.</summary>
+        internal int TrackedInstanceCount => subscriptions.Count;
+
+        private void dispose(Subscription subscription)
+        {
+            try
+            {
+                subscription.Token.Dispose();
+            }
+            catch (Exception e)
+            {
+                eventService.LogCleanupError("script event subscription", e);
+            }
+        }
 
         /// <summary>Publishes a custom script event (from <c>osu.emit</c>).</summary>
         public void Emit(string eventName, object?[] args) => eventService.Publish(new ScriptEvent(eventName, args));

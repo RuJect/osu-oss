@@ -5,18 +5,25 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Platform;
 using osu.Framework.Testing;
 using osu.Game.API.Plugins;
 using osu.Game.API.UI.Plugins;
 using osu.Game.API.UI.Plugins.Components;
+using osu.Game.Configuration;
+using osu.Game.Graphics.Sprites;
 
 namespace osu.Game.Tests.Visual.UserInterface
 {
     [TestFixture]
     public partial class TestScenePluginManagerOverlay : OsuTestScene
     {
+        [Cached]
+        private readonly SpecialConfigManager specialConfig = new SpecialConfigManager(new TemporaryNativeStorage("osu-oss-plugin-manager-overlay-test"));
+
         private FakePluginManager manager = null!;
         private PluginManagerOverlay overlay = null!;
 
@@ -78,6 +85,36 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddStep("enable disabled plugin", () => manager.SetEnabled("disabled", true));
 
             AddAssert("plugin enabled", () => manager.Plugins.Single(p => p.Manifest.Id == "disabled").IsEnabled);
+        }
+
+        [Test]
+        public void TestScriptingDisabledHidesSystemPluginAndScriptingDetails()
+        {
+            AddStep("disable scripting", () => specialConfig.SetValue(SpecialSetting.ScriptingEnabled, false));
+            AddStep("populate plugins", () => manager.SetPlugins(createPlugins()));
+
+            AddUntilStep("system plugin hidden", () => !overlay.ChildrenOfType<PluginListItem>().Any(item => item.Info.IsSystem));
+            AddAssert("external plugins listed", () => overlay.ChildrenOfType<PluginListItem>().Count() == 5);
+
+            AddStep("select javascript plugin", () => overlay.ChildrenOfType<PluginListItem>().Single(item => item.Info.Manifest.Id == "error").Action?.Invoke());
+            AddUntilStep("details shown", () => overlay.ChildrenOfType<PluginDetailsPanel>().Single().ChildrenOfType<OsuSpriteText>().Any(t => t.Text == "Broken Plugin"));
+            AddAssert("javascript chip hidden", () => !overlay.ChildrenOfType<PluginDetailsPanel>().Single().ChildrenOfType<OsuSpriteText>().Any(t => t.Text == "JavaScript"));
+
+            AddStep("enable scripting", () => specialConfig.SetValue(SpecialSetting.ScriptingEnabled, true));
+            AddUntilStep("system plugin visible", () => overlay.ChildrenOfType<PluginListItem>().Any(item => item.Info.IsSystem));
+            AddStep("select system plugin", () => overlay.ChildrenOfType<PluginListItem>().Single(item => item.Info.IsSystem).Action?.Invoke());
+            AddUntilStep("scripting note shown", () => overlay.ChildrenOfType<PluginDetailsPanel>().Single().ChildrenOfType<OsuSpriteText>()
+                                                            .Any(t => t.Text == "Built-in plugin managed by the scripting settings."));
+        }
+
+        [Test]
+        public void TestScriptingDisabledWithOnlySystemPluginShowsEmptyState()
+        {
+            AddStep("disable scripting", () => specialConfig.SetValue(SpecialSetting.ScriptingEnabled, false));
+            AddStep("populate system only", () => manager.SetPlugins(new[] { createPlugins()[0] }));
+
+            AddUntilStep("empty state shown", () => overlay.ChildrenOfType<OsuSpriteText>().Any(t => t.Text == "No external plugins installed."));
+            AddAssert("system plugin hidden", () => !overlay.ChildrenOfType<PluginListItem>().Any());
         }
 
         private static PluginInfo[] createPlugins()

@@ -41,6 +41,8 @@ namespace osu.Game.API.Scripting
 
         public PluginContext Plugin { get; }
 
+        internal ScriptEngineFactory EngineFactory => engineFactory;
+
         public ScriptManager(PluginContext pluginContext)
         {
             Plugin = pluginContext;

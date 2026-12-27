@@ -119,8 +119,18 @@ namespace osu.Game.API.Scripting
                 }
                 finally
                 {
-                    screenBridge?.Dispose();
-                    screenBridge = null;
+                    try
+                    {
+                        screenBridge?.Dispose();
+                    }
+                    catch (Exception e)
+                    {
+                        context.Logger.Error($"failed to detach screen events: {e.Message}");
+                    }
+                    finally
+                    {
+                        screenBridge = null;
+                    }
                 }
             }
         }

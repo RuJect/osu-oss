@@ -25,6 +25,8 @@ namespace osu.Game.API.UI.Plugins.Components
         private readonly Action<PluginInfo> reload;
         private readonly Func<string, Drawable?> createSettings;
 
+        internal bool ShowScriptingDetails { get; set; } = true;
+
         private readonly Box background;
         private readonly OsuScrollContainer scroll;
         private readonly FillFlowContainer flow;
@@ -209,13 +211,16 @@ namespace osu.Game.API.UI.Plugins.Components
 
                 if (info.IsSystem)
                 {
-                    flow.Add(new OsuSpriteText
+                    if (ShowScriptingDetails)
                     {
-                        Text = "Built-in plugin managed by the scripting settings.",
-                        Font = OsuFont.GetFont(size: 11),
-                        Colour = colourProvider.Foreground1,
-                        Shadow = false,
-                    });
+                        flow.Add(new OsuSpriteText
+                        {
+                            Text = "Built-in plugin managed by the scripting settings.",
+                            Font = OsuFont.GetFont(size: 11),
+                            Colour = colourProvider.Foreground1,
+                            Shadow = false,
+                        });
+                    }
                 }
                 else if (!info.Manifest.CanUnloadAtRuntime || !info.Manifest.CanLoadAtRuntime)
                 {
@@ -263,7 +268,7 @@ namespace osu.Game.API.UI.Plugins.Components
                 permissions.Add(new PermissionChip("Events", colours.Blue1));
             if (manifestPermissions.CanUseData)
                 permissions.Add(new PermissionChip("Data", colours.Green1));
-            if (manifestPermissions.CanUseJs)
+            if (manifestPermissions.CanUseJs && ShowScriptingDetails)
                 permissions.Add(new PermissionChip("JavaScript", colours.Purple1));
             if (manifestPermissions.CanUseHarmony)
                 permissions.Add(new PermissionChip("Harmony", colours.Pink1));

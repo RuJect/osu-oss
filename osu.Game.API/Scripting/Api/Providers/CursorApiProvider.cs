@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Threading.Tasks;
 using Jint;
 using Jint.Native;
@@ -40,7 +41,7 @@ namespace osu.Game.API.Scripting.Api.Providers
         /// </summary>
         [ScriptApi(Target = "cursor")]
         public Task MoveTo(double x, double y, JsValue duration)
-            => cursorService.MoveTo(x, y, duration.IsNumber() ? duration.AsNumber() : null);
+            => cursorService.MoveTo(x, y, optionalDuration(duration));
 
         /// <summary>
         /// Moves the cursor to <paramref name="x"/>, <paramref name="y"/> at <paramref name="speed"/> pixels per
@@ -48,5 +49,16 @@ namespace osu.Game.API.Scripting.Api.Providers
         /// </summary>
         [ScriptApi(Target = "cursor")]
         public Task MoveAtSpeed(double x, double y, double speed) => cursorService.MoveAtSpeed(x, y, speed);
+
+        private static double? optionalDuration(JsValue value)
+        {
+            if (value.IsUndefined() || value.IsNull())
+                return null;
+
+            if (!value.IsNumber() || !double.IsFinite(value.AsNumber()))
+                throw new ArgumentException("duration must be a finite number");
+
+            return value.AsNumber();
+        }
     }
 }

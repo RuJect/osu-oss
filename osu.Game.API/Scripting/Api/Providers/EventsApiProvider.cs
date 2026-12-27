@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using Jint;
 using Jint.Native;
@@ -16,33 +17,42 @@ namespace osu.Game.API.Scripting.Api.Providers
         [ScriptApi]
         public void On(string? eventName, JsValue handler)
         {
-            if (eventName != null && handler.IsCallable())
-                Context.Events.Subscribe(Context.Instance, eventName, handler);
+            validateSubscription(eventName, handler);
+            Context.Events.Subscribe(Context.Instance, eventName!, handler);
         }
 
         [ScriptApi]
         public void Off(string? eventName, JsValue handler)
         {
-            if (eventName != null && handler.IsCallable())
-                Context.Events.Unsubscribe(Context.Instance, eventName, handler);
+            validateSubscription(eventName, handler);
+            Context.Events.Unsubscribe(Context.Instance, eventName!, handler);
         }
 
         [ScriptApi]
         public void Once(string? eventName, JsValue handler)
         {
-            if (eventName != null && handler.IsCallable())
-                Context.Events.SubscribeOnce(Context.Instance, eventName, handler);
+            validateSubscription(eventName, handler);
+            Context.Events.SubscribeOnce(Context.Instance, eventName!, handler);
         }
 
         [ScriptApi]
         public void Emit(JsValue[] args)
         {
-            if (args.Length >= 1 && args[0].IsString())
-            {
-                string name = args[0].AsString();
-                object?[] payload = args.Skip(1).Cast<object?>().ToArray();
-                Context.Runner.Emit(name, payload);
-            }
+            if (args.Length < 1 || !args[0].IsString() || string.IsNullOrWhiteSpace(args[0].AsString()))
+                throw new ArgumentException("event name must be a non-empty string");
+
+            string name = args[0].AsString();
+            object?[] payload = args.Skip(1).Select(Context.ToClrValue).ToArray();
+            Context.Runner.Emit(name, payload);
+        }
+
+        private static void validateSubscription(string? eventName, JsValue handler)
+        {
+            if (string.IsNullOrWhiteSpace(eventName))
+                throw new ArgumentException("event name must be a non-empty string");
+
+            if (!handler.IsCallable())
+                throw new ArgumentException("handler must be a function");
         }
     }
 }

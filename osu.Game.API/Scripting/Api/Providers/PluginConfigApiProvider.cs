@@ -22,8 +22,7 @@ namespace osu.Game.API.Scripting.Api.Providers
             if (config == null || key == null)
                 return JsValue.Undefined;
 
-            object? value = config.GetValue(key);
-            return value == null ? JsValue.Undefined : JsValue.FromObject(Context.Engine, value);
+            return Context.ToJs(config.GetValue(key));
         }
 
         [ScriptApi(Target = "pluginConfig")]
@@ -34,7 +33,7 @@ namespace osu.Game.API.Scripting.Api.Providers
             if (config == null || key == null)
                 return;
 
-            config.SetValue(key, value.IsUndefined() ? null : value.ToObject());
+            config.SetValue(key, value.IsUndefined() ? null : Context.ToClrValue(value));
         }
 
         [ScriptApi(Target = "pluginConfig")]

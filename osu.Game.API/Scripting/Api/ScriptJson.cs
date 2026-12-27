@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using Jint;
 using Jint.Native;
 
@@ -20,7 +21,12 @@ namespace osu.Game.API.Scripting.Api
         public static string Stringify(Engine engine, JsValue value)
         {
             JsValue json = engine.GetValue("JSON");
-            return engine.Invoke(json.Get("stringify"), new object[] { value, JsValue.Null, 2 }).AsString();
+            JsValue result = engine.Invoke(json.Get("stringify"), new object[] { value, JsValue.Null, 2 });
+
+            if (!result.IsString())
+                throw new ArgumentException("value is not JSON-serializable");
+
+            return result.AsString();
         }
     }
 }

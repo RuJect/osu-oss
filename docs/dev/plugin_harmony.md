@@ -14,7 +14,7 @@ Harmony patches need the `harmony` permission. `trusted` implies it.
 {
   "id": "colored_names",
   "version": "1.0.0",
-  "apiVersion": "1.4.0",
+  "apiVersion": "2.0.0",
   "permissions": {
     "harmony": true
   }

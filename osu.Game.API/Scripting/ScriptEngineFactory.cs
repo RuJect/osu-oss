@@ -17,6 +17,9 @@ namespace osu.Game.API.Scripting
     /// </summary>
     public class ScriptEngineFactory
     {
+        internal static readonly TimeSpan DefaultExecutionTimeout = TimeSpan.FromMilliseconds(100);
+        internal const int DefaultMaxStatements = 1_000_000;
+
         private readonly PluginContext plugin;
         private readonly ScriptManager manager;
         private readonly Func<IReadOnlyList<IScriptApiProvider>> providerFactory;
@@ -26,6 +29,19 @@ namespace osu.Game.API.Scripting
         /// <see cref="PluginScriptHost"/> applies the explicit scripting preference to each host.
         /// </summary>
         public bool AllowClr { get; set; }
+
+        /// <summary>
+        /// Wall-clock budget for each entry into the script engine (module evaluation, task processing,
+        /// timer/event/button callbacks). Configurable for tests; production uses
+        /// <see cref="DefaultExecutionTimeout"/>.
+        /// </summary>
+        internal TimeSpan ExecutionTimeout { get; set; } = DefaultExecutionTimeout;
+
+        /// <summary>
+        /// Maximum number of statements executed in a single engine entry. Configurable for tests;
+        /// production uses <see cref="DefaultMaxStatements"/>.
+        /// </summary>
+        internal int MaxStatements { get; set; } = DefaultMaxStatements;
 
         public ScriptEngineFactory(PluginContext plugin, ScriptManager manager,
                                    Func<IReadOnlyList<IScriptApiProvider>> providerFactory)
@@ -37,12 +53,17 @@ namespace osu.Game.API.Scripting
 
         public Engine Create(ScriptInstance instance, ScriptRunner runner)
         {
-            Options options = new Options()
-                              .CatchClrExceptions()
-                              .EnableModules(new InlineModuleLoader())
-                              .CancellationToken(instance.Cancellation.Token);
+            bool allowClr = AllowClr && plugin.Permissions.CanUseJs;
+            instance.AllowClrAccess = allowClr;
 
-            if (AllowClr && plugin.Permissions.CanUseJs)
+            Options options = new Options()
+                              .CatchClrExceptions(exception => !ScriptErrorFormatter.IsControlException(exception))
+                              .EnableModules(new InlineModuleLoader())
+                              .CancellationToken(instance.StopToken)
+                              .TimeoutInterval(ExecutionTimeout)
+                              .MaxStatements(MaxStatements);
+
+            if (allowClr)
             {
                 options.AllowClr(AppDomain.CurrentDomain.GetAssemblies());
                 options.AllowClrWrite();

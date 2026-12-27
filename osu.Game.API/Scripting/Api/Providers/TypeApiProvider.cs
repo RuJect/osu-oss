@@ -15,11 +15,11 @@ namespace osu.Game.API.Scripting.Api.Providers
         [ScriptApi(Name = "type")]
         public JsValue ResolveType(string? name)
         {
-            if (name == null || !Context.Manager.AllowClrAccess || !Context.Plugin.Permissions.CanUseJs)
+            if (name == null || !Context.AllowClrAccess || !Context.Plugin.Permissions.CanUseJs)
                 return JsValue.Undefined;
 
             Type? type = resolve(name);
-            return type != null ? JsValue.FromObject(Context.Engine, type) : JsValue.Undefined;
+            return type != null ? Context.ToJs(type) : JsValue.Undefined;
         }
 
         private static Type? resolve(string name)
