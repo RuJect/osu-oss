@@ -1,11 +1,13 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
+using osu.Game.API.Scripting.Api;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
 using osu.Game.Events;
@@ -339,6 +341,47 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
+        public void TestShutdownDuringAsyncExecutionStopsScriptAndClearsCallbacks()
+        {
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.log('start'); osu.every(10, () => osu.log('tick')); await osu.sleep(1000); osu.log('resumed');");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+            host.Start();
+
+            ClassicAssert.IsTrue(logged("start"));
+            ClassicAssert.That(host.Manager.Runner.Running, Has.Count.EqualTo(1));
+
+            host.Tick(0);
+            host.Shutdown();
+            host.Tick(2000);
+
+            ClassicAssert.IsEmpty(host.Manager.Runner.Running);
+            ClassicAssert.IsFalse(logged("resumed"));
+            ClassicAssert.IsFalse(fixture.Output.History.Any(o => o.Level == OutputLevel.Error));
+        }
+
+        [Test]
+        public void TestReentrantShutdownDuringCallbackInterruptsExecution()
+        {
+            var storage = fixture.CreateScriptStorage();
+            storage.Write("test.js", "osu.onUpdate(() => { osu.log('stopping'); osu.invoke(); osu.log('after'); while (true) {} });");
+
+            var context = createContext(createManifest("test", new PluginManifest.PluginPermissions { Js = true }));
+            using var host = new PluginScriptHost(context, storage, null, false, "test.js", settings);
+            host.Manager.RegisterApiProvider(() => new CallbackApiProvider(() => host.Shutdown()));
+
+            host.Start();
+            host.Tick(0);
+
+            ClassicAssert.IsEmpty(host.Manager.Runner.Running);
+            ClassicAssert.IsTrue(logged("stopping"));
+            ClassicAssert.IsFalse(logged("after"));
+            ClassicAssert.IsFalse(fixture.Output.History.Any(o => o.Level == OutputLevel.Error));
+        }
+
+        [Test]
         public void TestExternalPluginOutputIsScoped()
         {
             var services = new GameServices(new OsuGame(), null!, fixture.Output, fixture.ScriptsRoot, fixture.ScriptsRoot,
@@ -349,6 +392,19 @@ namespace osu.Game.Tests.API.Scripting
 
             ClassicAssert.AreSame(fixture.Output, system.Output);
             ClassicAssert.AreNotSame(fixture.Output, external.Output);
+        }
+
+        private sealed class CallbackApiProvider : ScriptApiProvider
+        {
+            private readonly Action callback;
+
+            public CallbackApiProvider(Action callback)
+            {
+                this.callback = callback;
+            }
+
+            [ScriptApi]
+            public void Invoke() => callback();
         }
 
         private static PluginManifest createManifest(string id, bool trusted)
