@@ -39,7 +39,7 @@ For the C# example below, the DLL is the only entry point you need. Save this ma
   "id": "hello_world",
   "name": "Hello World",
   "version": "1.0.0",
-  "apiVersion": "1.6.0"
+  "apiVersion": "2.0.0"
 }
 ```
 
