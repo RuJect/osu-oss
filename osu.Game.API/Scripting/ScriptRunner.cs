@@ -54,15 +54,39 @@ namespace osu.Game.API.Scripting
 
             try
             {
-                // Scripts run as modules so they can use top-level await.
-                string moduleName = string.IsNullOrEmpty(definition.Name) ? "script" : definition.Name;
-                instance.Engine.Modules.Add(moduleName, definition.Source);
-                instance.ModuleImport = instance.Engine.Modules.StartImport(moduleName);
-                instance.Engine.Advanced.ProcessTasks();
+                instance.EnterExecution();
+
+                try
+                {
+                    // Scripts run as modules so they can use top-level await.
+                    string moduleName = string.IsNullOrEmpty(definition.Name) ? "script" : definition.Name;
+                    instance.Engine.Modules.Add(moduleName, definition.Source);
+                    instance.ModuleImport = instance.Engine.Modules.StartImport(moduleName);
+                    instance.Engine.Advanced.ProcessTasks();
+                }
+                finally
+                {
+                    instance.ExitExecution();
+                }
             }
             catch (Exception e)
             {
+                if (!Enabled || instance.State == ScriptExecutionState.Stopped)
+                {
+                    instance.State = ScriptExecutionState.Stopped;
+                    teardown(instance);
+                    return instance;
+                }
+
                 return failStartup(instance, e);
+            }
+
+            if (!Enabled)
+            {
+                instance.State = ScriptExecutionState.Stopped;
+                teardown(instance);
+                report(OutputLevel.Info, definition.Name, "stopped");
+                return instance;
             }
 
             if (instance.ModuleImport.IsFaulted)
@@ -117,40 +141,51 @@ namespace osu.Game.API.Scripting
                 if (instance.State != ScriptExecutionState.Running)
                     continue;
 
-                instance.Scheduler.Tick(currentTime, e => fail(instance, e));
-
-                if (instance.State != ScriptExecutionState.Running)
-                    continue;
+                instance.EnterExecution();
 
                 try
                 {
-                    instance.Engine.Advanced.ProcessTasks();
+                    instance.Scheduler.Tick(currentTime, e => fail(instance, e));
+
+                    if (instance.State != ScriptExecutionState.Running)
+                        continue;
+
+                    try
+                    {
+                        instance.Engine.Advanced.ProcessTasks();
+                    }
+                    catch (Exception e)
+                    {
+                        fail(instance, e);
+                        continue;
+                    }
+
+                    ModuleImportOperation? import = instance.ModuleImport;
+
+                    if (import == null || (!import.IsCompleted && !import.IsFaulted))
+                        continue;
+
+                    instance.ModuleImport = null;
+
+                    if (import.IsFaulted)
+                    {
+                        fail(instance, moduleException(import));
+                        continue;
+                    }
+
+                    if (isIdle(instance))
+                        complete(instance);
                 }
-                catch (Exception e)
+                finally
                 {
-                    fail(instance, e);
-                    continue;
+                    instance.ExitExecution();
                 }
-
-                ModuleImportOperation? import = instance.ModuleImport;
-
-                if (import == null || (!import.IsCompleted && !import.IsFaulted))
-                    continue;
-
-                instance.ModuleImport = null;
-
-                if (import.IsFaulted)
-                {
-                    fail(instance, moduleException(import));
-                    continue;
-                }
-
-                if (isIdle(instance))
-                    complete(instance);
             }
         }
 
         public void Emit(string eventName, object?[] args) => services.Events.Emit(eventName, args);
+
+        internal void ReportError(ScriptInstance instance, Exception exception) => fail(instance, exception);
 
         private void report(OutputLevel level, string source, string message)
         {
@@ -186,19 +221,26 @@ namespace osu.Game.API.Scripting
 
         private void fail(ScriptInstance instance, Exception e)
         {
-            report(OutputLevel.Error, instance.Name, e.Message);
+            // Cancellation can be the result of an intentional stop (including a script stopping itself)
+            // that has already removed the instance from the running set.
+            if (!running.Contains(instance))
+                return;
+
+            string message = ScriptErrorFormatter.Format(e);
+            report(OutputLevel.Error, instance.Name, message);
             stop(instance, ScriptExecutionState.Error);
-            services.Events.PublishScriptError(instance.Name, e.Message);
+            services.Events.PublishScriptError(instance.Name, message);
         }
 
         private ScriptInstance failStartup(ScriptInstance instance, Exception e)
         {
+            string message = ScriptErrorFormatter.Format(e);
             instance.State = ScriptExecutionState.Error;
-            report(OutputLevel.Error, instance.Name, e.Message);
+            report(OutputLevel.Error, instance.Name, message);
             teardown(instance);
             running.Add(instance);
             RunningScriptsChanged?.Invoke();
-            services.Events.PublishScriptError(instance.Name, e.Message);
+            services.Events.PublishScriptError(instance.Name, message);
             return instance;
         }
 

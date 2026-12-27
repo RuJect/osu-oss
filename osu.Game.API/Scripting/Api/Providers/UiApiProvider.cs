@@ -11,7 +11,6 @@ using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Platform;
 using osu.Game.Graphics.Sprites;
 using osuTK;
-using osu.Game.API.Services;
 
 namespace osu.Game.API.Scripting.Api.Providers
 {
@@ -35,7 +34,6 @@ namespace osu.Game.API.Scripting.Api.Providers
             OsuGame? game = Context.Plugin.Services.RawGame;
             Engine engine = Context.Engine;
             ScriptInstance instance = Context.Instance;
-            OutputLog output = Context.Plugin.Services.Output;
 
             if (host == null || game == null)
                 return JsValue.Undefined;
@@ -107,18 +105,7 @@ namespace osu.Game.API.Scripting.Api.Providers
 
                 if (callback.IsCallable())
                 {
-                    button.Action = () =>
-                    {
-                        try
-                        {
-                            engine.Invoke(callback);
-                            engine.Advanced.ProcessTasks();
-                        }
-                        catch (Exception e)
-                        {
-                            output.Log(OutputLevel.Error, instance.Name, e.Message);
-                        }
-                    };
+                    button.Action = () => invokeCallback(instance, Context.Runner, engine, callback);
                 }
 
                 schedule(() => overlay.AddContent(button));
@@ -139,7 +126,6 @@ namespace osu.Game.API.Scripting.Api.Providers
 
             var instance = Context.Instance;
             var engine = Context.Engine;
-            var output = Context.Plugin.Services.Output;
             var text = new Bindable<string>(label);
             var group = readGroup(options?.IsObject() == true ? options.AsObject().Get("group").ToString() : "End");
             int? defaultIndex = options?.IsObject() == true && options.AsObject().Get("index") is { } index && index.IsNumber()
@@ -158,15 +144,7 @@ namespace osu.Game.API.Scripting.Api.Providers
                         if (!active)
                             return;
 
-                        try
-                        {
-                            engine.Invoke(callback);
-                            engine.Advanced.ProcessTasks();
-                        }
-                        catch (Exception e)
-                        {
-                            output.Log(OutputLevel.Error, instance.Name, e.Message);
-                        }
+                        invokeCallback(instance, Context.Runner, engine, callback);
                     },
                 };
                 text.BindValueChanged(change => button.Text = change.NewValue);
@@ -215,6 +193,25 @@ namespace osu.Game.API.Scripting.Api.Providers
                 return JsValue.Undefined;
             });
             return handle;
+        }
+
+        private static void invokeCallback(ScriptInstance instance, ScriptRunner runner, Engine engine, JsValue callback)
+        {
+            instance.EnterExecution();
+
+            try
+            {
+                engine.Invoke(callback);
+                engine.Advanced.ProcessTasks();
+            }
+            catch (Exception e)
+            {
+                runner.ReportError(instance, e);
+            }
+            finally
+            {
+                instance.ExitExecution();
+            }
         }
 
         private static ToolbarGroup readGroup(string value)

@@ -83,13 +83,20 @@ namespace osu.Game.API.Scripting.Api
         public void AddFunction(JsObject target, string name, Func<JsValue, JsValue[], JsValue> function)
             => target.Set(name, new ClrFunction(Engine, name, (thisObj, args) =>
             {
+                // Stopping a script cancels its token synchronously. Jint only checks amortized constraints
+                // every N statements, so enforce cancellation at every API boundary to stop before any
+                // further script code or side effects run.
+                Instance?.StopToken.ThrowIfCancellationRequested();
+
                 try
                 {
-                    return function(thisObj, args);
+                    JsValue result = function(thisObj, args);
+                    Instance?.StopToken.ThrowIfCancellationRequested();
+                    return result;
                 }
-                catch (Exception e)
+                catch (Exception e) when (!ScriptErrorFormatter.IsControlException(e))
                 {
-                    Services.Output.Log(OutputLevel.Error, Instance.Name, e.Message);
+                    Services.Output.Log(OutputLevel.Error, Instance?.Name ?? "script", ScriptErrorFormatter.Format(e));
                     return JsValue.Undefined;
                 }
             }));

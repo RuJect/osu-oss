@@ -29,6 +29,14 @@ Scripting is enabled by default on desktop, and desktop CLR access is also enabl
 
 When scripting is disabled, only the enable toggle remains visible in **Settings → Extras → Scripting**; the CLR toggle, console button, and script-folder button are hidden, the scripting console overlay and shortcut are not registered, and the scripting key-binding row is hidden. In Integrity Mode the plugin and scripting subsystem are not created at all: **Settings → Extras → Scripting** is omitted, the scripting console and plugin manager overlays/shortcuts are not registered, and only an informational note is shown under **Plugins**. For scripts distributed as part of a plugin, see the [plugin package layout](dev/plugins.md#package-layout).
 
+### Execution limits
+
+Scripts run on the game's update thread; there is no separate script worker thread. To keep a misbehaving script from blocking the client indefinitely, each script engine entry (initial module evaluation, task processing, and timer, event, or UI button callbacks) is limited to **100 ms of wall-clock time** and **1,000,000 executed statements**, whichever is reached first. A script that exceeds either limit is stopped and reported with an execution-limit error. The limits are currently fixed and are not exposed as user settings.
+
+The time budget applies separately to each entry. A long-running async script that yields with `await` or schedules timers can keep running across entries, and each continuation gets a fresh budget. There is no separate memory limit; keep allocations bounded because the time and statement limits bound each entry, not total memory use over a script's lifetime.
+
+The limits are enforced inside the JavaScript engine and cannot interrupt a blocking native or CLR call. Synchronous .NET methods, long-running built-in API calls, and script code waiting on them still block the update thread until they return; prefer awaitable APIs and keep synchronous work short. Stopping a script, disabling scripting, or shutting down the plugin host cancels the script at the next statement check and clears its pending timers, event subscriptions, and other owned resources. Runtime errors include the script name in the output source, the error category, and the JavaScript line/stack location; host .NET stack traces are not shown.
+
 ### Plugin scripts and permissions
 
 Global scripts run in the trusted built-in `system` plugin context. A plugin's own JavaScript entry point is gated by its manifest permissions. Without `js`, the plugin script is not started, applying scripting settings does not start it, and CLR access remains disabled even when the global CLR preference is on.

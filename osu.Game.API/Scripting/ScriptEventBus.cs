@@ -72,23 +72,32 @@ namespace osu.Game.API.Scripting
             if (args == null || instance.State != ScriptExecutionState.Running)
                 return;
 
+            instance.EnterExecution();
+
             try
             {
-                object?[] converted = new object?[args.Length];
+                try
+                {
+                    object?[] converted = new object?[args.Length];
 
-                for (int i = 0; i < args.Length; i++)
-                    converted[i] = Api.ScriptValueConverter.ToJs(instance.Engine, args[i], instance.AllowClrAccess, nullAsUndefined: false);
+                    for (int i = 0; i < args.Length; i++)
+                        converted[i] = Api.ScriptValueConverter.ToJs(instance.Engine, args[i], instance.AllowClrAccess, nullAsUndefined: false);
 
-                instance.Engine.Invoke(handler, converted);
-                instance.Engine.Advanced.ProcessTasks();
+                    instance.Engine.Invoke(handler, converted);
+                    instance.Engine.Advanced.ProcessTasks();
+                }
+                catch (Exception e)
+                {
+                    OnHandlerError?.Invoke(instance, e);
+                }
+
+                if (once)
+                    unsubscribe(instance, handler);
             }
-            catch (Exception e)
+            finally
             {
-                OnHandlerError?.Invoke(instance, e);
+                instance.ExitExecution();
             }
-
-            if (once)
-                unsubscribe(instance, handler);
         }
 
         public void Unsubscribe(ScriptInstance instance, string eventName, JsValue handler) => unsubscribe(instance, handler);
