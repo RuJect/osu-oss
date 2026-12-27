@@ -3,6 +3,7 @@
 
 using System;
 using osu.Framework.Bindables;
+using osu.Framework.Logging;
 using osu.Game.API.Plugins;
 using osu.Game.API.Scripting;
 
@@ -14,6 +15,8 @@ namespace osu.Game.API.UI.Scripting
     /// </summary>
     public class ScriptingBootstrap : IDisposable
     {
+        private static readonly Logger logger = Logger.GetLogger("scripts");
+
         private readonly ScriptingLoader? loader;
         private readonly OsuGame game;
         private readonly PluginBootstrap pluginBootstrap;
@@ -94,9 +97,21 @@ namespace osu.Game.API.UI.Scripting
             if (game.ToggleScriptingConsole == toggle)
                 game.ToggleScriptingConsole = null;
 
-            overlayRegistration?.Dispose();
+            IDisposable? registration = overlayRegistration;
             overlayRegistration = null;
             overlay = null;
+
+            if (registration == null)
+                return;
+
+            try
+            {
+                registration.Dispose();
+            }
+            catch (Exception e)
+            {
+                logger.Add($"failed to remove scripting console: {e.Message}", LogLevel.Error);
+            }
         }
 
         private void toggle() => overlay?.ToggleVisibility();
@@ -108,15 +123,15 @@ namespace osu.Game.API.UI.Scripting
                 scriptingEnabled.ValueChanged -= onScriptingEnabledChanged;
             scriptingEnabled = null;
 
-            if (game.ToggleScriptingConsole == toggle)
-                game.ToggleScriptingConsole = null;
-
-            overlayRegistration?.Dispose();
-            overlayRegistration = null;
-            overlay = null;
-            manager = null;
-
-            loader?.Dispose();
+            try
+            {
+                removeOverlay();
+            }
+            finally
+            {
+                manager = null;
+                loader?.Dispose();
+            }
         }
     }
 }

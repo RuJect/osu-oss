@@ -2,10 +2,12 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using Jint;
 using Jint.Native;
 using osu.Framework.Graphics;
 using osu.Framework.Bindables;
+using osu.Framework.Threading;
 using osu.Game.Overlays.Toolbar;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Platform;
@@ -34,22 +36,132 @@ namespace osu.Game.API.Scripting.Api.Providers
             OsuGame? game = Context.Plugin.Services.RawGame;
             Engine engine = Context.Engine;
             ScriptInstance instance = Context.Instance;
+            ScriptRunner runner = Context.Runner;
 
             if (host == null || game == null)
                 return JsValue.Undefined;
 
             var overlay = new ScriptOverlay(title ?? "Script");
+            var sync = new object();
+            var pending = new List<ScheduledDelegate>();
             IDisposable? registration = null;
+            bool active = true;
 
-            void schedule(Action action) => host.UpdateThread.Scheduler.Add(action);
+            void reportError(Exception exception)
+            {
+                if (instance.State == ScriptExecutionState.Running)
+                    runner.ReportError(instance, exception);
+                else
+                    instance.ReportCleanupError("overlay", exception);
+            }
+
+            void execute(Action action)
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception e)
+                {
+                    reportError(e);
+                }
+            }
+
+            void schedule(Action action)
+            {
+                lock (sync)
+                {
+                    if (!active)
+                        return;
+                }
+
+                bool ran = false;
+                ScheduledDelegate? scheduled = null;
+
+                scheduled = host.UpdateThread.Scheduler.Add(() =>
+                {
+                    lock (sync)
+                    {
+                        pending.Remove(scheduled!);
+
+                        if (!active)
+                            return;
+
+                        ran = true;
+                    }
+
+                    execute(action);
+                });
+
+                lock (sync)
+                {
+                    if (scheduled == null)
+                        return;
+
+                    if (!active)
+                        scheduled.Cancel();
+                    else if (!ran)
+                        pending.Add(scheduled);
+                }
+            }
+
+            void disposeRegistration(IDisposable value)
+            {
+                try
+                {
+                    value.Dispose();
+                }
+                catch (Exception e)
+                {
+                    instance.ReportCleanupError("overlay", e);
+                }
+            }
+
+            void cleanup()
+            {
+                ScheduledDelegate[] snapshot;
+                IDisposable? registrationToDispose;
+
+                lock (sync)
+                {
+                    if (!active)
+                        return;
+
+                    active = false;
+                    snapshot = pending.ToArray();
+                    pending.Clear();
+                    registrationToDispose = registration;
+                    registration = null;
+                }
+
+                foreach (ScheduledDelegate scheduled in snapshot)
+                    scheduled.Cancel();
+
+                if (registrationToDispose != null)
+                    disposeRegistration(registrationToDispose);
+            }
 
             schedule(() =>
             {
-                if (game.IsLoaded)
-                    registration = game.RegisterExternalOverlay(overlay);
+                if (!game.IsLoaded)
+                    return;
+
+                IDisposable created = game.RegisterExternalOverlay(overlay);
+                bool disposeNow = false;
+
+                lock (sync)
+                {
+                    if (active)
+                        registration = created;
+                    else
+                        disposeNow = true;
+                }
+
+                if (disposeNow)
+                    disposeRegistration(created);
             });
 
-            instance.OnTearDown(() => schedule(() => registration?.Dispose()));
+            instance.OnTearDown(cleanup);
 
             JsObject handle = Context.CreateObject();
 
@@ -105,7 +217,7 @@ namespace osu.Game.API.Scripting.Api.Providers
 
                 if (callback.IsCallable())
                 {
-                    button.Action = () => invokeCallback(instance, Context.Runner, engine, callback);
+                    button.Action = () => invokeCallback(instance, runner, engine, callback);
                 }
 
                 schedule(() => overlay.AddContent(button));
@@ -163,7 +275,15 @@ namespace osu.Game.API.Scripting.Api.Providers
 
                 active = false;
                 instance.ToolbarButtonCount--;
-                registration.Dispose();
+
+                try
+                {
+                    registration.Dispose();
+                }
+                catch (Exception e)
+                {
+                    instance.ReportCleanupError("toolbar button", e);
+                }
             }
 
             instance.OnTearDown(dispose);
@@ -197,6 +317,9 @@ namespace osu.Game.API.Scripting.Api.Providers
 
         private static void invokeCallback(ScriptInstance instance, ScriptRunner runner, Engine engine, JsValue callback)
         {
+            if (instance.State != ScriptExecutionState.Running || instance.StopToken.IsCancellationRequested)
+                return;
+
             instance.EnterExecution();
 
             try

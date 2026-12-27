@@ -40,12 +40,31 @@ namespace osu.Game.API.Scripting.Api.Providers
                 return JsValue.Undefined;
 
             ProgressNotificationHandle notification = Context.Plugin.Services.Notifications.Progress(message);
+            bool finished = false;
+
+            void finish(Action action)
+            {
+                if (finished)
+                    return;
+
+                finished = true;
+                action();
+            }
+
+            Context.Instance.OnTearDown(() =>
+            {
+                if (!finished)
+                {
+                    finished = true;
+                    notification.Cancel();
+                }
+            });
 
             JsObject handle = Context.CreateObject();
 
             Context.AddFunction(handle, "setProgress", (_, args) =>
             {
-                if (args.Length >= 1 && args[0].IsNumber())
+                if (!finished && args.Length >= 1 && args[0].IsNumber())
                     notification.SetProgress((float)args[0].AsNumber());
 
                 return JsValue.Undefined;
@@ -53,13 +72,13 @@ namespace osu.Game.API.Scripting.Api.Providers
 
             Context.AddFunction(handle, "complete", (_, _) =>
             {
-                notification.Complete();
+                finish(notification.Complete);
                 return JsValue.Undefined;
             });
 
             Context.AddFunction(handle, "cancel", (_, _) =>
             {
-                notification.Cancel();
+                finish(notification.Cancel);
                 return JsValue.Undefined;
             });
 
