@@ -3,6 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
+[assembly: InternalsVisibleTo("osu.Game.API.UI")]
 [assembly: InternalsVisibleTo("osu.Game.Tests")]
 [assembly: InternalsVisibleTo("osu.Game.Tests.Android")]
 [assembly: InternalsVisibleTo("osu.Game.Tests.iOS")]

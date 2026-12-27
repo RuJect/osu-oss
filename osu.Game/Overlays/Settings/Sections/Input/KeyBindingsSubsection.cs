@@ -18,6 +18,7 @@ namespace osu.Game.Overlays.Settings.Sections.Input
 {
     public abstract partial class KeyBindingsSubsection : SettingsSubsection
     {
+        private readonly List<KeyBindingRow> rows = new List<KeyBindingRow>();
         private ResetButton resetButton = null!;
 
         /// <summary>
@@ -36,14 +37,30 @@ namespace osu.Game.Overlays.Settings.Sections.Input
             FlowContent.Spacing = new Vector2(0, 3);
         }
 
-        [BackgroundDependencyLoader]
-        private void load()
+        protected override void LoadComplete()
+        {
+            base.LoadComplete();
+            RefreshBindings();
+        }
+
+        /// <summary>
+        /// Whether the binding row for <paramref name="action"/> should be displayed.
+        /// </summary>
+        protected virtual bool IsActionAvailable(int action) => true;
+
+        protected void RefreshBindings()
         {
             var bindings = getAllBindings();
+
+            FlowContent.Clear();
+            rows.Clear();
 
             foreach (var defaultGroup in Defaults.GroupBy(d => d.Action))
             {
                 int intKey = (int)defaultGroup.Key;
+
+                if (!IsActionAvailable(intKey))
+                    continue;
 
                 var row = CreateKeyBindingRow(defaultGroup.Key, defaultGroup)
                     .With(row =>
@@ -54,19 +71,20 @@ namespace osu.Game.Overlays.Settings.Sections.Input
 
                 row.KeyBindings.AddRange(bindings.Where(b => b.ActionInt.Equals(intKey)));
 
-                Add(row);
+                rows.Add(row);
+                FlowContent.Add(row);
 
                 row.IsDefault.BindValueChanged(_ => updateDefaultButtonState());
             }
 
-            Add(resetButton = new ResetButton
+            FlowContent.Add(resetButton = new ResetButton
             {
                 Action = () =>
                 {
                     realm.Write(r =>
                     {
                         // can't use `RestoreDefaults()` for each key binding row here as it might trigger binding conflicts along the way.
-                        foreach (var row in Children.OfType<KeyBindingRow>())
+                        foreach (var row in rows)
                         {
                             foreach (var (currentBinding, defaultBinding) in row.KeyBindings.Zip(row.Defaults))
                                 r.Find<RealmKeyBinding>(currentBinding.ID)!.KeyCombinationString = defaultBinding.ToString();
@@ -81,7 +99,10 @@ namespace osu.Game.Overlays.Settings.Sections.Input
 
         private void updateDefaultButtonState()
         {
-            resetButton.Enabled.Value = !Children.OfType<KeyBindingRow>().All(r => r.IsDefault.Value);
+            if (resetButton == null)
+                return;
+
+            resetButton.Enabled.Value = !rows.All(r => r.IsDefault.Value);
         }
 
         protected abstract IEnumerable<RealmKeyBinding> GetKeyBindings(Realm realm);
@@ -103,7 +124,7 @@ namespace osu.Game.Overlays.Settings.Sections.Input
         {
             var bindings = getAllBindings();
 
-            foreach (var row in Children.OfType<KeyBindingRow>())
+            foreach (var row in rows)
             {
                 row.KeyBindings.Clear();
                 row.KeyBindings.AddRange(bindings.Where(b => b.ActionInt.Equals((int)row.Action)));
@@ -117,7 +138,9 @@ namespace osu.Game.Overlays.Settings.Sections.Input
 
             if (AutoAdvanceTarget && args.CanAdvanceToNextBinding)
             {
-                var next = Children.SkipWhile(c => c != sender).Skip(1).FirstOrDefault();
+                int index = rows.IndexOf(sender);
+                KeyBindingRow? next = index >= 0 && index + 1 < rows.Count ? rows[index + 1] : null;
+
                 if (next != null)
                     GetContainingFocusManager()?.ChangeFocus(next);
             }

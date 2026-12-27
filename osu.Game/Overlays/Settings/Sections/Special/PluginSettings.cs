@@ -16,12 +16,30 @@ namespace osu.Game.Overlays.Settings.Sections.Special
         protected override LocalisableString Header => @"Plugins";
 
         private OsuGame? game;
-        private SettingsButtonV2 managerButton = null!;
+        private SettingsButtonV2? managerButton;
 
         [BackgroundDependencyLoader]
         private void load(OsuGame? game, Storage storage)
         {
             this.game = game;
+
+            if (game?.IntegrityModeActive == true)
+            {
+                Add(new Container
+                {
+                    RelativeSizeAxes = Axes.X,
+                    AutoSizeAxes = Axes.Y,
+                    Padding = SettingsPanel.CONTENT_PADDING,
+                    Child = new SettingsNote
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        Margin = new MarginPadding { Top = -SettingsSection.ITEM_SPACING_V2 },
+                        Current = { Value = new SettingsNote.Data("Plugins are unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
+                    },
+                });
+
+                return;
+            }
 
             AddRange(new Drawable[]
             {
@@ -39,35 +57,23 @@ namespace osu.Game.Overlays.Settings.Sections.Special
                     Action = () => SpecialStorage.GetRoot(storage).PresentFileExternally(SpecialStorage.PLUGINS_FOLDER),
                 },
             });
-
-            if (game?.IntegrityModeActive == true)
-            {
-                Add(new Container
-                {
-                    RelativeSizeAxes = Axes.X,
-                    AutoSizeAxes = Axes.Y,
-                    Padding = SettingsPanel.CONTENT_PADDING,
-                    Child = new SettingsNote
-                    {
-                        RelativeSizeAxes = Axes.X,
-                        Margin = new MarginPadding { Top = -SettingsSection.ITEM_SPACING_V2 },
-                        Current = { Value = new SettingsNote.Data("Plugins are unavailable in Integrity Mode.", SettingsNote.Type.Informational) },
-                    },
-                });
-            }
         }
 
         protected override void LoadComplete()
         {
             base.LoadComplete();
 
-            if (game == null)
+            if (game == null || managerButton == null)
                 return;
 
             game.OnLoadComplete += _ => updateManagerAvailability();
             updateManagerAvailability();
         }
 
-        private void updateManagerAvailability() => managerButton.Enabled.Value = game?.TogglePluginManager != null;
+        private void updateManagerAvailability()
+        {
+            if (managerButton != null)
+                managerButton.Enabled.Value = game?.TogglePluginManager != null;
+        }
     }
 }

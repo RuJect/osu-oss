@@ -12,7 +12,7 @@ To edit scripts outside the desktop client, use **Open scripts folder**. Save fi
 
 ## Android
 
-JavaScript is off by default. Enable it in **Settings → Extras → Scripting**, then tap **Open scripting console**. Use **Keyboard** to show or hide the soft keyboard. Use **Save As** to keep a new script between sessions, and **Run** to execute it.
+JavaScript is off by default, and CLR access is off by default as well. Enable it in **Settings → Extras → Scripting**, then tap **Open scripting console**. Use **Keyboard** to show or hide the soft keyboard. Use **Save As** to keep a new script between sessions, and **Run** to execute it.
 
 If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/files/osu-oss/scripts/` (for example via ADB when your device permits it), then tap **Reload** in the console. Scripting is unavailable in Integrity Mode. Third-party plugins are not loaded by the Android client. Android may kill the process without a normal shutdown, so do not rely on `on_exit.js` to save data.
 
@@ -23,7 +23,11 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 - [Saving data](js_examples/storage.js) and [reading configuration](js_examples/config.js)
 - [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js)
 
-**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs. Disabling CLR access stops every running script so that no existing script keeps CLR access; later scripts start without CLR access. New script engines have CLR access disabled unless the running script host applies this preference. Scripting is off by default on Android and enabled by default on desktop; disabling scripting stops running scripts and prevents new ones from starting. When scripting or CLR access is disabled, the console and script-folder controls are disabled. In Integrity Mode the subsystem is not created at all. For scripts distributed as part of a plugin, see the [plugin package layout](dev/plugins.md#package-layout).
+**Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs.
+
+Scripting is enabled by default on desktop, and desktop CLR access is also enabled by default. Both scripting and CLR access are off by default on Android. The desktop and Android settings use distinct storage keys, so turning scripting or CLR access on in one client never grants consent in the other. Disabling scripting stops running scripts and prevents new ones from starting; re-enabling it does not automatically restart scripts that were stopped, so start them explicitly again. Scripts that were disabled at startup (`on_launch.js`) start on the first enable instead. Disabling CLR access stops every running script so that no existing script keeps CLR access. Re-enabling CLR access does not restart them automatically, and engines created afterwards get CLR access only if the `js` permission/gate allows it. Turning CLR access on does not change engines that are already running.
+
+When scripting is disabled, only the enable toggle remains visible in **Settings → Extras → Scripting**; the CLR toggle, console button, and script-folder button are hidden, the scripting console overlay and shortcut are not registered, and the scripting key-binding row is hidden. In Integrity Mode the plugin and scripting subsystem are not created at all: **Settings → Extras → Scripting** is omitted, the scripting console and plugin manager overlays/shortcuts are not registered, and only an informational note is shown under **Plugins**. For scripts distributed as part of a plugin, see the [plugin package layout](dev/plugins.md#package-layout).
 
 ### Plugin scripts and permissions
 
@@ -45,6 +49,8 @@ Within a plugin script, each `osu` API is gated by the matching plugin permissio
 | `js` | Running the plugin's script and enabling CLR access. |
 
 The plugin's packaged resources through `osu.res` remain read-only and available to the plugin's own script. Script host APIs, `osu.log`, scheduling, and timers are not gated beyond the plugin activation itself. Permission checks use a snapshot taken when the plugin context is created, so editing the manifest later does not grant access to an active plugin.
+
+Without CLR access, values crossing from the client into JavaScript are restricted to primitives, enums, arrays, collections, and dictionaries (with depth and size limits). Arbitrary .NET objects and `Type` values are suppressed as `undefined` instead of being wrapped for script access, including values delivered by event subscriptions, configuration, and provider results. Without the `services` permission, `internal.game` and `internal.host` are not exposed, and without CLR access they remain unavailable even with that permission. The same applies to `osu.type` and raw provider objects. Scripts without CLR access also cannot smuggle CLR objects back through `osu.emit` payloads; only plain values are copied.
 
 Permission gating is not a process sandbox. Scripts run in the client process, and enabling CLR access exposes the same .NET runtime privileges as the client. Enable CLR access only for scripts you trust.
 

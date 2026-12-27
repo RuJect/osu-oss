@@ -100,6 +100,12 @@ namespace osu.Game.API.Plugins
         /// <summary>Whether background discovery has finished and every discovered plugin has been activated.</summary>
         public bool IsDiscoveryComplete => pluginsLoadedRaised;
 
+        internal bool IntegrityModeActive => game.IntegrityModeActive;
+
+        internal IBindable<bool>? ScriptingEnabledBindable => scriptingEnabledBindable;
+
+        internal bool IsScriptingEnabled => !game.IntegrityModeActive && scriptingEnabledBindable?.Value == true;
+
         /// <summary>Raised on the update thread immediately after the system plugin has been activated.</summary>
         public event Action<LoadedPlugin>? SystemPluginLoaded;
 
