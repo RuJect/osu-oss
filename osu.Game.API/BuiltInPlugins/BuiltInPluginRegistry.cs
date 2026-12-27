@@ -7,6 +7,7 @@ using osu.Game.API.Plugins;
 using osu.Game.API.BuiltInPlugins.KeyOverlay;
 using osu.Game.API.BuiltInPlugins.GameplayMods;
 using osu.Game.API.BuiltInPlugins.HighlightReel;
+using osu.Game.API.BuiltInPlugins.ScreenshotGallery;
 
 namespace osu.Game.API.BuiltInPlugins
 {
@@ -41,6 +42,22 @@ namespace osu.Game.API.BuiltInPlugins
                     Bus = true,
                     ResultsActions = true,
                     Config = true,
+                    Services = true,
+                },
+            }),
+            Register<ScreenshotGalleryPlugin>(new PluginManifest
+            {
+                Id = "screenshot_gallery",
+                Name = "Screenshot Gallery",
+                Icon = FontAwesome.Solid.Images,
+                Description = "Browse screenshots saved on this device.",
+                Version = "1.0.0",
+                ApiVersion = PluginApi.VERSION,
+                EnabledByDefault = true,
+                CanUnloadAtRuntime = true,
+                Permissions = new PluginManifest.PluginPermissions
+                {
+                    Toolbar = true,
                     Services = true,
                 },
             }),

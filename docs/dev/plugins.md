@@ -217,4 +217,4 @@ Use `context.ResultsActions.Register` with a `ResultsActionDefinition` from `osu
 
 ## Built-in plugins
 
-Built-in plugin registration and the criteria for deciding where a client feature belongs are described in [built-in plugin development](builtin_plugins.md). User-facing settings for Key Overlay, Highlight Reel, and Gameplay Mods are described in [Plugins](../plugins.md#built-in-plugins).
+Built-in plugin registration and the criteria for deciding where a client feature belongs are described in [built-in plugin development](builtin_plugins.md). User-facing settings for Key Overlay, Highlight Reel, Gameplay Mods, and Screenshot Gallery are described in [Plugins](../plugins.md#built-in-plugins).

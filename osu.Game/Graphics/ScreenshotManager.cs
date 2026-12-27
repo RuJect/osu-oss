@@ -65,6 +65,11 @@ namespace osu.Game.Graphics
         private Bindable<ScreenshotFormat> screenshotFormat = null!;
         private Bindable<bool> captureMenuCursor = null!;
 
+        /// <summary>
+        /// The storage used for local screenshots. Available once this component is loaded.
+        /// </summary>
+        public Storage ScreenshotStorage => storage;
+
         private Storage storage = null!;
 
         private Sample? shutter;
