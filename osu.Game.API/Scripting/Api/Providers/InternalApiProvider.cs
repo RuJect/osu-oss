@@ -20,6 +20,17 @@ namespace osu.Game.API.Scripting.Api.Providers
         public JsValue Host => toJs(Context.Plugin.Services.Host);
 
         private JsValue toJs(object? value)
-            => Context.AllowClrAccess && value != null ? Context.ToJs(value) : JsValue.Undefined;
+        {
+            if (!Context.AllowClrAccess || value == null)
+                return JsValue.Undefined;
+
+            if (value is JsValue jsValue)
+                return jsValue;
+
+            // Wrap the raw instance directly. The generic value converter treats IEnumerable (which game
+            // objects are, via their drawable containers) as collections, which would leak the internal
+            // drawable tree and can throw for not-yet-loaded instances.
+            return JsValue.FromObject(Context.Engine, value);
+        }
     }
 }
