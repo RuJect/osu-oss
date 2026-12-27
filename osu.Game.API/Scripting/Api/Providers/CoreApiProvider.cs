@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using Jint.Native;
 
@@ -17,20 +18,17 @@ namespace osu.Game.API.Scripting.Api.Providers
         [ScriptApi]
         public JsValue Run(string? name)
         {
-            if (name == null)
-                return JsBoolean.False;
-
-            ScriptInstance? instance = Context.Runner.RunByName(name);
+            string resolved = requireName(name);
+            ScriptInstance? instance = Context.Runner.RunByName(resolved);
             return instance != null ? createHandle(instance) : JsValue.Null;
         }
 
         [ScriptApi]
         public void Stop(string? name)
         {
-            if (name == null)
-                return;
+            string resolved = requireName(name);
 
-            foreach (ScriptInstance instance in Context.Runner.Running.Where(i => i.Name == name).ToArray())
+            foreach (ScriptInstance instance in Context.Runner.Running.Where(i => i.Name == resolved).ToArray())
                 Context.Runner.Stop(instance);
         }
 
@@ -39,6 +37,14 @@ namespace osu.Game.API.Scripting.Api.Providers
 
         [ScriptApi]
         public string[] Scripts() => Context.Repository.GetNames();
+
+        private static string requireName(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("name must be a non-empty string");
+
+            return name;
+        }
 
         private JsObject createHandle(ScriptInstance instance)
         {

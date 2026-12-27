@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using Jint.Native;
 using osu.Game.API.Services;
 
@@ -33,7 +34,13 @@ namespace osu.Game.API.Scripting.Api.Providers
         public void Previous() => Context.Plugin.Services.Music?.Previous();
 
         [ScriptApi(Target = "music")]
-        public void Seek(double position) => Context.Plugin.Services.Music?.Seek(position);
+        public void Seek(double position)
+        {
+            if (position < 0)
+                throw new ArgumentException("position must be non-negative");
+
+            Context.Plugin.Services.Music?.Seek(position);
+        }
 
         /// <summary>Returns metadata for the currently loaded track, or <c>undefined</c> when none.</summary>
         [ScriptApi(Target = "music")]

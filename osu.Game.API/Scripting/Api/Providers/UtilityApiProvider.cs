@@ -33,12 +33,17 @@ namespace osu.Game.API.Scripting.Api.Providers
         public void Each(JsValue collection, JsValue callback)
         {
             if (!callback.IsCallable())
-                return;
+                throw new ArgumentException("callback must be a function");
+
+            if (collection.IsNull() || collection.IsUndefined())
+                throw new ArgumentException("collection must be iterable");
 
             JsValue forEach = collection.Get("forEach");
 
-            if (forEach.IsCallable())
-                Context.Engine.Invoke(forEach, collection, new object[] { callback });
+            if (!forEach.IsCallable())
+                throw new ArgumentException("collection must have a forEach method");
+
+            Context.Engine.Invoke(forEach, collection, new object[] { callback });
         }
 
         [ScriptApi(Target = "kv")]
@@ -58,7 +63,7 @@ namespace osu.Game.API.Scripting.Api.Providers
         {
             StorageService? data = Context.Plugin.Services.Storage;
 
-            if (data == null || key == null || value.IsUndefined())
+            if (data == null || key == null)
                 return;
 
             data.KvWrite(key, ScriptJson.Stringify(Context.Engine, value));

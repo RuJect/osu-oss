@@ -39,22 +39,22 @@ namespace osu.Game.API.Scripting.Api.Providers
         /// </summary>
         [ScriptApi(Target = "keyboard")]
         public Task Press(JsValue keys, JsValue duration)
-            => keyboardService.Press(parseKeys(keys), duration.IsNumber() ? duration.AsNumber() : null);
+            => keyboardService.Press(parseKeys(keys), optionalDuration(duration));
 
         /// <summary>Registers a callback invoked with the key name when a key is pressed.</summary>
         [ScriptApi(Target = "keyboard")]
         public void OnPress(JsValue handler)
         {
-            if (handler.IsCallable())
-                keyboardService.OnPress(key => Context.Engine.Invoke(handler, key.ToString()));
+            requireCallable(handler);
+            keyboardService.OnPress(key => Context.Engine.Invoke(handler, key.ToString()));
         }
 
         /// <summary>Registers a callback invoked with the key name when a key is released.</summary>
         [ScriptApi(Target = "keyboard")]
         public void OnRelease(JsValue handler)
         {
-            if (handler.IsCallable())
-                keyboardService.OnRelease(key => Context.Engine.Invoke(handler, key.ToString()));
+            requireCallable(handler);
+            keyboardService.OnRelease(key => Context.Engine.Invoke(handler, key.ToString()));
         }
 
         protected override void OnRegistered(ScriptApiContext context)
@@ -86,6 +86,23 @@ namespace osu.Game.API.Scripting.Api.Providers
             }
 
             throw new ArgumentException("key must be a string or an array of strings");
+        }
+
+        private static void requireCallable(JsValue handler)
+        {
+            if (!handler.IsCallable())
+                throw new ArgumentException("handler must be a function");
+        }
+
+        private static double? optionalDuration(JsValue value)
+        {
+            if (value.IsUndefined() || value.IsNull())
+                return null;
+
+            if (!value.IsNumber() || !double.IsFinite(value.AsNumber()))
+                throw new ArgumentException("duration must be a finite number");
+
+            return value.AsNumber();
         }
     }
 }

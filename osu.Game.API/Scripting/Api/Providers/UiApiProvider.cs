@@ -209,6 +209,9 @@ namespace osu.Game.API.Scripting.Api.Providers
             {
                 JsValue callback = args.Length >= 2 ? args[1] : JsValue.Undefined;
 
+                if (!callback.IsUndefined() && !callback.IsNull() && !callback.IsCallable())
+                    throw new ArgumentException("button callback must be a function");
+
                 var button = new BasicButton
                 {
                     Text = toText(args, 0),
@@ -233,16 +236,44 @@ namespace osu.Game.API.Scripting.Api.Providers
         public JsValue ToolbarButton(string id, string label, JsValue callback, JsValue? options = null)
         {
             var toolbar = Context.Plugin.Toolbar;
-            if (toolbar == null || string.IsNullOrWhiteSpace(id) || !callback.IsCallable())
+            if (toolbar == null)
                 return JsValue.Undefined;
+
+            if (string.IsNullOrWhiteSpace(id))
+                throw new ArgumentException("toolbar button id must be a non-empty string");
+
+            if (string.IsNullOrWhiteSpace(label))
+                throw new ArgumentException("toolbar button label must be a non-empty string");
+
+            if (!callback.IsCallable())
+                throw new ArgumentException("toolbar button callback must be a function");
+
+            if (options != null && !options.IsUndefined() && !options.IsNull() && !options.IsObject())
+                throw new ArgumentException("toolbar button options must be an object");
 
             var instance = Context.Instance;
             var engine = Context.Engine;
             var text = new Bindable<string>(label);
-            var group = readGroup(options?.IsObject() == true ? options.AsObject().Get("group").ToString() : "End");
-            int? defaultIndex = options?.IsObject() == true && options.AsObject().Get("index") is { } index && index.IsNumber()
-                ? Math.Max(0, (int)index.AsNumber())
-                : null;
+            JsValue groupValue = options?.IsObject() == true ? options.AsObject().Get("group") : JsValue.Undefined;
+            string groupName;
+
+            if (groupValue.IsUndefined() || groupValue.IsNull())
+                groupName = "End";
+            else if (groupValue.IsString())
+                groupName = groupValue.AsString();
+            else
+                throw new ArgumentException("toolbar button group must be a string");
+
+            var group = readGroup(groupName);
+            JsValue indexValue = options?.IsObject() == true ? options.AsObject().Get("index") : JsValue.Undefined;
+            int? defaultIndex;
+
+            if (indexValue.IsUndefined() || indexValue.IsNull())
+                defaultIndex = null;
+            else if (indexValue.IsNumber() && double.IsFinite(indexValue.AsNumber()))
+                defaultIndex = Math.Max(0, (int)indexValue.AsNumber());
+            else
+                throw new ArgumentException("toolbar button index must be a finite number");
             string widgetId = $"script:{instance.Definition.FileName ?? $"session:{instance.StartedAt.Ticks}"}:{id}";
             bool active = true;
             var registration = toolbar.RegisterWidget(new ToolbarWidgetDefinition(widgetId, label, group, layout =>
@@ -297,14 +328,24 @@ namespace osu.Game.API.Scripting.Api.Providers
             });
             Context.AddFunction(handle, "move", (_, args) =>
             {
-                if (active && args.Length >= 2 && args[1].IsNumber())
-                    toolbar.Move(widgetId, readGroup(toText(args, 0)), (int)args[1].AsNumber());
+                if (!active)
+                    return JsValue.Undefined;
+
+                if (args.Length < 2 || !args[1].IsNumber() || !double.IsFinite(args[1].AsNumber()))
+                    throw new ArgumentException("index must be a finite number");
+
+                toolbar.Move(widgetId, readGroup(toText(args, 0)), (int)args[1].AsNumber());
                 return JsValue.Undefined;
             });
             Context.AddFunction(handle, "setVisible", (_, args) =>
             {
-                if (active && args.Length > 0 && args[0].IsBoolean())
-                    toolbar.SetVisible(widgetId, args[0].AsBoolean());
+                if (!active)
+                    return JsValue.Undefined;
+
+                if (args.Length < 1 || !args[0].IsBoolean())
+                    throw new ArgumentException("visible must be a boolean");
+
+                toolbar.SetVisible(widgetId, args[0].AsBoolean());
                 return JsValue.Undefined;
             });
             Context.AddFunction(handle, "dispose", (_, _) =>

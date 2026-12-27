@@ -27,8 +27,13 @@ namespace osu.Game.API.Scripting.Api.Providers
         {
             StorageService? data = Context.Plugin.Services.Storage;
 
-            if (data != null && path != null && content != null)
-                data.Write(path, content);
+            if (data == null || path == null)
+                return;
+
+            if (content == null)
+                throw new ArgumentException("content must be a string");
+
+            data.Write(path, content);
         }
 
         [ScriptApi(Target = "storage")]
@@ -36,8 +41,13 @@ namespace osu.Game.API.Scripting.Api.Providers
         {
             StorageService? data = Context.Plugin.Services.Storage;
 
-            if (data != null && path != null && content != null)
-                data.Append(path, content);
+            if (data == null || path == null)
+                return;
+
+            if (content == null)
+                throw new ArgumentException("content must be a string");
+
+            data.Append(path, content);
         }
 
         [ScriptApi(Target = "storage")]
@@ -60,10 +70,8 @@ namespace osu.Game.API.Scripting.Api.Providers
             if (data == null || path == null)
                 return;
 
-            byte[]? bytes = ScriptBinary.FromJs(value);
-
-            if (bytes != null)
-                data.WriteBytes(path, bytes);
+            byte[] bytes = ScriptBinary.FromJs(value);
+            data.WriteBytes(path, bytes);
         }
 
         [ScriptApi(Target = "storage")]
@@ -119,13 +127,10 @@ namespace osu.Game.API.Scripting.Api.Providers
         {
             StorageService? data = Context.Plugin.Services.Storage;
 
-            if (data == null || path == null || value.IsUndefined())
+            if (data == null || path == null)
                 return;
 
             data.Write(path, ScriptJson.Stringify(Context.Engine, value));
         }
-
-        [ScriptApi(Target = "storage")]
-        public string Directory => Context.Plugin.Services.Storage?.Directory ?? string.Empty;
     }
 }

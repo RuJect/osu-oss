@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using Jint;
 using Jint.Native;
 using osu.Game.API.Services;
 using osu.Game.Configuration;
@@ -35,6 +36,9 @@ namespace osu.Game.API.Scripting.Api.Providers
             if (config == null || setting == null)
                 return;
 
+            if (value.IsNull() || value.IsUndefined())
+                throw new ArgumentException("config value must not be null");
+
             config.SetValue(setting.Value, Context.ToClrValue(value));
         }
 
@@ -42,6 +46,6 @@ namespace osu.Game.API.Scripting.Api.Providers
         public string[] Keys() => Context.Plugin.Services.Config?.Keys() ?? Array.Empty<string>();
 
         private static OsuSetting? parse(string? key)
-            => key == null || !Enum.TryParse<OsuSetting>(key, true, out OsuSetting setting) ? null : setting;
+            => key != null && Enum.TryParse<OsuSetting>(key, true, out OsuSetting setting) && Enum.IsDefined(setting) ? setting : null;
     }
 }
