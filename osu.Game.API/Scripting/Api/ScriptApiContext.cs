@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Jint;
 using Jint.Native;
+using Jint.Runtime;
 using Jint.Runtime.Interop;
 using osu.Game.API.Plugins;
 using osu.Game.API.Services;
@@ -96,8 +97,10 @@ namespace osu.Game.API.Scripting.Api
                 }
                 catch (Exception e) when (!ScriptErrorFormatter.IsControlException(e))
                 {
-                    Services.Output.Log(OutputLevel.Error, Instance?.Name ?? "script", ScriptErrorFormatter.Format(e));
-                    return JsValue.Undefined;
+                    // Providers validate their arguments and may surface host failures. Convert those
+                    // into ordinary catchable JavaScript errors so a script can handle them without
+                    // taking down the engine or leaking a CLR stack trace.
+                    throw toJavaScriptException(name, e);
                 }
             }));
 
@@ -109,5 +112,17 @@ namespace osu.Game.API.Scripting.Api
 
         internal object? ToClrValue(JsValue value)
             => ScriptValueConverter.ToSafeClrValue(value, AllowClrAccess);
+
+        private JavaScriptException toJavaScriptException(string name, Exception exception)
+        {
+            if (exception is JavaScriptException javaScriptException)
+                return javaScriptException;
+
+            string detail = string.IsNullOrWhiteSpace(exception.Message) ? exception.GetType().Name : exception.Message;
+            bool typeError = exception is ArgumentException or FormatException or OverflowException or InvalidCastException;
+            var constructor = typeError ? Engine.Intrinsics.TypeError : Engine.Intrinsics.Error;
+
+            return new JavaScriptException(constructor, $"{name}: {detail}");
+        }
     }
 }

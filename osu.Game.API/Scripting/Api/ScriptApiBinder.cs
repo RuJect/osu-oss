@@ -40,7 +40,15 @@ namespace osu.Game.API.Scripting.Api
                 }
 
                 JsValue value = i < args.Length ? args[i] : JsValue.Undefined;
-                converted[i] = ConvertArgument(value, parameter.ParameterType, allowClrAccess);
+
+                try
+                {
+                    converted[i] = ConvertArgument(value, parameter.ParameterType, allowClrAccess);
+                }
+                catch (ArgumentException e)
+                {
+                    throw new ArgumentException($"invalid argument '{parameter.Name}': {e.Message}", e);
+                }
             }
 
             return converted;
@@ -56,21 +64,61 @@ namespace osu.Game.API.Scripting.Api
                 return value;
 
             if (type == typeof(string))
-                return value.IsString() ? value.AsString() : null;
+            {
+                if (value.IsNull() || value.IsUndefined())
+                    return null;
+
+                if (value.IsString())
+                    return value.AsString();
+
+                throw new ArgumentException("expected a string");
+            }
 
             if (type == typeof(bool))
-                return value.IsBoolean() ? value.AsBoolean() : false;
+            {
+                if (value.IsBoolean())
+                    return value.AsBoolean();
+
+                throw new ArgumentException("expected a boolean");
+            }
 
             if (type == typeof(double))
-                return value.IsNumber() ? value.AsNumber() : 0d;
+                return requireFiniteNumber(value);
 
             if (type == typeof(int))
-                return value.IsNumber() ? (int)value.AsNumber() : 0;
+            {
+                double number = requireFiniteNumber(value);
+
+                if (number < int.MinValue || number > int.MaxValue)
+                    throw new ArgumentException("number is out of range for a 32-bit integer");
+
+                return (int)number;
+            }
 
             if (type == typeof(long))
-                return value.IsNumber() ? (long)value.AsNumber() : 0L;
+            {
+                double number = requireFiniteNumber(value);
+
+                if (number < long.MinValue || number > long.MaxValue)
+                    throw new ArgumentException("number is out of range for a 64-bit integer");
+
+                return (long)number;
+            }
 
             return ScriptValueConverter.ToSafeClrValue(value, allowClrAccess);
+        }
+
+        private static double requireFiniteNumber(JsValue value)
+        {
+            if (!value.IsNumber())
+                throw new ArgumentException("expected a number");
+
+            double number = value.AsNumber();
+
+            if (!double.IsFinite(number))
+                throw new ArgumentException("expected a finite number");
+
+            return number;
         }
 
         /// <summary>Converts a CLR return value back into a <see cref="JsValue"/>.</summary>

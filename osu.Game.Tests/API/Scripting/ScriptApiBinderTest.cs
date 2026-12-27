@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using Jint;
 using Jint.Native;
 using NUnit.Framework;
@@ -28,10 +29,24 @@ namespace osu.Game.Tests.API.Scripting
         }
 
         [Test]
-        public void TestConvertNonStringArgumentReturnsNull()
+        public void TestConvertNullStringArgumentReturnsNull()
         {
-            JsValue value = 42;
-            ClassicAssert.IsNull(ScriptApiBinder.ConvertArgument(value, typeof(string)));
+            ClassicAssert.IsNull(ScriptApiBinder.ConvertArgument(JsValue.Null, typeof(string)));
+            ClassicAssert.IsNull(ScriptApiBinder.ConvertArgument(JsValue.Undefined, typeof(string)));
+        }
+
+        [Test]
+        public void TestConvertWrongTypesThrow()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(() => ScriptApiBinder.ConvertArgument(42, typeof(string)), Throws.ArgumentException);
+                Assert.That(() => ScriptApiBinder.ConvertArgument("true", typeof(bool)), Throws.ArgumentException);
+                Assert.That(() => ScriptApiBinder.ConvertArgument("1", typeof(double)), Throws.ArgumentException);
+                Assert.That(() => ScriptApiBinder.ConvertArgument(double.NaN, typeof(double)), Throws.ArgumentException);
+                Assert.That(() => ScriptApiBinder.ConvertArgument(double.PositiveInfinity, typeof(int)), Throws.ArgumentException);
+                Assert.That(() => ScriptApiBinder.ConvertArgument(1e20, typeof(int)), Throws.ArgumentException);
+            });
         }
 
         [Test]
