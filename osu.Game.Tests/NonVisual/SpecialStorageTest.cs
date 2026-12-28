@@ -43,6 +43,21 @@ namespace osu.Game.Tests.NonVisual
         }
 
         [Test]
+        public void TestSharedDataPathDoesNotChangeSpecialRoot()
+        {
+            using var defaultStorage = new TemporarySpecialStorage($"osu-default-{Guid.NewGuid():N}");
+            using var specialRoot = new TemporarySpecialStorage($"osu-special-{Guid.NewGuid():N}");
+            using var sharedData = new TemporarySpecialStorage($"osu-shared-{Guid.NewGuid():N}");
+            using var host = new CleanRunHeadlessGameHost();
+
+            var osuStorage = new OsuStorage(host, defaultStorage, dataPath: sharedData.RootPath, specialStorageRoot: specialRoot);
+
+            Assert.That(osuStorage.GetFullPath("."), Is.EqualTo(sharedData.GetFullPath(".")));
+            Assert.That(osuStorage.CustomStoragePath, Is.Empty);
+            Assert.That(SpecialStorage.GetRootPath(osuStorage), Is.EqualTo(specialRoot.RootPath));
+        }
+
+        [Test]
         public void TestLegacyStorageIsMigrated()
         {
             using var specialRoot = new TemporarySpecialStorage($"osu-special-{Guid.NewGuid():N}");
