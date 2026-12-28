@@ -77,12 +77,14 @@ namespace osu.Game.API.BuiltInPlugins.ScreenshotGallery
                 InternalChild = new Sprite
                 {
                     Name = "Screenshot image",
-                    Texture = texture,
                     RelativeSizeAxes = Axes.Both,
+                    // Must be assigned before Texture, which defaults Size to the texture dimensions when zero.
+                    Size = osuTK.Vector2.One,
                     FillMode = FillMode.Fit,
                     FillAspectRatio = texture.Width / (float)texture.Height,
                     Anchor = Anchor.Centre,
                     Origin = Anchor.Centre,
+                    Texture = texture,
                 };
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ImageFormatException or InvalidDataException)
