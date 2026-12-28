@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
+using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Platform;
@@ -42,6 +43,24 @@ namespace osu.Game.Tests.Visual.UserInterface
 
         private OsuClickableContainer? card(string name) => overlay?.ChildrenOfType<OsuClickableContainer>().SingleOrDefault(c => c.TooltipText.ToString() == name);
 
+        private static Sprite? screenshotImage(Drawable container) => container.ChildrenOfType<Sprite>().SingleOrDefault(sprite => sprite.Name == "Screenshot image");
+
+        private static bool fitsBounds(Sprite sprite)
+        {
+            if (sprite.Parent == null)
+                return false;
+
+            const float tolerance = 0.01f;
+
+            bool withinBounds = sprite.DrawWidth <= sprite.Parent.DrawWidth + tolerance
+                                && sprite.DrawHeight <= sprite.Parent.DrawHeight + tolerance;
+
+            bool fillsAxis = Math.Abs(sprite.DrawWidth - sprite.Parent.DrawWidth) <= tolerance
+                             || Math.Abs(sprite.DrawHeight - sprite.Parent.DrawHeight) <= tolerance;
+
+            return withinBounds && fillsAxis;
+        }
+
         [Test]
         public void TestLocalGalleryLifecycle()
         {
@@ -60,10 +79,12 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddUntilStep("local screenshot listed", () => card(filename) != null);
             AddAssert("non-image not listed", () => card("ignored.txt") == null);
             AddUntilStep("thumbnail decoded", () => card(filename)!.ChildrenOfType<Sprite>().Any(sprite => sprite.Name == "Screenshot image" && sprite.Texture?.Width == 384));
+            AddUntilStep("thumbnail fits its card", () => screenshotImage(card(filename)!) is { } thumbnail && fitsBounds(thumbnail));
             AddUntilStep("corrupt screenshot handled", () => card("broken.png")!.ChildrenOfType<OsuSpriteText>().Any(text => text.Text.ToString() == "Image unavailable"));
             AddStep("select screenshot", () => card(filename)!.Action?.Invoke());
             AddUntilStep("preview opens", () => overlay!.ChildrenOfType<CompositeDrawable>().Any(d => d.Name == "Screenshot preview" && d.IsPresent));
             AddUntilStep("preview image loaded", () => overlay!.ChildrenOfType<CompositeDrawable>().Single(d => d.Name == "Screenshot preview").ChildrenOfType<Sprite>().Any(sprite => sprite.Name == "Screenshot image" && sprite.Texture?.Width == 1024));
+            AddUntilStep("preview image fits its area", () => overlay!.ChildrenOfType<CompositeDrawable>().Single(d => d.Name == "Screenshot preview") is { } preview && screenshotImage(preview) is { } image && fitsBounds(image));
             AddStep("save another screenshot", () =>
             {
                 using var image = new Image<Rgba32>(32, 64);
