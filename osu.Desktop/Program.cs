@@ -160,12 +160,6 @@ namespace osu.Desktop
                 }
             }
 
-            if (sharedData && dataPath == null)
-            {
-                dataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "osu");
-                Logger.Log($@"Using shared osu! data path ""{dataPath}"".", LoggingTarget.Runtime, LogLevel.Important);
-            }
-
             // Parse recording options
             try
             {
@@ -180,39 +174,25 @@ namespace osu.Desktop
             // If recording mode is enabled, run recording and exit
             if (recordingOptions?.Enabled == true)
             {
-                // Use provided data path or default
-                string recordingDataPath = dataPath ?? getDefaultDataPath();
-
-                try
+                using (var recordingHost = new RecordingHost(recordingOptions, dataPath, sharedData))
                 {
-                    Directory.CreateDirectory(recordingDataPath);
-                }
-                catch (Exception e)
-                {
-                    Logger.Log($@"Could not use data path ""{recordingDataPath}"": {e.Message}", LoggingTarget.Runtime, LogLevel.Error);
-                    return;
-                }
+                    string recordingDataPath = recordingHost.DataPath;
 
-                Logger.Log($"Starting recording: {recordingOptions}", LoggingTarget.Runtime, LogLevel.Important);
+                    if (sharedData && dataPath == null)
+                        Logger.Log($@"Using shared osu! data path ""{recordingDataPath}"".", LoggingTarget.Runtime, LogLevel.Important);
 
-                using (var recordingHost = new RecordingHost(recordingOptions, recordingDataPath))
+                    if (!tryCreateDataPath(recordingDataPath))
+                        return;
+
+                    Logger.Log($"Starting recording: {recordingOptions}", LoggingTarget.Runtime, LogLevel.Important);
                     Environment.ExitCode = recordingHost.RunAndRecord();
+                }
 
                 return;
             }
 
-            if (dataPath != null)
-            {
-                try
-                {
-                    Directory.CreateDirectory(dataPath);
-                }
-                catch (Exception e)
-                {
-                    Logger.Log($@"Could not use provided data path ""{dataPath}"": {e.Message}", LoggingTarget.Runtime, LogLevel.Error);
-                    return;
-                }
-            }
+            if (dataPath != null && !tryCreateDataPath(dataPath))
+                return;
 
             var hostOptions = new HostOptions
             {
@@ -222,6 +202,15 @@ namespace osu.Desktop
 
             using (DesktopGameHost host = Host.GetSuitableDesktopHost(gameName, hostOptions))
             {
+                if (sharedData && dataPath == null)
+                {
+                    dataPath = SharedStorage.ResolveOfficialDataPath(host.UserStoragePaths, host.GetStorage);
+                    Logger.Log($@"Using shared osu! data path ""{dataPath}"".", LoggingTarget.Runtime, LogLevel.Important);
+
+                    if (!tryCreateDataPath(dataPath))
+                        return;
+                }
+
                 Storage specialStorage = host.GetStorage(SpecialStorage.GetDefaultRootPath());
 
                 if (!host.IsPrimaryInstance)
@@ -326,7 +315,19 @@ namespace osu.Desktop
             return false;
         }
 
-        private static string getDefaultDataPath() => SpecialStorage.GetDefaultRootPath();
+        private static bool tryCreateDataPath(string dataPath)
+        {
+            try
+            {
+                Directory.CreateDirectory(dataPath);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger.Log($@"Could not use data path ""{dataPath}"": {e.Message}", LoggingTarget.Runtime, LogLevel.Error);
+                return false;
+            }
+        }
 
         /// <summary>
         /// Reads the configured auth mode from the fixed osu!oss storage root before the game

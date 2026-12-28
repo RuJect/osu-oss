@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using osu.Framework;
 using osu.Framework.Platform;
 using osu.Game;
+using osu.Game.IO;
 using osu.Game.Recording;
 
 namespace osu.Desktop.Recording
@@ -21,16 +22,19 @@ namespace osu.Desktop.Recording
         private readonly DesktopGameHost host;
         private readonly TaskCompletionSource gameLoaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public RecordingHost(RecordingOptions options, string dataPath)
+        public string DataPath => dataPath;
+
+        public RecordingHost(RecordingOptions options, string? dataPath, bool sharedData)
         {
             this.options = options;
-            this.dataPath = dataPath;
 
             host = Host.GetSuitableDesktopHost($"osu-recording-{Guid.NewGuid()}", new HostOptions
             {
                 IPCPipeName = null,
                 FriendlyGameName = OsuGameBase.GAME_NAME,
             });
+
+            this.dataPath = SharedStorage.ResolveDataPath(dataPath, sharedData, host) ?? SpecialStorage.GetDefaultRootPath();
         }
 
         /// <summary>
@@ -41,6 +45,7 @@ namespace osu.Desktop.Recording
             var game = new RecordingGame(options, () => gameLoaded.TrySetResult())
             {
                 DataPath = dataPath,
+                SpecialStorageRoot = host.GetStorage(SpecialStorage.GetDefaultRootPath()),
             };
 
             var controller = new RecordingController(options, host, dataPath);
