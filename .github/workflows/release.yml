@@ -6,6 +6,25 @@ on:
       - master
     tags:
       - '*.*.*-lazer*'
+    # Whitelist source and build inputs so docs-only master pushes do not release.
+    # Tag pushes are not path-filtered.
+    paths:
+      - '.config/**'
+      - '.editorconfig'
+      - '.gitattributes'
+      - '.github/**'
+      - 'CodeAnalysis/**'
+      - 'Directory.Build.*'
+      - 'FodyWeavers.xml'
+      - 'InspectCode.*'
+      - 'Templates/**'
+      - 'UseLocal*'
+      - 'app.manifest'
+      - 'assets/**'
+      - 'global.json'
+      - 'osu.*'
+      - 'osu.*/**'
+      - 'tools/**'
   workflow_dispatch:
     inputs:
       version:

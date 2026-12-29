@@ -1,4 +1,25 @@
-on: [push, pull_request]
+on:
+  push:
+    # Whitelist source and build inputs so docs and other non-code artifacts do not run CI.
+    paths: &code-paths
+      - '.config/**'
+      - '.editorconfig'
+      - '.gitattributes'
+      - '.github/**'
+      - 'CodeAnalysis/**'
+      - 'Directory.Build.*'
+      - 'FodyWeavers.xml'
+      - 'InspectCode.*'
+      - 'Templates/**'
+      - 'UseLocal*'
+      - 'app.manifest'
+      - 'assets/**'
+      - 'global.json'
+      - 'osu.*'
+      - 'osu.*/**'
+      - 'tools/**'
+  pull_request:
+    paths: *code-paths
 name: Continuous Integration
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
