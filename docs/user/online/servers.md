@@ -4,9 +4,16 @@ osu!oss can connect to several online servers. **Bancho**, **Development (dev.pp
 
 Log in from the usual account overlay. Each server keeps its own account, so switching servers does not reuse another server's username, token, or password.
 
+> [!WARNING]
+> The official Bancho server requires custom signing. osu!oss provides unofficial authentication modes that violate the osu! terms of service and may lead to account restrictions, including a permanent ban. See [Authentication](authentication.md) before enabling them.
+
+![Server settings](../images/online/servers.png)
+
+<!-- Screenshot: Settings -> Online -> Server with the Active server dropdown visible. -->
+
 ## Choosing a server
 
-Open **Settings → Online → Server** and pick a server from **Active server**. The setting is stored in `osu-oss/config.ini` as `SelectedServerId`.
+Open **Settings -> Online -> Server** and pick a server from **Active server**. The setting is stored as `SelectedServerId` in `config.ini`, inside the fixed `osu-oss` storage folder (`%LOCALAPPDATA%\osu-oss` on Windows or `~/.local/share/osu-oss` on Linux and macOS).
 
 Changing the server takes effect immediately for API requests **only when the target server does not require Integrity Mode**. Switching between ordinary servers is free. Selecting a server that requires Integrity Mode is persisted for the next launch, but the active connection stays on the current server until the game is restarted with Integrity Mode enabled. Online clients (spectator, multiplayer, metadata) and proprietary auth are fixed when the process starts, so the setting also shows a restart note while the selected server differs from the one used at launch.
 
@@ -19,22 +26,22 @@ Changing the server takes effect immediately for API requests **only when the ta
 | Official g0v0 (`g0v0`) | Standard OAuth. |
 | Self-hosted g0v0 / custom | Standard OAuth. |
 
-The proprietary signing module is only loaded when the selected server advertises that it requires official auth. Servers that only use OAuth never load it, so a custom or self-hosted server works without the official auth machinery.
+The proprietary signing module is only loaded when the selected server advertises that it requires official auth and the matching [authentication mode](authentication.md) is enabled. Servers that only use OAuth never load it, so a custom or self-hosted server works without the official auth machinery.
 
-The startup decision is recorded in `osu-oss/config.ini`. If the selection cannot be read, the game falls back to loading the signing module (the historical behavior).
+The startup decision is recorded in `config.ini`. If the selection cannot be read, the game falls back to loading the signing module (the historical behavior).
 
 ## Integrity Mode
 
-The built-in official **g0v0** profile always starts the client in Integrity Mode. Self-hosted profiles can request it with `requiresIntegrityMode: true`, and users can enable it manually under **Settings → Online → Integrity Mode**.
+The built-in official **g0v0** profile always starts the client in Integrity Mode. Self-hosted profiles can request it with `requiresIntegrityMode: true`, and users can enable it manually under **Settings -> Online -> Integrity Mode**.
 
 Integrity Mode prevents the plugin and JavaScript subsystems from being loaded at all for the whole session. The decision is made at startup, so changing the server or the toggle requires a restart. A server that requires Integrity Mode can never be activated by a live switch, even if the current session already started in Integrity Mode. It only removes the plugin and scripting surface from the client; it is not an anti-cheat and does not make a modified client trustworthy. See [Integrity Mode](integrity-mode.md) for details.
 
 ## `servers.json`
 
-User-defined servers live in `osu-oss/servers/servers.json`, inside the platform's local application data directory:
+User-defined servers live in `servers/servers.json` inside the fixed `osu-oss` storage folder:
 
 - Windows: `%LOCALAPPDATA%\osu-oss\servers\servers.json`
-- Linux (and .NET's XDG mapping on macOS): `~/.local/share/osu-oss/servers/servers.json`
+- Linux and macOS: `~/.local/share/osu-oss/servers/servers.json`
 
 If the file does not exist, only the built-in servers are available. The file can be either a top-level object with a `servers` array or a bare array:
 
@@ -101,7 +108,7 @@ Each entry also trusts its subdomains, so `g0v0.top` covers `lazer-data.g0v0.top
 
 ## `accounts.json`
 
-Per-server credentials are stored in `osu-oss/servers/accounts.json`:
+Per-server credentials are stored in `servers/accounts.json` inside the `osu-oss` storage folder:
 
 ```json
 {
