@@ -1,0 +1,71 @@
+:root {
+  --sl-color-bg: #171020;
+  --sl-color-bg-nav: #20132e;
+  --sl-color-bg-sidebar: #171020;
+  --sl-color-accent-low: #38204d;
+  --sl-color-accent: #cc66ff;
+  --sl-color-accent-high: #e3b5fa;
+}
+:root[data-theme='light'] {
+  --sl-color-bg: white;
+  --sl-color-bg-nav: #fbf5ff;
+  --sl-color-bg-sidebar: #fbf5ff;
+  --sl-color-accent-low: #f3e4fa;
+  --sl-color-accent: #8f42b1;
+  --sl-color-accent-high: #38204d;
+}
+.markdown-alert {
+  --alert-accent: var(--sl-color-gray-2);
+  --alert-border: var(--sl-color-gray-4);
+  --alert-bg: var(--sl-color-gray-6);
+  margin: 1rem 0;
+  padding: 1rem;
+  border-inline-start: 0.25rem solid var(--alert-border);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--alert-bg);
+  color: var(--sl-color-text);
+}
+.markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+.markdown-alert .markdown-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  color: var(--alert-accent);
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.markdown-alert .markdown-alert-title svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: currentColor;
+}
+.markdown-alert-note {
+  --alert-accent: var(--sl-color-blue-high);
+  --alert-border: var(--sl-color-blue);
+  --alert-bg: var(--sl-color-blue-low);
+}
+.markdown-alert-tip {
+  --alert-accent: var(--sl-color-green-high);
+  --alert-border: var(--sl-color-green);
+  --alert-bg: var(--sl-color-green-low);
+}
+.markdown-alert-important {
+  --alert-accent: var(--sl-color-purple-high);
+  --alert-border: var(--sl-color-purple);
+  --alert-bg: var(--sl-color-purple-low);
+}
+.markdown-alert-warning {
+  --alert-accent: var(--sl-color-orange-high);
+  --alert-border: var(--sl-color-orange);
+  --alert-bg: var(--sl-color-orange-low);
+}
+.markdown-alert-caution {
+  --alert-accent: var(--sl-color-red-high);
+  --alert-border: var(--sl-color-red);
+  --alert-bg: var(--sl-color-red-low);
+}
