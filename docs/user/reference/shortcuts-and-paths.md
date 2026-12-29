@@ -44,4 +44,7 @@ Beatmaps, skins, screenshots, local scores, collections, and other game data sta
 
 ## Resetting osu!oss data
 
-**Settings -> Extras -> Maintenance -> Reset osu!oss data** deletes the `osu-oss` folder, including settings, downloaded authentication files, themes, fonts, scripts, plugins, and server profiles. Beatmaps, skins, and scores are not deleted. The client must be restarted after a reset so the default settings and setup can be applied.
+**Settings -> Extras -> Maintenance -> Reset osu!oss data** deletes the `osu-oss` folder, including settings, downloaded authentication files, themes, fonts, scripts, plugins, and server profiles.
+
+> [!WARNING]
+> This reset is permanent and cannot be undone. Beatmaps, skins, scores, and screenshots are not deleted. The client must be restarted after a reset so the default settings and setup can be applied.

@@ -56,7 +56,10 @@ The **Special** section only contains a note. The fork options live in the secti
 
 ## Extras
 
-**Local Options** contains **Show developer build banner** and **Unlock local supporter features**. Unlocking local supporter features enables client-side cosmetic features that normally require an osu!supporter tag. Server-side supporter features remain unavailable, and the option does not grant supporter status on any server.
+**Local Options** contains **Show developer build banner** and **Unlock local supporter features**.
+
+> [!WARNING]
+> **Unlock local supporter features** only enables client-side cosmetic features that normally require an osu!supporter tag. It does not grant supporter status on any server, unlock server-side supporter features, or make a modified client acceptable to the official osu! servers. Turn it off to restore the normal appearance.
 
 **Scripting** controls JavaScript scripting and CLR access. See [JavaScript scripting](extending/scripting.md).
 
@@ -64,4 +67,7 @@ The **Special** section only contains a note. The fork options live in the secti
 
 **Bancho Authorization** controls the authentication mode and lets you clear and re-download the cached authentication files. See [Authentication](online/authentication.md).
 
-**Maintenance** contains **Reset osu!oss data**, which deletes the `osu-oss` folder and restores default settings. See [Updating and troubleshooting](getting-started/updating-and-troubleshooting.md).
+**Maintenance** contains **Reset osu!oss data**.
+
+> [!WARNING]
+> **Reset osu!oss data** permanently deletes the entire `osu-oss` storage folder, including settings, downloaded authentication files, themes, fonts, scripts, plugins, and server profiles. This cannot be undone. Beatmaps, skins, scores, and screenshots in the normal osu! data folder are not deleted. Restart the client after resetting. See [Updating and troubleshooting](getting-started/updating-and-troubleshooting.md).

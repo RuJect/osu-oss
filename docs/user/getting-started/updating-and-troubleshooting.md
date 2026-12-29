@@ -17,7 +17,10 @@ osu!oss keeps fork-specific files in a fixed `osu-oss` folder, independent of th
 
 This folder contains `config.ini`, `auth-blobs`, `scripts`, `plugins`, `themes`, `fonts`, `servers`, and `logs`. Beatmaps, skins, scores, and screenshots stay in the normal osu! data directory. See [Shortcuts and file locations](../reference/shortcuts-and-paths.md) for the full list.
 
-You can reset the osu!oss folder from **Settings -> Extras -> Maintenance -> Reset osu!oss data**. This deletes fork settings, downloaded authentication files, themes, scripts, plugins, fonts, and server profiles. It does not delete beatmaps, skins, or scores. The action cannot be undone.
+You can reset the osu!oss folder from **Settings -> Extras -> Maintenance -> Reset osu!oss data**.
+
+> [!WARNING]
+> Resetting deletes the entire `osu-oss` storage folder, including fork settings, downloaded authentication files, themes, scripts, plugins, fonts, and server profiles. This cannot be undone. Beatmaps, skins, scores, and screenshots are not deleted. Restart the client after resetting so defaults and first-launch setup apply.
 
 ## Common problems
 
