@@ -15,7 +15,7 @@
     devShells = forAllSystems (pkgs: let
       inherit (pkgs.stdenv.hostPlatform) isLinux;
       sdk = pkgs.dotnet-sdk_10;
-      tools = with pkgs; [ python314 uv bun ] ++ pkgs.lib.optionals isLinux [ libseccomp ];
+      tools = with pkgs; [ python314 uv bun nodejs_24 curl ] ++ pkgs.lib.optionals isLinux [ libseccomp ];
       runtimeLibs = with pkgs; [ ffmpeg ] ++ pkgs.lib.optionals isLinux [
         libGL
         vulkan-loader
