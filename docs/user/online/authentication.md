@@ -16,7 +16,7 @@ Open **Settings -> Extras -> Bancho Authorization** and choose an **Authenticati
 The modes are:
 
 - **Disabled** keeps the stock signing behavior. You can still install beatmaps and play locally, but online features that require signed requests will not work. This is the default.
-- **Redirect (official auth module)** downloads the official proprietary game files and uses the official authentication module to sign requests. The files are cached under `osu-oss/auth-blobs` and must match the running client version. The official files can update at any time and may start detecting osu!oss. This mode is available on desktop only.
+- **Redirect (official auth module)** downloads the official proprietary game files and uses the official authentication module to sign requests. The files are cached in the `auth-blobs` folder inside the `osu-oss` storage folder and must match the running client version. The official files can update at any time and may start detecting osu!oss. This mode is available on desktop only.
 - **Android (canonical signing)** signs requests locally using the canonical Android token generation. It needs no downloaded files and does not load the official module. It is not fully known how servers react to desktop scores signed with Android tokens, especially without the touch-device mod.
 
 You can change the mode while the client is running, but the signer is installed before the game starts, so the new mode applies only on the next launch. The settings panel shows a restart note when the selection differs from the active mode.

@@ -14,7 +14,7 @@ The **Toolbar layout** list shows every available widget grouped under **Start**
 
 <!-- Screenshot: Settings -> Interface -> Layout with toolbar position and the Toolbar layout list visible. -->
 
-The layout is saved in `osu-oss/config.ini`, so it survives restarts and updates.
+The layout is saved in `config.ini` inside the `osu-oss` storage folder, so it survives restarts and updates.
 
 ## Notifications
 
