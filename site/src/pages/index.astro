@@ -1,0 +1,146 @@
+---
+import nightly from '../nightly.json'
+import '../home.css'
+const brand = import.meta.env.BASE_URL + 'brand/'
+const wiki = import.meta.env.BASE_URL + 'wiki/'
+const shots = import.meta.env.BASE_URL + 'screenshots/'
+const repo = 'https://git.ruject.fun/RuJect/osu-oss'
+const guides = [
+  ['user/appearance/themes', 'Themes', 'Install a theme or edit its colors and fonts.'],
+  ['user/blender', 'osu!blender', 'Combine rulesets and set mods for each layer.'],
+  ['user/extending/scripting', 'JavaScript', 'Run your first script in the client console.'],
+]
+const screenshots = [
+  ['song-select-favourites.png', 'Song select favourites'],
+  ['highlight-reel.png', 'Highlight Reel'],
+  ['command-palette.png', 'Command palette'],
+  ['key-overlay.png', 'Key Overlay'],
+  ['scripting-console.png', 'Scripting console'],
+  ['screenshot-gallery.png', 'Screenshot Gallery'],
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" href={brand + 'osu-oss.png'} />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="apple-touch-icon" href={brand + 'osu-oss.png'} />
+    {Astro.site && (
+      <meta property="og:image" content={new URL(brand + 'osu-oss-banner.png', Astro.site).href} />
+    )}
+    <title>osu!oss — Custom osu!lazer client</title>
+    <meta
+      name="description"
+      content="Download the latest osu!oss nightly and explore themes, mixed rulesets, plugins and JavaScript scripting."
+    />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href={import.meta.env.BASE_URL}>
+          <img src={brand + 'osu-oss.png'} alt="" width="36" height="36" />
+          osu!oss
+        </a>
+        <a href={wiki}>Wiki</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="https://github.com/RuJect/osu-oss/releases">Releases</a>
+        <a href={repo}>Source</a>
+      </nav>
+    </header>
+    <main>
+      <h1>
+        <img
+          src={brand + 'osu-oss-banner.svg'}
+          width="1280"
+          height="384"
+          alt="osu!oss — Unofficial osu!lazer fork"
+        />
+      </h1>
+      <section class="release">
+        <div>
+          <h2>Latest nightly</h2>
+          <code>{nightly.version}</code>
+        </div>
+        <div class="actions">
+          <div class="buttons">
+            <a id="download" href="#platforms">
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+              </svg>
+              <strong>Choose platform</strong>
+            </a>
+            <a href={wiki}>
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+              >
+                <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+              </svg>
+              Read the wiki
+            </a>
+          </div>
+          <details id="platforms">
+            <summary>Other platforms</summary>
+            <div id="list">
+              {Object.entries(nightly.links).map(([os, url]) => (
+                <a href={url}>{os}</a>
+              ))}
+            </div>
+          </details>
+        </div>
+      </section>
+      <aside>
+        Using osu!oss on official osu! servers violates the terms of service and may result in a
+        permanent ban. <a href={wiki + 'user/'}>Read the warning</a>
+      </aside>
+      <section class="guides">
+        <div>
+          <h2>Explore the wiki</h2>
+          <p>
+            Customize your interface, mix game modes or extend the client with plugins and scripts.
+          </p>
+          <a href={wiki + 'user/getting-started/'}>Getting started →</a>
+        </div>
+        <div>
+          {guides.map(([slug, title, desc]) => (
+            <a class="guide" href={wiki + slug + '/'}>
+              <strong>{title}</strong>
+              <span>{desc}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ))}
+        </div>
+      </section>
+      <section class="screenshots" id="screenshots">
+        <h2>Screenshots</h2>
+        <div class="gallery">
+          {screenshots.map(([file, title]) => (
+            <figure>
+              <img src={shots + file} alt={title} loading="lazy" decoding="async" />
+              <figcaption>{title}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+      <footer>osu!oss by RuJect · Independent of ppy</footer>
+    </main>
+    <script>
+      import '../download'
+    </script>
+  </body>
+</html>
