@@ -1,6 +1,6 @@
 # Plugin development
 
-This guide covers the package format, manifest, lifecycle, permissions, and API for C# and JavaScript plugins. See [Plugins](../plugins.md) for installation and built-in plugin usage.
+This guide covers the package format, manifest, lifecycle, permissions, and API for C# and JavaScript plugins. See [Plugins](../user/extending/plugins.md) for installation and built-in plugin usage.
 
 The plugin subsystem in [`osu.Game.API`](../../osu.Game.API/) manages discovery, activation, enabled state, plugin-scoped services, configuration, and cleanup. The Plugin Manager displays discovered plugins and controls their runtime lifecycle.
 
@@ -13,7 +13,7 @@ The plugin subsystem in [`osu.Game.API`](../../osu.Game.API/) manages discovery,
 - **Built-in plugins** are compiled into the client and registered in code. They use the same plugin API and lifecycle as external plugins and load before external discovery. See [built-in plugin development](builtin_plugins.md).
 - **System (Scripting)** is the built-in host for the global JavaScript scripting environment. Global scripts run in its shared plugin context, with scripting controlled by the Scripting settings.
 
-Desktop clients support both external and built-in plugins. Android currently loads built-in plugins and the system scripting host only. [Integrity Mode](../integrity-mode.md) disables the plugin subsystem, including built-in plugins and scripting.
+Desktop clients support both external and built-in plugins. Android currently loads built-in plugins and the system scripting host only. [Integrity Mode](../user/online/integrity-mode.md) disables the plugin subsystem, including built-in plugins and scripting.
 
 ## Package layout
 
@@ -111,7 +111,7 @@ Build with `dotnet build -c Release`, then copy `hello_world.dll` into the plugi
 
 ## JavaScript plugins
 
-For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](../scripting.md), with services and storage scoped to its plugin. The script can use capabilities the manifest grants, such as `data`, `hud`, `input`, `music`, `config`, and `notifications`; each ungranted capability is unavailable through its JavaScript API as described above. CLR access additionally requires the global scripting setting and is never enabled without the `js` permission. Plugin scripts run on the game update thread under the same per-entry execution limits as global scripts (100 ms and 1,000,000 statements by default); see [execution limits](../scripting.md#execution-limits). Disabling scripting or CLR access stops the running plugin script and clears its pending callbacks; re-enabling the setting does not restart it automatically, and the host must start it again explicitly. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
+For a script-only package, set `permissions.js` to `true` and place the entry script in `scripts/<id>.js`. The packaged script uses the same `osu` JavaScript API described in [JavaScript scripting](../user/extending/scripting.md), with services and storage scoped to its plugin. The script can use capabilities the manifest grants, such as `data`, `hud`, `input`, `music`, `config`, and `notifications`; each ungranted capability is unavailable through its JavaScript API as described above. CLR access additionally requires the global scripting setting and is never enabled without the `js` permission. Plugin scripts run on the game update thread under the same per-entry execution limits as global scripts (100 ms and 1,000,000 statements by default); see [execution limits](../user/extending/scripting.md#execution-limits). Disabling scripting or CLR access stops the running plugin script and clears its pending callbacks; re-enabling the setting does not restart it automatically, and the host must start it again explicitly. A package that contains both C# and JavaScript shares one plugin context. The C# entry point and any Harmony patches are activated before the script starts.
 
 ## Lifecycle and enabled state
 
@@ -141,7 +141,7 @@ For a script-only package, set `permissions.js` to `true` and place the entry sc
 | `context.Settings` | A factory for the plugin's settings view in the Plugin Manager. |
 | `context.Services` | Permission-gated game and host references, music control, notifications, upstream settings, input state, server registry, and output logging. |
 
-The [`Services`](../../osu.Game.API/Services/) and [`Plugins`](../../osu.Game.API/Plugins/) namespaces contain the current implementation and method signatures. JavaScript has its own [scripting API](../scripting.md). Access to game internals and Harmony patches is particularly sensitive to upstream changes.
+The [`Services`](../../osu.Game.API/Services/) and [`Plugins`](../../osu.Game.API/Plugins/) namespaces contain the current implementation and method signatures. JavaScript has its own [scripting API](../user/extending/scripting.md). Access to game internals and Harmony patches is particularly sensitive to upstream changes.
 
 ### Gameplay mods
 
@@ -217,4 +217,4 @@ Use `context.ResultsActions.Register` with a `ResultsActionDefinition` from `osu
 
 ## Built-in plugins
 
-Built-in plugin registration and the criteria for deciding where a client feature belongs are described in [built-in plugin development](builtin_plugins.md). User-facing settings for Key Overlay, Highlight Reel, Gameplay Mods, and Screenshot Gallery are described in [Plugins](../plugins.md#built-in-plugins).
+Built-in plugin registration and the criteria for deciding where a client feature belongs are described in [built-in plugin development](builtin_plugins.md). User-facing settings for Key Overlay, Highlight Reel, Gameplay Mods, and Screenshot Gallery are described in [Plugins](../user/extending/plugins.md#built-in-plugins).
