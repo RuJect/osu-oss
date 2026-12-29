@@ -22,9 +22,11 @@ osu!oss adds song select options under **Settings -> Songs**. **Song Select** co
 
 **Storyboard and video background** shows the selected beatmap's storyboard and video behind song select. The option is on by default. Turn it off to use the normal static background.
 
-![Storyboard background](images/song-select/storyboard-background.png)
+<video src="images/song-select/storyboard-background.mp4" controls width="1280"></video>
 
-<!-- Screenshot: Song select with a beatmap storyboard or video visible behind the interface. -->
+<!-- Video: Short silent clip of song select with a beatmap storyboard or video visible behind the interface. -->
+
+[Open the storyboard background clip](images/song-select/storyboard-background.mp4).
 
 ## Legacy song select
 
