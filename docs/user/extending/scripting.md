@@ -29,6 +29,7 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 - [Subscribing to events](js_examples/events.js) and [setting timers](js_examples/timers.js)
 - [Saving data](js_examples/storage.js) and [reading configuration](js_examples/config.js)
 - [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js) or [a menu overlay](js_examples/ui-menu.js)
+- [Building an osu!-styled overlay with CLR controls](js_examples/ui-osu.js) (requires CLR access)
 - [Controlling music](js_examples/music.js)
 
 **Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs.
@@ -186,7 +187,7 @@ Requires the `data` permission. Paths are relative to the script data directory 
 
 ### UI (`osu.ui`)
 
-`overlay(title)` creates a script overlay and returns a handle with `show()`, `hide()`, `toggle()`, `addLabel(text)` (returns a label handle with `setText`) and `addButton(text, callback)`. Requires the `hud` permission; the overlay is removed when the script stops.
+`overlay(title)` creates a script overlay and returns a handle with `show()`, `hide()`, `toggle()`, `addLabel(text)` (returns a label handle with `setText`) and `addButton(text, callback)`. Requires the `hud` permission; the overlay is removed when the script stops. The built-in overlay uses simple text labels and buttons; see [ui-osu.js](js_examples/ui-osu.js) for an osu!-styled card built with CLR controls.
 
 `toolbarButton(id, label, callback, options?)` registers a toolbar button; `options` may set `group` (`Start`, `Center` or `End`) and `index`. The handle supports `setLabel(text)`, `move(group, index)`, `setVisible(visible)` and `dispose()`. Requires the `toolbar` permission. The button is removed when the script stops, and a registered button keeps the script running.
 
