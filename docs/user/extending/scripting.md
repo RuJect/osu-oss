@@ -28,7 +28,8 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 - [Logging and running scripts](js_examples/hello.js)
 - [Subscribing to events](js_examples/events.js) and [setting timers](js_examples/timers.js)
 - [Saving data](js_examples/storage.js) and [reading configuration](js_examples/config.js)
-- [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js)
+- [Posting notifications](js_examples/notifications.js) and [building UI](js_examples/ui.js) or [a menu overlay](js_examples/ui-menu.js)
+- [Controlling music](js_examples/music.js)
 
 **Allow scripts to use .NET (CLR)** makes .NET types available to scripts through the CLR interop bridge and `osu.type`. Enable it only for scripts you trust. Leave it off if you only need the built-in JavaScript APIs.
 
