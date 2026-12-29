@@ -4,7 +4,7 @@ C# plugins can alter existing game behavior by registering [Harmony](https://git
 
 Harmony support is provided by [HarmonyX](https://github.com/BepInEx/HarmonyX). It requires a runtime with dynamic code support (desktop and Android; not iOS/AOT).
 
-See [Plugins](../plugins.md) for installation and [Plugin development](plugins.md) for the base package layout.
+See [Plugins](../user/extending/plugins.md) for installation and [Plugin development](plugins.md) for the base package layout.
 
 ## Manifest
 

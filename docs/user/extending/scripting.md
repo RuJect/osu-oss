@@ -27,7 +27,7 @@ If you already have scripts, place them in `/sdcard/Android/data/org.ruject.osu/
 
 Scripting is enabled by default on desktop, and desktop CLR access is also enabled by default. Both scripting and CLR access are off by default on Android. The desktop and Android settings use distinct storage keys, so turning scripting or CLR access on in one client never grants consent in the other. Disabling scripting stops running scripts and prevents new ones from starting; re-enabling it does not automatically restart scripts that were stopped, so start them explicitly again. Scripts that were disabled at startup (`on_launch.js`) start on the first enable instead. Disabling CLR access stops every running script so that no existing script keeps CLR access. Re-enabling CLR access does not restart them automatically, and engines created afterwards get CLR access only if the `js` permission/gate allows it. Turning CLR access on does not change engines that are already running.
 
-When scripting is disabled, only the enable toggle remains visible in **Settings → Extras → Scripting**; the CLR toggle, console button, and script-folder button are hidden, the scripting console overlay and shortcut are not registered, and the scripting key-binding row is hidden. In Integrity Mode the plugin and scripting subsystem are not created at all: **Settings → Extras → Scripting** is omitted, the scripting console and plugin manager overlays/shortcuts are not registered, and only an informational note is shown under **Plugins**. For scripts distributed as part of a plugin, see the [plugin package layout](dev/plugins.md#package-layout).
+When scripting is disabled, only the enable toggle remains visible in **Settings → Extras → Scripting**; the CLR toggle, console button, and script-folder button are hidden, the scripting console overlay and shortcut are not registered, and the scripting key-binding row is hidden. In Integrity Mode the plugin and scripting subsystem are not created at all: **Settings → Extras → Scripting** is omitted, the scripting console and plugin manager overlays/shortcuts are not registered, and only an informational note is shown under **Plugins**. For scripts distributed as part of a plugin, see the [plugin package layout](../../dev/plugins.md#package-layout).
 
 ### Execution limits
 
@@ -179,7 +179,7 @@ Requires the `data` permission. Paths are relative to the script data directory 
 
 ## Versioning
 
-The JavaScript `osu.*` surface is versioned together with the plugin API. `PluginApi.VERSION`, reported to plugins as the manifest `apiVersion`, follows the [plugin API versioning policy](dev/plugins.md#api-versioning): major versions cover incompatible contract changes to script-visible behavior (removed members, changed results, stricter error semantics), minor versions add backwards-compatible capabilities, and patches fix bugs or documentation. Scripts should be re-tested against the client version they run on.
+The JavaScript `osu.*` surface is versioned together with the plugin API. `PluginApi.VERSION`, reported to plugins as the manifest `apiVersion`, follows the [plugin API versioning policy](../../dev/plugins.md#api-versioning): major versions cover incompatible contract changes to script-visible behavior (removed members, changed results, stricter error semantics), minor versions add backwards-compatible capabilities, and patches fix bugs or documentation. Scripts should be re-tested against the client version they run on.
 
 **API 2.0.0** tightened the audited scripting surface:
 

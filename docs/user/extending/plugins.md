@@ -7,7 +7,7 @@ Plugins extend osu!oss with C# code, JavaScript, or both. Built-in plugins are c
 
 ## Built-in plugins
 
-Built-in plugins use the same plugin API and lifecycle as external plugins and load before external discovery. Desktop clients load both built-in and external plugins. Android loads built-in plugins and the system scripting host only. [Integrity Mode](integrity-mode.md) disables the plugin subsystem, including built-in plugins and scripting.
+Built-in plugins use the same plugin API and lifecycle as external plugins and load before external discovery. Desktop clients load both built-in and external plugins. Android loads built-in plugins and the system scripting host only. [Integrity Mode](../online/integrity-mode.md) disables the plugin subsystem, including built-in plugins and scripting.
 
 ### Key Overlay
 
@@ -41,4 +41,4 @@ Install plugins only from authors you trust. C# plugins run inside the client pr
 
 ## Developing plugins
 
-See [Plugin development](dev/plugins.md) for the package layout, manifest fields, permissions, lifecycle, C# and JavaScript entry points, and mod integration. For patching existing game code, see [Harmony patches](dev/plugin_harmony.md). For features that ship as built-in plugins, see [Built-in plugin development](dev/builtin_plugins.md).
+See [Plugin development](../../dev/plugins.md) for the package layout, manifest fields, permissions, lifecycle, C# and JavaScript entry points, and mod integration. For patching existing game code, see [Harmony patches](../../dev/plugin_harmony.md). For features that ship as built-in plugins, see [Built-in plugin development](../../dev/builtin_plugins.md).

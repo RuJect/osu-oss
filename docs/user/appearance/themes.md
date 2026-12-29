@@ -20,4 +20,4 @@ For a first theme, save this as `my-violet.json`. It inherits the Midnight (Viol
 }
 ```
 
-Use a distinct filename for each theme. The [built-in definitions](../osu.Game/Theming/BuiltIn/) show additional color keys, previews, and overlay settings. If a color is being remapped to the main hue, check **Aggressive theme tinting**. **Enable glass effects** controls blur and tint behind panels. Both options require a restart for the full interface.
+Use a distinct filename for each theme. The [built-in definitions](../../../osu.Game/Theming/BuiltIn/) show additional color keys, previews, and overlay settings. If a color is being remapped to the main hue, check **Aggressive theme tinting**. **Enable glass effects** controls blur and tint behind panels. Both options require a restart for the full interface.

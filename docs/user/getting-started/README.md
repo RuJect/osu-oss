@@ -9,7 +9,7 @@ Download a build for your operating system from [GitHub Releases](https://github
 | macOS | The `.app` ZIP for Apple Silicon or Intel |
 | Android ARM64 | `osuoss-android-arm64-debug.apk` |
 
-Release assets can vary between builds. If your platform is missing, check an earlier release or [build from source](dev/building.md).
+Release assets can vary between builds. If your platform is missing, check an earlier release or [build from source](../../dev/building.md).
 
 Run the Windows installer, or extract the macOS archive and open the app. On Linux, mark the AppImage executable before launching it.
 
@@ -31,4 +31,4 @@ Windows and Linux builds use Velopack for updates. On macOS, download the newer 
 ## If something goes wrong
 
 - If the client cannot launch, check that you downloaded the file for your OS and architecture. On Linux, also check executable permissions.
-- If a build or update fails, include the exact version, OS, and error in your report. Follow the [contribution guide](../CONTRIBUTING.md) and report issues on [Forgejo](https://git.ruject.fun/RuJect/osu-oss/issues).
+- If a build or update fails, include the exact version, OS, and error in your report. Follow the [contribution guide](../../../CONTRIBUTING.md) and report issues on [Forgejo](https://git.ruject.fun/RuJect/osu-oss/issues).

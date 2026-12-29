@@ -16,11 +16,11 @@ Notable options:
 
 - **Mods** under **Settings → Gameplay → Mods** controls `Allow incompatible mods`, `Allow out-of-range mod settings`, `Show system mods`, `Enable osu!blender`, and the default mod preset for each ruleset. See [osu!blender](blender.md).
 - **Skins** under **Settings → Skinning → Skins** includes **Use skin cursor**, **Use skin mod icons**, and a skin selector for each ruleset.
-- **Fonts** under **Settings → Skinning → Fonts** selects common or per-role fonts. See [Custom interface fonts](custom-fonts.md).
-- **Theme** under **Settings → Interface → Theme** selects the UI theme. See [Themes](themes.md).
+- **Fonts** under **Settings → Skinning → Fonts** selects common or per-role fonts. See [Custom interface fonts](appearance/fonts.md).
+- **Theme** under **Settings → Interface → Theme** selects the UI theme. See [Themes](appearance/themes.md).
 - **Visual Effects** under **Settings → Interface → Visual Effects** controls parallax during gameplay and beat-synced background flashes. Flash intensity, duration, sharpness, and trigger can be adjusted independently.
-- **Integrity Mode** under **Settings → Online → Integrity Mode** starts the client without plugins or JavaScript. See [Integrity Mode](integrity-mode.md).
-- **Scripting** under **Settings → Extras → Scripting** and **Plugins** under **Settings → Extras → Plugins** have their own guides. See [Scripting](scripting.md) and [Plugins](plugins.md).
+- **Integrity Mode** under **Settings → Online → Integrity Mode** starts the client without plugins or JavaScript. See [Integrity Mode](online/integrity-mode.md).
+- **Scripting** under **Settings → Extras → Scripting** and **Plugins** under **Settings → Extras → Plugins** have their own guides. See [Scripting](extending/scripting.md) and [Plugins](extending/plugins.md).
 
 ## Cursor Trail
 

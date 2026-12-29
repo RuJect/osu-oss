@@ -1,6 +1,6 @@
 # Developer documentation
 
-These guides are for building, maintaining, and extending osu!oss. User guides live in the [documentation index](../README.md).
+These guides are for building, maintaining, and extending osu!oss. User guides live in the [user documentation](../user/README.md).
 
 ## Development
 
