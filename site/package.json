@@ -1,0 +1,25 @@
+{
+  "name": "osu-oss-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "sync": "node scripts/sync.ts",
+    "prebuild": "npm run sync",
+    "predev": "npm run sync",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.38.5",
+    "astro": "^6.4.8",
+    "remark-github-blockquote-alert": "^2.1.1",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2"
+  }
+}
